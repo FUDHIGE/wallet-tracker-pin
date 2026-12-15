@@ -15,14 +15,15 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 .ib:disabled{opacity:.3;pointer-events:none}
 
 /* 顶栏 */
-.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .logo{height:38px;flex:none;display:flex;align-items:center}
-.logo img{height:30px;width:auto;display:block;image-rendering:pixelated}
+.logo img{height:26px;width:auto;display:block;image-rendering:pixelated}
 .ttl{flex:1;min-width:0}
-.ttl b{display:block;font-size:13.5px;letter-spacing:.6px;line-height:1.25;font-weight:800;white-space:nowrap}
-.ttl span{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl b{display:block;font-size:12.5px;letter-spacing:.2px;line-height:1.25;font-weight:800;white-space:nowrap}
+.ttl span{display:block;font-size:10.5px;line-height:1.3;color:var(--mut);margin-top:1px}
 body.side #side{display:none}
 .top .ib,#diagBtn{padding:0 8px;font-size:12px;border:1px solid var(--bd);background:var(--card)}
+.top .ib{padding:0 6px;font-size:11.5px;gap:3px;height:28px}
 .top .ib:hover,#diagBtn:hover{border-color:var(--mut)}
 
 /* 总控 */

@@ -2,3 +2,5 @@
 *.zip
 dist/
 test/harness_inline.html
+test/popup_shot*.html
+test/demo_inline.html
