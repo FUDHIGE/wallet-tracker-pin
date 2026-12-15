@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "name": "WALLET TRACKER PIN",
+  "version": "2.5.2",
+  "description": "监控分组强提醒（非GMGN官方）：在 GMGN 追踪页面按分组给钱包成交加置顶、弹窗、提示音和系统通知。纯本地运行，不联网，不碰钱包。",
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    },
+    "default_title": "WALLET TRACKER PIN · 监控分组强提醒"
+  },
+  "permissions": [
+    "storage",
+    "notifications",
+    "sidePanel"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gmgn.ai/*"
+      ],
+      "js": [
+        "config.js",
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://gmgn.ai/*"
+      ],
+      "js": [
+        "sounds.js",
+        "pin.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ],
+  "side_panel": {
+    "default_path": "popup.html?side=1"
+  },
+  "short_name": "Tracker Pin"
+}
