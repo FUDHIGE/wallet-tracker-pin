@@ -287,7 +287,7 @@ function status() {
       else setSt(r.scanOk ? 'ok' : 'warn',
         `${chainTag}<span class="nw"><b>${nG}</b> 个分组</span> · <span class="nw">提醒 <b>${r.total}</b> 个钱包</span>`);
       const d = r.diag || {};
-      $('diag').innerHTML = `${esc(r.info || '')}<br>分组：${esc(d.groups || '—')}<br>钱包 ${d.wallets ?? '—'}，带分组 ${d.withGroup ?? '—'}，钱包对象 ${d.walletObjs ?? '—'}，扫描节点 ${d.fibers ?? '—'}<br>钱包字段：${esc(d.keys || '—')}<br>分组字段样例：${esc(d.g || '—')}`;
+      $('diag').innerHTML = `${esc(r.info || '')}<br>分组：${esc(d.groups || '—')}<br>钱包 ${d.wallets ?? '—'}，带分组 ${d.withGroup ?? '—'}，钱包对象 ${d.walletObjs ?? '—'}，扫描节点 ${d.fibers ?? '—'}<br>钱包字段：${esc(d.keys || '—')}<br>分组字段样例：${esc(d.g || '—')}<br>读到备注 ${d.remarks ?? '—'} 条（备注字典 ${d.remarkMaps ?? 0} 个）<br>最近一条提醒：${esc(d.lastName || '—')}`;
     });
   });
 }

@@ -76,7 +76,7 @@
     const walletC = new Map();       // addr(lower) -> chain（钱包对象自带链字段时）
     const walletG = new Map();       // addr(lower) -> Set(group_id)
     const walletN = new Map();       // addr(lower) -> name
-    let walletObjs = 0, sampleKeys = null, sampleG = null, n = 0;
+    let walletObjs = 0, sampleKeys = null, sampleG = null, n = 0, remarkMaps = 0;
     const visited = new WeakSet();
     const addWallet = (addr, gids, name) => {
       const k = addr.toLowerCase();
@@ -90,6 +90,17 @@
       visited.add(v);
       if (Array.isArray(v)) { for (let i = 0; i < v.length && i < 3000; i++) visit(v[i], depth + 1); return; }
       const ak = ADDR_KEYS.find((k) => isAddr(v[k]));
+      if (!ak) {                                                                    // 「地址 → 备注」字典：{ 地址: '备注' } 或 { 地址: { remark } }
+        let hits = 0, tried = 0;
+        for (const key in v) {
+          if (++tried > 60) break;
+          if (!isAddr(key)) continue;
+          const val = v[key];
+          const rm = typeof val === 'string' ? val : val && typeof val === 'object' && typeof val.remark === 'string' ? val.remark : '';
+          if (rm && rm.trim() && rm.length <= 40) { hits++; remarkN.set(key.toLowerCase(), rm.trim()); }
+        }
+        if (hits) remarkMaps++;
+      }
       if (!ak && 'group_id' in v && ('group_name' in v || 'name' in v)) {          // 分组对象
         const gid = String(v.group_id), gname = String(v.group_name ?? v.name).trim();
         groups.set(gid, gname);
@@ -183,13 +194,15 @@
     diag = {
       groups: [...groups].map(([id, nm]) => nm + '#' + id).slice(0, 20).join('，'),
       wallets: walletG.size, withGroup: [...walletG.values()].filter((s) => s.size).length, walletObjs, fibers: n,
-      keys: sampleKeys ? sampleKeys.join(',') : '', g: sampleG || ''
+      keys: sampleKeys ? sampleKeys.join(',') : '', g: sampleG || '',
+      remarks: remarkN.size, remarkMaps, lastName: lastNameDiag
     };
     lastScan = Date.now();
   }
 
   // ---------- 行和成交数据 ----------
   const remarkN = new Map();          // addr(lower) -> GMGN 备注（扫描页面时收集）
+  let lastNameDiag = '';              // 诊断用：最近一条提醒的名字从哪来
 
   // 读成交行上 GMGN 实际显示的钱包名（就是列表里看到的备注 / 昵称）
   function rowName(row, it) {
@@ -549,7 +562,11 @@
       const label = ruleName(rule);
       // 名字优先级：自定义名单里写的 > GMGN 备注 > 成交行上显示的名字 > 成交数据里的名字 > 分组数据里的名字 > 缩写地址
       const mkl = String(it.maker || '').toLowerCase();
-      const name = (rule.src === 'custom' && hit.name) || remarkN.get(mkl) || rowName(r, it) || itemRemark(it) || hit.name || short(it.maker);
+      const cands = [['名单', rule.src === 'custom' && hit.name], ['备注', remarkN.get(mkl)], ['行', rowName(r, it)], ['成交', itemRemark(it)], ['分组', hit.name]];
+      const pick = cands.find((c) => c[1]);
+      const name = pick ? pick[1] : short(it.maker);
+      lastNameDiag = `${short(it.maker)} → ${name}（来源：${pick ? pick[0] : '地址'}）；行文字：${(r.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60)}`;
+      diag.lastName = lastNameDiag;
       const tok = tokenOf(it), sym = symOf(it);
       let multi = 0;
       if (side === 'buy') {
