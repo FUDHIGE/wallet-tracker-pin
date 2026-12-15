@@ -77,6 +77,8 @@
     const walletG = new Map();       // addr(lower) -> Set(group_id)
     const walletN = new Map();       // addr(lower) -> name
     let walletObjs = 0, sampleKeys = null, sampleG = null, n = 0, remarkMaps = 0;
+    const markAtoms = [];                               // 这一轮看到的单钱包备注 atom（SOL / EVM 各自一张大表）
+    let markStore = null;
     const visited = new WeakSet();
     const addWallet = (addr, gids, name) => {
       const k = addr.toLowerCase();
@@ -96,7 +98,7 @@
           if (++tried > 60) break;
           if (!isAddr(key)) continue;
           const val = v[key];
-          const rm = typeof val === 'string' ? val : val && typeof val === 'object' && typeof val.remark === 'string' ? val.remark : '';
+          const rm = typeof val === 'string' ? val : val && typeof val === 'object' && typeof (val.remark ?? val.mark) === 'string' ? (val.remark ?? val.mark) : '';
           if (rm && rm.trim() && rm.length <= 40) { hits++; remarkN.set(key.toLowerCase(), rm.trim()); }
         }
         if (hits) remarkMaps++;
@@ -134,13 +136,18 @@
       const f = stack.pop(); n++;
       let h = f.memoizedState, i = 0;
       while (h && typeof h === 'object' && i++ < 60) {
-        visit(h.memoizedState, 0);
+        const hs = h.memoizedState;
+        // GMGN 的备注存在 jotai store 里：成交行用 useAtomValue 读 [ {mark, emoji, color}, store, atom ]
+        if (Array.isArray(hs) && hs.length === 3 && hs[0] && typeof hs[0].mark === 'string' && hs[1] && typeof hs[1].get === 'function' && hs[2] && typeof hs[2].read === 'function' && markAtoms.length < 40) { markStore = hs[1]; markAtoms.push(hs[2]); }
+        visit(hs, 0);
         if (h.queue && h.queue.lastRenderedState !== h.memoizedState) visit(h.queue.lastRenderedState, 0);
         h = h.next;
       }
       if (f.sibling) stack.push(f.sibling);
       if (f.child) stack.push(f.child);
     }
+
+    readMarks(markStore, markAtoms);
 
     // 每个分组有几个钱包（给设置面板的下拉框用）
     const cnt = new Map();
@@ -195,13 +202,39 @@
       groups: [...groups].map(([id, nm]) => nm + '#' + id).slice(0, 20).join('，'),
       wallets: walletG.size, withGroup: [...walletG.values()].filter((s) => s.size).length, walletObjs, fibers: n,
       keys: sampleKeys ? sampleKeys.join(',') : '', g: sampleG || '',
-      remarks: remarkN.size, remarkMaps, lastName: lastNameDiag
+      remarks: remarkN.size, remarkMaps: remarkMaps + (markDiag ? '，' + markDiag : ''), lastName: lastNameDiag
     };
     lastScan = Date.now();
   }
 
   // ---------- 行和成交数据 ----------
   const remarkN = new Map();          // addr(lower) -> GMGN 备注（扫描页面时收集）
+  // GMGN 备注表：单个钱包的备注 atom 是从一张「地址 → {mark}」的大表派生出来的。
+  // 用一个记录依赖的 get 跑一遍这个 atom 的 read，就能找到那张大表，整表读出来。
+  let markStore = null, markDiag = '';
+  const markMaps = new Set();         // 找到的「地址 → {mark}」大表 atom
+  function readMarks(store, atoms) {
+    try {
+      if (store && store !== markStore) { markStore = store; markMaps.clear(); }
+      if (!markStore) { markDiag = '没找到备注 store（等有成交行出现）'; return; }
+      for (const atom of atoms) {
+        markStore && atom.read((a) => {
+          const v = markStore.get(a);
+          if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).slice(0, 5).some(isAddr)) markMaps.add(a);
+          return v;
+        }, { setSelf() {}, signal: new AbortController().signal });
+      }
+      let c = 0;
+      for (const mAtom of markMaps) {
+        const m = markStore.get(mAtom) || {};
+        for (const k in m) {
+          const v = m[k], rm = typeof v === 'string' ? v : v && typeof v.mark === 'string' ? v.mark : '';
+          if (isAddr(k) && rm && rm.trim()) { remarkN.set(k.toLowerCase(), rm.trim()); c++; }
+        }
+      }
+      markDiag = `备注表 ${markMaps.size} 张 / ${c} 条`;
+    } catch (e) { markStore = null; markMaps.clear(); markDiag = '读备注表出错：' + e.message; }
+  }
   let lastNameDiag = '';              // 诊断用：最近一条提醒的名字从哪来
 
   // 读成交行上 GMGN 实际显示的钱包名（就是列表里看到的备注 / 昵称）

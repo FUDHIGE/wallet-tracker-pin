@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WALLET TRACKER PIN",
-  "version": "2.5.5",
+  "version": "2.5.6",
   "description": "监控分组强提醒（非GMGN官方）：在 GMGN 追踪页面按分组给钱包成交加置顶、弹窗、提示音和系统通知。纯本地运行，不联网，不碰钱包。",
   "icons": {
     "16": "icon16.png",
