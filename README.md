@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/GINSANYE/wallet-tracker-pin?label=%E4%B8%8B%E8%BD%BD&color=2ea043" alt="下载"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/FUDHIGE/wallet-tracker-pin?label=%E4%B8%8B%E8%BD%BD&color=2ea043" alt="下载"></a>
   <img src="https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows-supported-555" alt="macOS | Windows">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
@@ -256,6 +256,6 @@ GMGN 标记为首次买入或全部卖出的成交，提醒里会显示「**建�
 
 ## 许可
 
-[MIT](LICENSE) © GINSANYE
+[MIT](LICENSE) © FUDHIGE
 
 本插件与 GMGN 官方无关，按现状提供，使用风险自负。插件只用于提醒，不构成任何投资建议。

@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/GINSANYE/wallet-tracker-pin?label=download&color=2ea043" alt="Download"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/FUDHIGE/wallet-tracker-pin?label=download&color=2ea043" alt="Download"></a>
   <img src="https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows-supported-555" alt="macOS | Windows">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
@@ -258,6 +258,6 @@ After changing code, click reload ↻ on the extension's card in `chrome://exten
 
 ## License
 
-[MIT](LICENSE) © GINSANYE
+[MIT](LICENSE) © FUDHIGE
 
 This extension is not affiliated with GMGN. It is provided as is; use at your own risk. It only provides alerts and is not investment advice.
