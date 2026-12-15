@@ -105,6 +105,8 @@
       }
       if (ak) {                                                                     // 钱包对象
         const gk = GROUP_KEYS.find((k) => k in v);
+        const rm = typeof v.remark === 'string' ? v.remark.trim() : '';
+        if (rm && rm.length <= 40) remarkN.set(v[ak].toLowerCase(), rm);           // GMGN「备注」里的名字，不一定在分组数据里
         if (gk) {
           walletObjs++;
           if (!sampleKeys) { sampleKeys = Object.keys(v).slice(0, 25); sampleG = JSON.stringify(v[gk]).slice(0, 80); }
@@ -153,7 +155,7 @@
         const k = a.toLowerCase();
         if (mine.has(k)) return;
         mine.add(k);
-        const nm = name || walletN.get(k) || '';
+        const nm = name || walletN.get(k) || remarkN.get(k) || '';
         const cur = m.get(k);
         if (!cur) { m.set(k, { rule: r, name: nm }); rc[r.id]++; return; }
         const w = cur.rule.id;
@@ -187,6 +189,38 @@
   }
 
   // ---------- 行和成交数据 ----------
+  const remarkN = new Map();          // addr(lower) -> GMGN 备注（扫描页面时收集）
+
+  // 读成交行上 GMGN 实际显示的钱包名（就是列表里看到的备注 / 昵称）
+  function rowName(row, it) {
+    const mk = String(it.maker || '').toLowerCase();
+    if (!row || !mk) return '';
+    const sym = String(symOf(it) || '').toLowerCase();
+    const bad = (t) => !t || t.length > 24 || /^[\d$.,%+\-\s]+$/.test(t) || /^\d+(\.\d+)?[smhdMKB]$/.test(t) || /\.{2,}|…/.test(t) || mk.startsWith(t.toLowerCase()) || t.toLowerCase() === sym || /^(买入|卖出|建仓|清仓|加仓|减仓|buy|sell)/i.test(t);
+    // 1) 指向这个钱包地址的链接里的文字
+    for (const a of row.querySelectorAll('a[href]')) {
+      if (!a.getAttribute('href').toLowerCase().includes(mk)) continue;
+      const t = a.textContent.trim();
+      if (!bad(t)) return t;
+    }
+    // 2) 头像图片后面的第一段文字（GMGN 行的布局：头像 → 名字 → 动作）
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    let pastImg = false, steps = 0;
+    for (let n = walker.nextNode(); n && steps < 200; n = walker.nextNode(), steps++) {
+      if (n.nodeType === 1) { if (n.tagName === 'IMG' || n.tagName === 'svg' && !pastImg && n.closest('[class*="avatar" i]')) pastImg = true; continue; }
+      if (!pastImg) continue;
+      const t = n.textContent.trim();
+      if (!t) continue;
+      return bad(t) ? '' : t;
+    }
+    return '';
+  }
+  const itemRemark = (it) => {
+    const mi = it.maker_info || {};
+    return [it.remark, it.maker_remark, it.wallet_remark, it.maker_name, mi.remark, mi.name, mi.twitter_name, mi.ens]
+      .find((x) => typeof x === 'string' && x.trim()) || '';
+  };
+
   function rows() {
     const set = new Set(document.querySelectorAll('a[data-sentry-component="TrackerListItem"]'));
     document.querySelectorAll('[data-testid="follow-tracking-row-side"]').forEach((e) => { const a = e.closest('a'); if (a) set.add(a); });
@@ -513,7 +547,9 @@
       if (usdOf(it) < (Number(rule.minUsd) || 0)) continue;
 
       const label = ruleName(rule);
-      const name = hit.name || (it.maker_info && (it.maker_info.name || it.maker_info.twitter_name)) || short(it.maker);
+      // 名字优先级：自定义名单里写的 > GMGN 备注 > 成交行上显示的名字 > 成交数据里的名字 > 分组数据里的名字 > 缩写地址
+      const mkl = String(it.maker || '').toLowerCase();
+      const name = (rule.src === 'custom' && hit.name) || remarkN.get(mkl) || rowName(r, it) || itemRemark(it) || hit.name || short(it.maker);
       const tok = tokenOf(it), sym = symOf(it);
       let multi = 0;
       if (side === 'buy') {
