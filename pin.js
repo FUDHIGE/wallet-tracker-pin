@@ -202,7 +202,7 @@
       groups: [...groups].map(([id, nm]) => nm + '#' + id).slice(0, 20).join('，'),
       wallets: walletG.size, withGroup: [...walletG.values()].filter((s) => s.size).length, walletObjs, fibers: n,
       keys: sampleKeys ? sampleKeys.join(',') : '', g: sampleG || '',
-      remarks: remarkN.size, remarkMaps: remarkMaps + (markDiag ? '，' + markDiag : ''), lastName: lastNameDiag
+      remarks: remarkN.size, remarkMaps, markDiag, lastName: lastNameDiag
     };
     lastScan = Date.now();
   }

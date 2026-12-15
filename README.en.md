@@ -56,6 +56,7 @@ On GMGN's **Wallet Tracking** page, get alerts for wallet trades based on the **
 | 🧩 **Message merging** | When a group fires many trades at once, trades on the same token merge into one line; up to 3 lines show and the rest fold |
 | 🔔 **Multi-buyer alerts** | When several watched wallets buy the same token within 60 seconds, the alert is upgraded and the sound plays twice |
 | ⛓️ **EVM / SOL tags** | Groups are tagged EVM or SOL from their wallet addresses, so they're easy to tell apart with multiple chains selected |
+| 🏷️ **Shows your remarks** | Wallet names in popups and notifications use the remarks you wrote on GMGN (SOL and EVM); the short address appears only when there is none |
 | 🔀 **Overlap handling** | A wallet in several groups alerts only once, by priority, and the overlap is shown |
 | 🌗 **Light / dark** | Both the settings panel and the on-page popups; can follow the GMGN page automatically |
 | 🗂️ **Side panel** | Pin the settings to Chrome's side panel and adjust while you trade |
@@ -159,6 +160,17 @@ The chain is inferred from the wallet addresses in each group: addresses startin
 
 > Logged-in GMGN users can select several chains at once, but the URL only carries one, so the extension goes by wallet addresses rather than the URL.
 
+### Where wallet names come from
+
+Names in popups, pinned rows and system notifications are taken from the first of these that has one:
+
+1. The name after the address in a Custom list;
+2. Your GMGN **remark** (备注) — there is one remark table for SOL and one for EVM, and the extension reads both whole while scanning the page;
+3. The name shown on the trade row;
+4. A name carried in the trade data (e.g. a Twitter name);
+5. The name in the group data;
+6. Otherwise, the short address.
+
 ### A wallet in more than one group
 
 - It alerts by the group **higher in the list**, so there are no duplicate popups or sounds. Reorder groups with ▲ ▼.
@@ -217,6 +229,14 @@ The extension reads GMGN's internal page data, so a major GMGN redesign may requ
 </details>
 
 <details>
+<summary><b>Popups show an address instead of my remark</b></summary>
+
+- Check you are on the latest version (the version on the card in `chrome://extensions`), then reload the GMGN page.
+- Open **Diagnostics（诊断）** and look at "读到备注 N 条" (remarks read) and "备注表 N 张 / N 条" (remark tables / entries). Zero usually means no trade rows are on the page yet; they are read once a trade appears.
+- The "最近一条提醒" (last alert) line says where that name came from (remark / trade row / group / address). Include a screenshot when reporting.
+</details>
+
+<details>
 <summary><b>Does it work on Windows?</b></summary>
 
 Yes, with the same install steps as on Mac. Chrome on Windows may show the developer-mode prompt more often; just dismiss it.
@@ -249,6 +269,7 @@ It never reads private keys, seed phrases or cookies, never makes transactions, 
 | `sounds.js` | 14 WebAudio-synthesised sounds |
 | `background.js` | Sends system notifications |
 | `popup.html` / `popup.js` | Settings panel (also used as the side panel) |
+| `tools/find-remark.js` | Troubleshooting: run it in the Console on a GMGN page to find where a wallet's data (such as its remark) is stored |
 | `tools/make-icons.py` | Generates every icon size from one image: `python3 tools/make-icons.py path/to/image` |
 | `test/harness.html` | Local test page that simulates the GMGN list; no login needed |
 
