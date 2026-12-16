@@ -3,10 +3,18 @@
 // 只在本地打印，不发送任何东西。
 (async () => {
   const SUFFIX = 'k7n7';             // 地址结尾，换成你想查的钱包
+  const SENSITIVE_KEY = /token|auth|session|secret|cookie|jwt|key|sign|pass|cred/i;
+  const redact = (s) => String(s).replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[REDACTED_JWT]');
   const out = [];
   const hit = (s) => typeof s === 'string' && s.length >= 32 && s.length <= 44 && s.endsWith(SUFFIX);
   const brief = (o) => {
-    try { return JSON.stringify(o, (k, v) => (typeof v === 'string' && v.length > 60 ? v.slice(0, 60) + '…' : v)).slice(0, 400); } catch { return String(o).slice(0, 200); }
+    try {
+      return redact(JSON.stringify(o, (k, v) => {
+        if (k && SENSITIVE_KEY.test(k)) return '[REDACTED]';
+        if (typeof v === 'string') { const s = redact(v); return s.length > 60 ? s.slice(0, 60) + '…' : s; }
+        return v;
+      })).slice(0, 400);
+    } catch { return redact(String(o)).slice(0, 200); }
   };
   // 1) React 状态
   const el = document.querySelector('#__next') || document.body;
@@ -32,12 +40,13 @@
     if (f.memoizedProps) visit(f.memoizedProps, 'props', 3);
     if (f.sibling) stack.push(f.sibling); if (f.child) stack.push(f.child);
   }
-  // 2) localStorage / sessionStorage
+  // 2) localStorage / sessionStorage（跳过可能含登录凭证的 key，并脱敏 JWT）
   for (const [name, st] of [['localStorage', localStorage], ['sessionStorage', sessionStorage]]) {
     for (let i = 0; i < st.length; i++) {
       const k = st.key(i), v = st.getItem(k) || '';
+      if (SENSITIVE_KEY.test(k)) continue;
       const j = v.indexOf(SUFFIX);
-      if (j >= 0) out.push({ where: name, key: k, around: v.slice(Math.max(0, j - 200), j + 200) });
+      if (j >= 0) out.push({ where: name, key: k, around: redact(v.slice(Math.max(0, j - 120), j + 120)) });
     }
   }
   // 3) IndexedDB 库名
@@ -46,5 +55,5 @@
   const rowsTxt = [...document.querySelectorAll('a[href*="' + SUFFIX + '"]')].slice(0, 5).map((a) => (a.closest('a[data-sentry-component], [data-testid]') || a).innerText.replace(/\s+/g, ' ').slice(0, 160));
   const res = { found: out.length, out, indexedDB: dbs, rows: rowsTxt, url: location.pathname };
   console.log(JSON.stringify(res, null, 1));
-  try { copy(JSON.stringify(res, null, 1)); console.log('✅ 已复制到剪贴板，直接粘贴发给 Claude'); } catch {}
+  console.log('⚠️ 请先检查输出不含敏感信息后再手动复制分享');
 })();

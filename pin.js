@@ -164,7 +164,7 @@
     const gChainOf = new Map(pageGroups.map((g) => [g.id, g.chain]));
 
     // 按组的先后顺序分配：一个钱包只归第一个命中的组
-    const m = new Map(), rc = {}, lost = {};   // rc：真正按这个组提醒的钱包数；lost：被上面的组占走的 {ruleId: {winnerId: [名字]}}
+    const m = new Map(), rc = {}, lost = {};   // rc：真正按这个组提醒的钱包数；lost：被上面的组占走的 {ruleId: {winnerId: {n, names}}}
     for (const r of cfg.rules || []) {
       rc[r.id] = 0;
       if (!r.on) continue;
@@ -177,7 +177,9 @@
         const cur = m.get(k);
         if (!cur) { m.set(k, { rule: r, name: nm }); rc[r.id]++; return; }
         const w = cur.rule.id;
-        ((lost[r.id] = lost[r.id] || {})[w] = lost[r.id][w] || []).push(nm || cur.name || short(a));
+        const slot = ((lost[r.id] = lost[r.id] || {})[w] = lost[r.id][w] || { n: 0, names: [] });
+        slot.n++;
+        if (slot.names.length < 8) slot.names.push(nm || cur.name || short(a));
       };
       if (r.src === 'custom') {
         for (const line of String(r.list || '').split('\n')) {
@@ -540,7 +542,7 @@
         nbuf.delete(rule.id);
         const n = b.items.length;
         window.postMessage({ src: 'gmgn-pin', type: 'notify', title: n > 1 ? `${label} · ${n} 条` : label,
-          body: b.items.slice(0, 3).join('\n') + (n > 3 ? `\n…还有 ${n - 3} 条` : '') }, '*');
+          body: b.items.slice(0, 3).join('\n') + (n > 3 ? `\n…还有 ${n - 3} 条` : '') }, location.origin);
       }, 1500);
     }
     b.items.push(text);
