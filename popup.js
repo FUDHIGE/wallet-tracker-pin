@@ -47,12 +47,13 @@ const hasChain = (c) => typeof c === 'string' && Object.hasOwn(CHAIN, c);
 const chainName = (c) => (hasChain(c) ? CHAIN[c][0] : String(c || '').toUpperCase());
 const safeColor = (c, fb = '#ff7a00') => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : fb);
 const safeInt = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.trunc(Number(v))) : 0);
+const safeNum = (v, min, max, fb) => { if (v === '' || v == null) return fb; const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fb; };
 const GENERIC = ['multi', ''];
 let curChains = [];              // GMGN 上当前选中的链（可能多条）
 const offChain = (c) => curChains.length && !GENERIC.includes(c || '') && !curChains.includes(c);
 const chainBadge = (c) => c ? `<span class="cb${offChain(c) ? ' dim' : ''}" style="--k:${hasChain(c) ? CHAIN[c][1] : '#888'}" title="${c === 'multi' ? '组里既有 EVM 也有 SOL 钱包' : offChain(c) ? 'GMGN 上当前没选这类链' : '组里钱包是 EVM 还是 SOL'}">${esc(chainName(c))}</span>` : '';
 let cache = [];                  // 最近一次读到的 GMGN 分组，离开 GMGN 页面时下拉框还能显示
-chrome.storage.local.get('groupList', (r) => { cache = r.groupList || []; if (S) render(); });
+chrome.storage.local.get('groupList', (r) => { cache = cleanGroups(r.groupList); if (S) render(); });
 let S = null;                    // 当前设置
 let pageGroups = [];             // 页面上读到的 GMGN 分组
 let counts = {};                 // 每组真正按它提醒的钱包数
@@ -134,11 +135,12 @@ function summary(r) {
   return [sides, pop, r.pin ? `置顶 ${r.pinSec} 秒` : '', r.row === 'dim' ? '列表淡化' : '', snd, r.minUsd > 0 ? `≥ $${r.minUsd}` : '', r.notify ? '后台通知' : ''].filter(Boolean).join(' · ');
 }
 function overlapInfo(r) {
-  const L = lost[r.id];
-  if (!L || typeof L !== 'object') return null;
+  const L = Object.hasOwn(lost, r.id) ? lost[r.id] : null;
+  if (!L || typeof L !== 'object' || Array.isArray(L)) return null;
   const parts = Object.entries(L)
+    .slice(0, 50)
     .filter(([, names]) => Array.isArray(names) && names.length)
-    .map(([wid, names]) => { const w = rule(wid); return { title: w ? ruleTitle(w) : '其他组', color: safeColor(w && w.color, '#888888'), names: names.map((x) => String(x || '')) }; });
+    .map(([wid, names]) => { const w = rule(wid); return { title: w ? ruleTitle(w) : '其他组', color: safeColor(w && w.color, '#888888'), names: names.slice(0, 500).map((x) => String(x || '').slice(0, 80)) }; });
   if (!parts.length) return null;
   return { n: parts.reduce((a, p) => a + p.names.length, 0), parts };
 }
@@ -184,8 +186,8 @@ function card(r, i) {
     ${field('list', '列表行', seg('row', r.row, [['tint', 'tint', '染色', '列表里这组钱包的成交染上组色'], ['dim', 'dim', '淡化', '列表里这组钱包的成交变淡（适合刮刀）'], ['none', 'ban', '不变']]), 'GMGN 列表里这组钱包的成交怎么显示')}
     ${field('msg', '弹出', seg('popup', r.popup, [['bar', 'bar', '顶部', '页面顶部中间弹出'], ['toast', 'toast', '右上', '页面右上角弹出'], ['none', 'silent', '不弹']]), '弹出提醒面板的位置')}
     ${field('pin', '置顶', tog('pin', r.pin) + '<span class="desc">复制到列表最上方</span>')}
-    ${field('clock', '持续', `<span class="num"><input type="number" data-k="pinSec" min="1" max="60" value="${Math.min(60, Math.max(1, safeInt(r.pinSec) || 10))}">秒</span><span class="desc">置顶和弹出显示多久</span>`)}
-    ${field('dollar', '最低金额', `<span class="num">$<input type="number" data-k="minUsd" min="0" value="${safeInt(r.minUsd)}"></span><span class="desc">低于这个金额不提醒</span>`)}
+    ${field('clock', '持续', `<span class="num"><input type="number" data-k="pinSec" min="1" max="60" value="${safeNum(r.pinSec, 1, 60, 10)}">秒</span><span class="desc">置顶和弹出显示多久</span>`)}
+    ${field('dollar', '最低金额', `<span class="num">$<input type="number" data-k="minUsd" min="0" value="${safeNum(r.minUsd, 0, Infinity, 0)}"></span><span class="desc">低于这个金额不提醒</span>`)}
     ${field('music', '提示音', `<select class="grow" data-k="sound"><option value="none" ${r.sound === 'none' ? 'selected' : ''}>静音</option>${SOUNDS.map((s) => `<option value="${s.id}" ${s.id === r.sound ? 'selected' : ''}>${s.name}</option>`).join('')}</select><button class="play" data-act="try" title="试听">${ic('play')}</button>`)}
     ${field('bell', '后台通知', tog('notify', r.notify) + '<span class="desc">页面不在前台时弹系统通知</span>')}
   </div></div>`;
@@ -308,7 +310,8 @@ function status() {
       else setSt(r.scanOk ? 'ok' : 'warn',
         `${chainTag}<span class="nw"><b>${nG}</b> 个分组</span> · <span class="nw">提醒 <b>${safeInt(r.total)}</b> 个钱包</span>`);
       const d = r.diag && typeof r.diag === 'object' ? r.diag : {};
-      $('diag').innerHTML = `${esc(r.info || '')}<br>分组：${esc(d.groups || '—')}<br>钱包 ${esc(d.wallets ?? '—')}，带分组 ${esc(d.withGroup ?? '—')}，钱包对象 ${esc(d.walletObjs ?? '—')}，扫描节点 ${esc(d.fibers ?? '—')}<br>钱包字段：${esc(d.keys || '—')}<br>分组字段样例：${esc(d.g || '—')}<br>读到备注 ${esc(d.remarks ?? '—')} 条（${esc(d.markDiag || '备注表 —')}${d.remarkMaps ? `，备注字典 ${esc(d.remarkMaps)} 个` : ''}）<br>最近一条提醒：${esc(d.lastName || '—')}`;
+      const dt = (v, fb = '—') => esc(String(v == null || v === '' ? fb : v).slice(0, 500));
+      $('diag').innerHTML = `${dt(r.info, '')}<br>分组：${dt(d.groups)}<br>钱包 ${dt(d.wallets)}，带分组 ${dt(d.withGroup)}，钱包对象 ${dt(d.walletObjs)}，扫描节点 ${dt(d.fibers)}<br>钱包字段：${dt(d.keys)}<br>分组字段样例：${dt(d.g)}<br>读到备注 ${dt(d.remarks)} 条（${dt(d.markDiag, '备注表 —')}${d.remarkMaps ? `，备注字典 ${dt(d.remarkMaps)} 个` : ''}）<br>最近一条提醒：${dt(d.lastName)}`;
     });
   });
 }
