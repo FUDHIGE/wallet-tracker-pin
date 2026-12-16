@@ -11,7 +11,8 @@
     try {
       return redact(JSON.stringify(o, (k, v) => {
         if (k && SENSITIVE_KEY.test(k)) return '[REDACTED]';
-        return typeof v === 'string' && v.length > 60 ? v.slice(0, 60) + '…' : v;
+        if (typeof v === 'string') { const s = redact(v); return s.length > 60 ? s.slice(0, 60) + '…' : s; }
+        return v;
       })).slice(0, 400);
     } catch { return redact(String(o)).slice(0, 200); }
   };

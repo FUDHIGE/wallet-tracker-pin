@@ -137,23 +137,32 @@ function summary(r) {
 function overlapInfo(r) {
   const L = Object.hasOwn(lost, r.id) ? lost[r.id] : null;
   if (!L || typeof L !== 'object' || Array.isArray(L)) return null;
-  const parts = Object.entries(L)
-    .slice(0, 50)
-    .filter(([, names]) => Array.isArray(names) && names.length)
-    .map(([wid, names]) => { const w = rule(wid); return { title: w ? ruleTitle(w) : '其他组', color: safeColor(w && w.color, '#888888'), names: names.slice(0, 500).map((x) => String(x || '').slice(0, 80)) }; });
-  if (!parts.length) return null;
-  return { n: parts.reduce((a, p) => a + p.names.length, 0), parts };
+  const parts = [];
+  let total = 0;
+  for (const [wid, val] of Object.entries(L)) {
+    let n = 0, rawNames = [];
+    if (Array.isArray(val)) { n = val.length; rawNames = val; }
+    else if (val && typeof val === 'object') { n = safeInt(val.n); rawNames = Array.isArray(val.names) ? val.names : []; }
+    if (!n) continue;
+    total += n;
+    if (parts.length < 50) {
+      const w = rule(wid);
+      parts.push({ title: w ? ruleTitle(w) : '其他组', color: safeColor(w && w.color, '#888888'), n, names: rawNames.slice(0, 8).map((x) => String(x || '').slice(0, 80)) });
+    }
+  }
+  if (!total) return null;
+  return { n: total, parts };
 }
 function overlapChip(r) {
   const o = overlapInfo(r);
   if (!o) return '';
-  const tip = o.parts.map((p) => `按「${p.title}」提醒：${p.names.slice(0, 8).join('、')}${p.names.length > 8 ? ` 等 ${p.names.length} 个` : ''}`).join('\n');
+  const tip = o.parts.map((p) => `按「${p.title}」提醒：${p.names.slice(0, 8).join('、')}${p.n > 8 ? ` 等 ${p.n} 个` : ''}`).join('\n');
   return `<span class="chip ov" title="${esc(tip)}">${ic('users')}${o.n} 个重叠</span>`;
 }
 function overlapHint(r) {
   const o = overlapInfo(r);
   if (!o) return '';
-  return `<div class="ovh">${ic('users')}<span>${o.parts.map((p) => `<b style="color:${safeColor(p.color, '#888888')}">${esc(p.names.slice(0, 3).join('、'))}${p.names.length > 3 ? ` 等 ${p.names.length} 个` : ''}</b> 也在「${esc(p.title)}」里，按「${esc(p.title)}」提醒`).join('；')}。想按这个组提醒，用 ▲ 把它移到上面。</span></div>`;
+  return `<div class="ovh">${ic('users')}<span>${o.parts.map((p) => `<b style="color:${safeColor(p.color, '#888888')}">${esc(p.names.slice(0, 3).join('、'))}${p.n > 3 ? ` 等 ${p.n} 个` : ''}</b> 也在「${esc(p.title)}」里，按「${esc(p.title)}」提醒`).join('；')}。想按这个组提醒，用 ▲ 把它移到上面。</span></div>`;
 }
 
 function card(r, i) {
