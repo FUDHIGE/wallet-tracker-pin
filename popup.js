@@ -43,11 +43,14 @@ const P = {
 const ic = (n) => `<svg viewBox="0 0 24 24">${P[n]}</svg>`;
 
 const CHAIN = { sol: ['SOL', '#9945ff'], evm: ['EVM', '#f0b90b'], multi: ['EVM+SOL', '#b8c0cc'] };
-const chainName = (c) => (CHAIN[c] ? CHAIN[c][0] : (c || '').toUpperCase());
+const hasChain = (c) => typeof c === 'string' && Object.hasOwn(CHAIN, c);
+const chainName = (c) => (hasChain(c) ? CHAIN[c][0] : String(c || '').toUpperCase());
+const safeColor = (c, fb = '#ff7a00') => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : fb);
+const safeInt = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.trunc(Number(v))) : 0);
 const GENERIC = ['multi', ''];
 let curChains = [];              // GMGN 上当前选中的链（可能多条）
 const offChain = (c) => curChains.length && !GENERIC.includes(c || '') && !curChains.includes(c);
-const chainBadge = (c) => c ? `<span class="cb${offChain(c) ? ' dim' : ''}" style="--k:${(CHAIN[c] || [, '#888'])[1]}" title="${c === 'multi' ? '组里既有 EVM 也有 SOL 钱包' : offChain(c) ? 'GMGN 上当前没选这类链' : '组里钱包是 EVM 还是 SOL'}">${esc(chainName(c))}</span>` : '';
+const chainBadge = (c) => c ? `<span class="cb${offChain(c) ? ' dim' : ''}" style="--k:${hasChain(c) ? CHAIN[c][1] : '#888'}" title="${c === 'multi' ? '组里既有 EVM 也有 SOL 钱包' : offChain(c) ? 'GMGN 上当前没选这类链' : '组里钱包是 EVM 还是 SOL'}">${esc(chainName(c))}</span>` : '';
 let cache = [];                  // 最近一次读到的 GMGN 分组，离开 GMGN 页面时下拉框还能显示
 chrome.storage.local.get('groupList', (r) => { cache = r.groupList || []; if (S) render(); });
 let S = null;                    // 当前设置
@@ -115,7 +118,7 @@ function sourceSelect(r) {
   const groupsHtml = keys.map((c) => `<optgroup label="${esc(label(c))}">${list.filter((g) => (g.chain || '') === c).map((g) => {
     const sel = r.src === 'gmgn' && ((r.gid && String(g.id) === String(r.gid)) || (!r.gid && g.name === r.gname));
     found = found || sel;
-    return `<option value="g:${esc(c)}:${esc(g.id)}:${esc(g.name)}" ${sel ? 'selected' : ''}>${esc(g.name)}（${g.count} 个钱包）</option>`;
+    return `<option value="g:${esc(c)}:${esc(g.id)}:${esc(g.name)}" ${sel ? 'selected' : ''}>${esc(g.name)}（${safeInt(g.count)} 个钱包）</option>`;
   }).join('')}</optgroup>`).join('');
   const head = [];
   if (r.src === 'gmgn' && !r.gname) head.push('<option value="" selected disabled>选择 GMGN 分组…</option>');
@@ -132,8 +135,11 @@ function summary(r) {
 }
 function overlapInfo(r) {
   const L = lost[r.id];
-  if (!L) return null;
-  const parts = Object.entries(L).map(([wid, names]) => { const w = rule(wid); return { title: w ? ruleTitle(w) : '其他组', color: w ? w.color : '#888', names }; });
+  if (!L || typeof L !== 'object') return null;
+  const parts = Object.entries(L)
+    .filter(([, names]) => Array.isArray(names) && names.length)
+    .map(([wid, names]) => { const w = rule(wid); return { title: w ? ruleTitle(w) : '其他组', color: safeColor(w && w.color, '#888888'), names: names.map((x) => String(x || '')) }; });
+  if (!parts.length) return null;
   return { n: parts.reduce((a, p) => a + p.names.length, 0), parts };
 }
 function overlapChip(r) {
@@ -145,12 +151,13 @@ function overlapChip(r) {
 function overlapHint(r) {
   const o = overlapInfo(r);
   if (!o) return '';
-  return `<div class="ovh">${ic('users')}<span>${o.parts.map((p) => `<b style="color:${p.color}">${esc(p.names.slice(0, 3).join('、'))}${p.names.length > 3 ? ` 等 ${p.names.length} 个` : ''}</b> 也在「${esc(p.title)}」里，按「${esc(p.title)}」提醒`).join('；')}。想按这个组提醒，用 ▲ 把它移到上面。</span></div>`;
+  return `<div class="ovh">${ic('users')}<span>${o.parts.map((p) => `<b style="color:${safeColor(p.color, '#888888')}">${esc(p.names.slice(0, 3).join('、'))}${p.names.length > 3 ? ` 等 ${p.names.length} 个` : ''}</b> 也在「${esc(p.title)}」里，按「${esc(p.title)}」提醒`).join('；')}。想按这个组提醒，用 ▲ 把它移到上面。</span></div>`;
 }
 
 function card(r, i) {
-  const n = counts[r.id];
-  return `<div class="card ${open.has(r.id) ? 'open' : ''} ${r.on ? '' : 'off'}" data-id="${r.id}" style="--c:${r.color}">
+  const n = Object.hasOwn(counts, r.id) ? safeInt(counts[r.id]) : null;
+  const col = safeColor(r.color);
+  return `<div class="card ${open.has(r.id) ? 'open' : ''} ${r.on ? '' : 'off'}" data-id="${esc(r.id)}" style="--c:${col}">
   <div class="hd" data-act="toggle">
     <span class="dot"></span>
     <div class="hm">
@@ -172,13 +179,13 @@ function card(r, i) {
     ${field('tag', '名单名字', `<input type="text" class="grow" data-k="label" value="${esc(r.label)}" placeholder="比如：老鲸鱼">`)}
     <textarea data-k="list" placeholder="每行一个地址，后面可跟备注&#10;0xabc...123 老王&#10;7xKXtg...9Ab 鲸鱼A">${esc(r.list)}</textarea>
     <div class="hint">EVM / Solana 地址都行；同一钱包在多个组时，按靠上的组提醒。</div>` : ''}
-    ${field('drop', '颜色', `<span class="sw">${GP.PALETTE.map(([c, nm]) => `<button data-act="color" data-v="${c}" title="${nm}" style="--s:${c}" class="${c === r.color ? 'on' : ''}"></button>`).join('')}</span>`)}
+    ${field('drop', '颜色', `<span class="sw">${GP.PALETTE.map(([c, nm]) => `<button data-act="color" data-v="${c}" title="${nm}" style="--s:${c}" class="${c === col ? 'on' : ''}"></button>`).join('')}</span>`)}
     ${field('bolt', '触发', seg('sides', r.sides, [['buy', 'buy', '买入'], ['sell', 'sell', '卖出'], ['both', 'both', '都提醒', '买入卖出都提醒']]), '这组钱包哪种成交要提醒')}
     ${field('list', '列表行', seg('row', r.row, [['tint', 'tint', '染色', '列表里这组钱包的成交染上组色'], ['dim', 'dim', '淡化', '列表里这组钱包的成交变淡（适合刮刀）'], ['none', 'ban', '不变']]), 'GMGN 列表里这组钱包的成交怎么显示')}
     ${field('msg', '弹出', seg('popup', r.popup, [['bar', 'bar', '顶部', '页面顶部中间弹出'], ['toast', 'toast', '右上', '页面右上角弹出'], ['none', 'silent', '不弹']]), '弹出提醒面板的位置')}
     ${field('pin', '置顶', tog('pin', r.pin) + '<span class="desc">复制到列表最上方</span>')}
-    ${field('clock', '持续', `<span class="num"><input type="number" data-k="pinSec" min="1" max="60" value="${r.pinSec}">秒</span><span class="desc">置顶和弹出显示多久</span>`)}
-    ${field('dollar', '最低金额', `<span class="num">$<input type="number" data-k="minUsd" min="0" value="${r.minUsd}"></span><span class="desc">低于这个金额不提醒</span>`)}
+    ${field('clock', '持续', `<span class="num"><input type="number" data-k="pinSec" min="1" max="60" value="${Math.min(60, Math.max(1, safeInt(r.pinSec) || 10))}">秒</span><span class="desc">置顶和弹出显示多久</span>`)}
+    ${field('dollar', '最低金额', `<span class="num">$<input type="number" data-k="minUsd" min="0" value="${safeInt(r.minUsd)}"></span><span class="desc">低于这个金额不提醒</span>`)}
     ${field('music', '提示音', `<select class="grow" data-k="sound"><option value="none" ${r.sound === 'none' ? 'selected' : ''}>静音</option>${SOUNDS.map((s) => `<option value="${s.id}" ${s.id === r.sound ? 'selected' : ''}>${s.name}</option>`).join('')}</select><button class="play" data-act="try" title="试听">${ic('play')}</button>`)}
     ${field('bell', '后台通知', tog('notify', r.notify) + '<span class="desc">页面不在前台时弹系统通知</span>')}
   </div></div>`;
@@ -258,6 +265,17 @@ $('cards').addEventListener('input', (e) => {
 });
 
 // ---------- 状态（问当前标签页里的插件脚本） ----------
+function cleanGroups(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.slice(0, 500)
+    .filter((g) => g && typeof g === 'object')
+    .map((g) => ({
+      id: String(g.id ?? '').slice(0, 80),
+      name: String(g.name ?? '').slice(0, 120),
+      count: safeInt(g.count),
+      chain: typeof g.chain === 'string' && (hasChain(g.chain) || g.chain === '') ? g.chain : ''
+    }));
+}
 function setSt(cls, html) { $('st').className = 'st ' + cls; $('stx').innerHTML = html; }
 function status() {
   chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
@@ -265,19 +283,22 @@ function status() {
     chrome.tabs.sendMessage(tab.id, { type: 'status' }, (r) => {
       if (chrome.runtime.lastError || !r) { setSt('', '切到 gmgn.ai 后显示状态（已在的话刷新页面）'); return; }
       if (r.on === undefined) { setSt('', '等待页面就绪…'); return; }
+      const groups = cleanGroups(r.groups);
+      const nextCounts = r.counts && typeof r.counts === 'object' && !Array.isArray(r.counts) ? r.counts : {};
+      const nextLost = r.lost && typeof r.lost === 'object' && !Array.isArray(r.lost) ? r.lost : {};
       // 分组列表变了就刷新下拉框（正在输入时不打断）
-      const g = JSON.stringify(r.groups || []), cn = JSON.stringify([r.counts || {}, r.lost || {}]);
+      const g = JSON.stringify(groups), cn = JSON.stringify([nextCounts, nextLost]);
       const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-      if ((g !== JSON.stringify(pageGroups) || cn !== JSON.stringify([counts, lost])) && !busy) { pageGroups = r.groups || []; counts = r.counts || {}; lost = r.lost || {}; render(); }
-      const nG = (r.groups || []).length;
-      const cs = r.chains || [];
+      if ((g !== JSON.stringify(pageGroups) || cn !== JSON.stringify([counts, lost])) && !busy) { pageGroups = groups; counts = nextCounts; lost = nextLost; render(); }
+      const nG = groups.length;
+      const cs = Array.isArray(r.chains) ? r.chains.filter((c) => hasChain(c)).slice(0, 10) : [];
       if (JSON.stringify(cs) !== JSON.stringify(curChains)) { curChains = cs; render(); }
-      if (nG && JSON.stringify(cache) !== JSON.stringify(r.groups)) { cache = r.groups; chrome.storage.local.set({ groupList: cache }); }
+      if (nG && JSON.stringify(cache) !== JSON.stringify(groups)) { cache = groups; chrome.storage.local.set({ groupList: cache }); }
       // 组的链标跟着组里的钱包走（顺便修正之前按网址记错的）
       let fixed = false;
       for (const x of S.rules) {
         if (x.src !== 'gmgn') continue;
-        const g = (r.groups || []).find((g) => (x.gid && String(g.id) === String(x.gid)) || (!x.gid && g.name === x.gname));
+        const g = groups.find((g) => (x.gid && String(g.id) === String(x.gid)) || (!x.gid && g.name === x.gname));
         if (g && (g.chain || '') !== (x.chain || '')) { x.chain = g.chain || ''; fixed = true; }
       }
       if (fixed) { render(); GP.save(S); }
@@ -285,9 +306,9 @@ function status() {
       if (!r.on) setSt('', '已暂停');
       else if (!r.rows) setSt('warn', `${chainTag}${r.scanOk ? `读到 <b>${nG}</b> 个分组 · ` : ''}请打开「追踪 → 钱包追踪」列表`);
       else setSt(r.scanOk ? 'ok' : 'warn',
-        `${chainTag}<span class="nw"><b>${nG}</b> 个分组</span> · <span class="nw">提醒 <b>${r.total}</b> 个钱包</span>`);
-      const d = r.diag || {};
-      $('diag').innerHTML = `${esc(r.info || '')}<br>分组：${esc(d.groups || '—')}<br>钱包 ${d.wallets ?? '—'}，带分组 ${d.withGroup ?? '—'}，钱包对象 ${d.walletObjs ?? '—'}，扫描节点 ${d.fibers ?? '—'}<br>钱包字段：${esc(d.keys || '—')}<br>分组字段样例：${esc(d.g || '—')}<br>读到备注 ${d.remarks ?? '—'} 条（${esc(d.markDiag || '备注表 —')}${d.remarkMaps ? `，备注字典 ${d.remarkMaps} 个` : ''}）<br>最近一条提醒：${esc(d.lastName || '—')}`;
+        `${chainTag}<span class="nw"><b>${nG}</b> 个分组</span> · <span class="nw">提醒 <b>${safeInt(r.total)}</b> 个钱包</span>`);
+      const d = r.diag && typeof r.diag === 'object' ? r.diag : {};
+      $('diag').innerHTML = `${esc(r.info || '')}<br>分组：${esc(d.groups || '—')}<br>钱包 ${esc(d.wallets ?? '—')}，带分组 ${esc(d.withGroup ?? '—')}，钱包对象 ${esc(d.walletObjs ?? '—')}，扫描节点 ${esc(d.fibers ?? '—')}<br>钱包字段：${esc(d.keys || '—')}<br>分组字段样例：${esc(d.g || '—')}<br>读到备注 ${esc(d.remarks ?? '—')} 条（${esc(d.markDiag || '备注表 —')}${d.remarkMaps ? `，备注字典 ${esc(d.remarkMaps)} 个` : ''}）<br>最近一条提醒：${esc(d.lastName || '—')}`;
     });
   });
 }

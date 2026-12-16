@@ -540,7 +540,7 @@
         nbuf.delete(rule.id);
         const n = b.items.length;
         window.postMessage({ src: 'gmgn-pin', type: 'notify', title: n > 1 ? `${label} · ${n} 条` : label,
-          body: b.items.slice(0, 3).join('\n') + (n > 3 ? `\n…还有 ${n - 3} 条` : '') }, '*');
+          body: b.items.slice(0, 3).join('\n') + (n > 3 ? `\n…还有 ${n - 3} 条` : '') }, location.origin);
       }, 1500);
     }
     b.items.push(text);
