@@ -22,7 +22,7 @@
 
 ---
 
-**v2.6.1-rc.1 (candidate, not released)** · Formerly WALLET TRACKER PIN · [Quick start](QUICKSTART.en.txt)
+**v2.6.1-rc.1 (pre-release)** · Formerly WALLET TRACKER PIN · [Quick start](QUICKSTART.en.txt)
 
 Upgrading from v2.5.6? Back up the existing folder and copy the new files into the same location. Reload the extension, refresh GMGN and manually turn on 共振面板. Fresh installs enable it by default.
 
@@ -69,7 +69,7 @@ On GMGN's **Wallet Tracking** page, get alerts for wallet trades based on the **
 
 ## Download
 
-This candidate has not been uploaded. The latest-release link below still refers to the currently published version.
+Download this candidate from the **[v2.6.1-rc.1 pre-release page](../../releases/tag/v2.6.1-rc.1)**. The latest-release link below continues to point to the stable release.
 
 Go to the **[Releases page](../../releases/latest)** and download the latest `wallet-tracker-pin-vX.Y.Z.zip`.
 
@@ -270,7 +270,7 @@ The extension runs **entirely locally**. It sends no data to any server and cont
 
 | Permission | Why |
 |---|---|
-| `storage` | Saves settings, session data and optional Windows SOL lists |
+| `storage` | Saves settings, session data and verified local SOL/EVM rosters |
 | `alarms` | Schedules cleanup of expired trades and temporary display names |
 | `notifications` | Shows system notifications when the page is in the background |
 | `sidePanel` | Lets the settings panel live in Chrome's side panel |
