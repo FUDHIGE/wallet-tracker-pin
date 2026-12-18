@@ -18,19 +18,60 @@ const wallets={a:{following_address:'0xAAAA000000000000000000000000000000000001'
  b:{following_address:'0xBBBB000000000000000000000000000000000002',group_ids:['1',3],name:'鲸鱼B'},
  s:{following_address:'0x5555000000000000000000000000000000000005',group_ids:[2],remark:'刮刀S'},
  d:{following_address:'7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',group_ids:[4],remark:'SOL鲸'}};
-document.getElementById('__next').__reactContainer$t={memoizedState:null,sibling:null,child:{memoizedState:{memoizedState:groups,next:{memoizedState:wallets,next:null}},child:null,sibling:null}};
-document.documentElement.dataset.gmgnPin=JSON.stringify({v:2,enabled:true,volume:0,rules:[
+document.getElementById('__next').__reactContainer$t={memoizedState:null,sibling:null,child:{memoizedState:{memoizedState:{walletGroups:groups},next:{memoizedState:wallets,next:null}},child:null,sibling:null}};
+const settings = {v:2,enabled:true,volume:0,rules:[
  {id:'rA',on:true,src:'gmgn',gid:'',gname:'高手',color:'#ff7a00',sides:'buy',minUsd:0,row:'tint',pin:true,pinSec:4,popup:'bar',sound:'chime',notify:true},
  {id:'rB',on:true,src:'custom',label:'老鲸鱼',list:'0xCCCC000000000000000000000000000000000003 鲸鱼C\n0xAAAA000000000000000000000000000000000001 老王\nbad-line',color:'#ff2fd6',sides:'both',minUsd:100,row:'tint',pin:true,pinSec:4,popup:'toast',sound:'coin',notify:false},
- {id:'rC',on:true,src:'gmgn',gid:'2',gname:'刮刀',color:'#39ff14',sides:'buy',minUsd:0,row:'dim',pin:false,pinSec:10,popup:'none',sound:'none',notify:false}]});
-let n=0; const list=document.getElementById('list');
+ {id:'rC',on:true,src:'gmgn',gid:'2',gname:'刮刀',color:'#39ff14',sides:'buy',minUsd:0,row:'dim',pin:false,pinSec:10,popup:'none',sound:'none',notify:false}]};
+let n=0; const tokenIds=new Map(); const list=document.getElementById('list');
 function addRow(maker,side,sym,usd,ago=0,open=0){const a=document.createElement('a');a.className='row';a.href='#tok-'+sym;a.dataset.sentryComponent='TrackerListItem';
  a.innerHTML=`<span>${side==='buy'?'🟢买':'🔴卖'} ${sym} $${usd}</span> <a href="#w-${maker}" style="color:#6ae">${maker.slice(0,6)}</a>`;
- a.__reactFiber$t={memoizedProps:{className:'x'},return:{memoizedProps:{item:{id:'t'+(++n),maker,side,timestamp:Math.floor(Date.now()/1000)-ago,base_address:'0x'+sym,base_token:{symbol:sym},amount_usd:usd,is_open_or_close:open}},return:null}};
+ const chain=({BONK:'sol',MOON:'robinhood',WHALE:'base',DUMP:'eth'})[sym]||'bsc';
+ if(!tokenIds.has(sym)) tokenIds.set(sym,chain==='sol'?'B'.repeat(44):'0x'+String(tokenIds.size+1).padStart(40,'a'));
+ a.__reactFiber$t={memoizedProps:{className:'x'},return:{memoizedProps:{item:{id:'t'+(++n),maker,side,timestamp:Math.floor(Date.now()/1000)-ago,chain,base_address:tokenIds.get(sym),base_token:{symbol:sym},amount_usd:usd,is_open_or_close:open}},return:null}};
+ // 底池标签沿用 GMGN 监控卡片的可见结构。
+ if(sym==='PEPE'||sym==='MOON'||sym==='DUMP'){
+   const tag=document.createElement('span');
+   tag.dataset.testid='quote-token-tag';
+   tag.textContent=sym==='PEPE'?'FXION':sym==='DUMP'?'TENCENTB':'QQQB';
+   if(sym==='DUMP'){
+     const icon=document.createElement('img');
+     icon.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><circle cx="6" cy="6" r="6" fill="#3464b6"/><path d="M2 6h8" stroke="white"/></svg>');
+     icon.width=icon.height=11;
+     tag.prepend(icon);
+   }
+   a.append(tag);
+ }
+ const mc=({PEPE:'$3.6K',BONK:'$21.5M',DUMP:'$12.3K',WHALE:'$1.2B'})[sym];
+ if(mc){
+   const label=document.createElement('span');
+   label.textContent='MC:';
+   const value=document.createElement('span');
+   value.textContent=mc;
+   a.append(label,value);
+ }
+ if(sym==='PEPE') {
+   const img=document.createElement('img');
+   img.alt=sym; img.width=img.height=22;
+   img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#47e6a2"/><path d="M10 25V7h8a6 6 0 0 1 0 12h-4v6zm4-10h4a2 2 0 0 0 0-4h-4z" fill="#0e1116"/></svg>');
+   a.prepend(img);
+ }
  const w=document.createElement('div'); w.className='wrap'; w.appendChild(a); list.prepend(w);}
 addRow('0xAAAA000000000000000000000000000000000001','buy','OLD',100,5);   // 预热期内：不置顶
 addRow('0x5555000000000000000000000000000000000005','buy','SPAM',20,5);
 </script>
+<script>
+let onSettings, getStatus;
+</script>
+<script src="../config.js"></script>
+<script src="../bridge.js"></script>
+<script>
+Object.assign(TrackerBridge, {
+  connect(set, status) { onSettings = set; getStatus = status; set(structuredClone(settings)); },
+  notify() {}
+});
+</script>
+<script src="../reader.js"></script>
 <script src="../pin.js"></script>
 <script>
 const A='0xAAAA000000000000000000000000000000000001',B='0xBBBB000000000000000000000000000000000002',C='0xCCCC000000000000000000000000000000000003',S='0x5555000000000000000000000000000000000005';
@@ -38,16 +79,16 @@ const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const snap=()=>({toasts:[...document.querySelectorAll('.gmgnpin-toast')].map(x=>x.innerText.replace(/\s+/g,' ').trim()), tinted:[...document.querySelectorAll('#list .gmgnpin-tint')].map(x=>x.innerText.replace(/\s+/g,' ').trim().slice(0,14)), pinColors:[...document.querySelectorAll('#gmgnpin-box .gmgnpin-row')].map(x=>x.style.getPropertyValue('--gp-c')),pins:[...document.querySelectorAll('#gmgnpin-box .gmgnpin-row')].map(x=>({t:x.innerText.replace(/\s+/g,' ').trim(),multi:x.classList.contains('multi')})),
   bar:document.getElementById('gmgnpin-bar')?.innerText.replace(/\s+/g,' ')||null, barMulti:document.getElementById('gmgnpin-bar')?.className||'',
   dimmed:[...document.querySelectorAll('#list .gmgnpin-dim')].map(x=>x.innerText.replace(/\s+/g,' ').trim()),
-  status:JSON.parse(document.documentElement.dataset.gmgnPinStatus||'{}')});
+  status:getStatus()});
 window.result=(async()=>{
   const r={};
   await wait(3200);
-  const c=JSON.parse(document.documentElement.dataset.gmgnPin); c.rules[0].pinSec=30; c.rules[1].pinSec=30; document.documentElement.dataset.gmgnPin=JSON.stringify(c);
+  const c=settings; c.rules[0].pinSec=30; c.rules[1].pinSec=30; onSettings(structuredClone(c));
   await wait(300);
   // 高手组短时间连来 6 条：PEPE 两人、WIF、BONK、MOON、PEPE 再一笔
   addRow(A,'buy','PEPE',1200,0,1); await wait(120);
   addRow(B,'buy','PEPE',800); await wait(120);
-  addRow(A,'buy','WIF',300); await wait(120);
+  addRow(A,'buy','WIF',300); await wait(380); // 分隔扫描周期，让折叠样例稳定
   addRow(B,'buy','BONK',450); await wait(120);
   addRow(A,'buy','MOON',2500); await wait(120);
   addRow(A,'buy','PEPE',600); await wait(120);
@@ -56,7 +97,45 @@ window.result=(async()=>{
   r.panels=[...document.querySelectorAll('.gp-panel')].map(p=>({host:p.parentElement.id,theme:p.parentElement.dataset.theme,name:p.querySelector('.gp-name').textContent,n:p.querySelector('.gp-n').textContent,
     lines:[...p.querySelectorAll('.gp-line')].map(l=>l.innerText.replace(/\s+/g,' ').trim()),more:p.querySelector('.gp-more').textContent}));
   r.pins=[...document.querySelectorAll('#gmgnpin-box .gmgnpin-row')].map(x=>x.innerText.replace(/\s+/g,' ').trim());
-  document.getElementById('log').textContent=JSON.stringify(r,null,1);
+  const state=getStatus();
+  const hi=r.panels.find(p=>p.name==='高手'),wh=r.panels.find(p=>p.name==='老鲸鱼');
+  r.checks={
+    quoteFits:[...document.querySelectorAll('.gp-pool span')].some(el=>el.textContent==='TENCENTB' &&
+      el.scrollWidth<=el.clientWidth+1 && el.closest('.gp-line').scrollWidth<=el.closest('.gp-line').clientWidth+1),
+    counts:hi?.n==='6' && wh?.n==='2',
+    merge:hi?.lines.some(t=>t.includes('PEPE') && t.includes('$2.6K')),
+    fold:hi?.lines.length===3 && hi.more==='+1',
+    pins:r.pins.length===6 && r.pins.filter(t=>t.includes('PEPE')).length===1,
+    custom:wh?.lines.some(t=>t.includes('买入')) && wh?.lines.some(t=>t.includes('卖出')),
+    startup:r.pins.every(t=>!t.includes('OLD')&&!t.includes('SPAM')),
+    overlap:state.lost?.rB?.rA?.n===1,
+    private:!document.documentElement.hasAttribute('data-gmgn-pin') && !document.documentElement.hasAttribute('data-gmgn-pin-status')
+  };
+  // 完成基础演示后，按按钮复查改规则与暂停。测试数据全是假的。
+  const log = document.getElementById('log');
+  log.textContent = JSON.stringify(r,null,1);
+  const btn=document.createElement('button');
+  btn.textContent='复查金额门槛与暂停';
+  btn.onclick=async()=>{
+    btn.disabled=true;
+    try {
+      c.rules[1].minUsd=900;
+      onSettings(structuredClone(c));
+      await wait(450);
+      addRow(C,'buy','LOW',899);
+      addRow(C,'buy','HIGH',901);
+      await wait(600);
+      const names = [...document.querySelectorAll('.gp-sym')].map(e=>e.textContent);
+      r.checks.newLimit=names.includes('HIGH')&&!names.includes('LOW');
+      onSettings({...structuredClone(c), enabled:false});
+      addRow(C,'buy','OFF',2000);
+      await wait(500);
+      r.checks.pause=getStatus().on===false&&!document.querySelector('.gp-panel, .gmgnpin-row, .gmgnpin-tint, .gmgnpin-dim');
+      log.textContent=JSON.stringify(r,null,1);
+      btn.textContent=Object.values(r.checks).every(Boolean)?'全部通过，刷新重新测试':'有检查未通过，请看下方';
+    } catch (error) {btn.textContent='测试异常'; throw error;}
+  };
+  log.before(btn);
   return r;
 })();
 </script>
