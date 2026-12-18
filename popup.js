@@ -86,7 +86,10 @@ $('side').innerHTML = ic('side') + '<span>侧边栏</span>';
 $('monitorIcon').innerHTML = ic('pulse');
 $('diagBtn').innerHTML = ic('pulse') + '<span>诊断</span>';
 $('add').innerHTML = ic('plus') + '<span>添加提醒组</span>';
-$('diagBtn').addEventListener('click', () => $('diag').classList.toggle('on'));
+$('diagBtn').addEventListener('click', () => {
+  const expanded=$('diag').classList.toggle('on');
+  $('diagBtn').setAttribute('aria-expanded',String(expanded));
+});
 let winId = null;
 chrome.windows.getCurrent((w) => { winId = w.id; });
 $('side').addEventListener('click', () => {
@@ -96,9 +99,9 @@ $('side').addEventListener('click', () => {
 
 // ---------- 保存 ----------
 let saveT = 0, toastT = 0;
-function toast(t, ok) {
+function toast(t, ok, duration=1400) {
   $('toast').innerHTML = (ok ? ic('check') : '') + esc(t); $('toast').classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 1400);
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), duration);
 }
 function save(now, msg) {
   clearTimeout(saveT);
@@ -306,11 +309,20 @@ function cleanGroups(arr) {
     }));
 }
 function setSt(cls, html) { $('st').className = 'st ' + cls; $('stx').innerHTML = html; }
+function solCheckLink(label) {
+  const link = document.createElement('a');
+  link.href = 'https://gmgn.ai/follow#wtp-check';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.style.color = 'inherit';
+  link.textContent = label;
+  return link;
+}
 function status(reread=false) {
   chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
     if (!tab) return;
     chrome.tabs.sendMessage(tab.id, { type: 'status', reread:reread===true }, (r) => {
-      if(typeof BackupUI!=='undefined')BackupUI.status(chrome.runtime.lastError?null:r,tab.id);
+      if(typeof RosterUI!=='undefined')RosterUI?.status(chrome.runtime.lastError?null:r,tab.id);
       if (chrome.runtime.lastError || !r) { setSt('', '切到 gmgn.ai 后显示状态（已在的话刷新页面）'); return; }
       if (r.on === undefined) { setSt('', '等待页面就绪…'); return; }
       const groups = cleanGroups(r.groups);
@@ -324,10 +336,10 @@ function status(reread=false) {
       const visible = Array.isArray(r.chains) ? r.chains.filter((c) => hasChain(c)).slice(0, 10) : [];
       const cs = Array.isArray(r.selected) ? r.selected.filter(hasChain) : visible;
       if (JSON.stringify(cs) !== JSON.stringify(curChains)) { curChains = cs; render(); }
-      if (nG && r.diag?.reserve!=='active' && JSON.stringify(cache) !== JSON.stringify(groups)) { cache = groups; chrome.storage.local.set({ walletGroupList: cache }); }
+      if (nG && !r.diag?.restored?.length && JSON.stringify(cache) !== JSON.stringify(groups)) { cache = groups; chrome.storage.local.set({ walletGroupList: cache }); }
       // 组的链标跟着组里的钱包走（顺便修正之前按网址记错的）
       let fixed = false;
-      for (const x of r.diag?.reserve==='active'?[]:S.rules) {
+      for (const x of r.diag?.restored?.length?[]:S.rules) {
         if (x.src !== 'gmgn') continue;
         const g = GP.resolveGroup(groups, x);
         if (g?.chain && g.chain !== x.chain) { x.chain = g.chain; fixed = true; }
@@ -335,13 +347,18 @@ function status(reread=false) {
       if (fixed) { render(); GP.save(S); }
       const chainTag = visible.length ? visible.map(c => chainBadge(c, true)).join(' ') + ' ' : '';
       if (!r.on) setSt('', '已暂停');
+      else if (!r.rows && r.diag?.followPage) setSt('warn',chainTag+'查看实时成交请切到「追踪」标签');
       else if (!r.rows) setSt('warn', `${chainTag}${r.scanOk ? `读到 <b>${nG}</b> 个分组 · ` : ''}请打开「追踪 → 钱包追踪」列表`);
       else setSt(r.scanOk ? 'ok' : 'warn',
         `${chainTag}<span class="nw"><b>${nG}</b> 个分组</span> · <span class="nw">提醒 <b>${safeInt(r.total)}</b> 个钱包</span>`);
       const d = r.diag && typeof r.diag === 'object' ? r.diag : {};
+      const restored=Array.isArray(d.restored)?d.restored.filter(x=>x==='EVM'||x==='SOL'):[];
       const solGroups = groups.filter(g => g.chain === 'sol' && g.expected != null);
       const countsSol = solGroups.map(g => g.count + '/' + g.expected).join('、');
+      const verifiedAt = d.synced && Number.isSafeInteger(d.solVerifiedAt) ? d.solVerifiedAt : 0;
+      const checked = verifiedAt ? new Date(verifiedAt).toLocaleString('zh-CN', {hour12:false}) : '';
       const solReport = (d.synced ? 'SOL 来自追踪页核实名单 · ' : '') +
+        (checked ? '上次核对 ' + checked + (d.solReview ? ' · 待核对，沿用旧名单' : '') + ' · ' : '') +
         '本页钱包标签 ' + (d.walletCount ?? '—') + ' · ' + (d.retained ? 'SOL 已收起，使用上次核实名单 · ' : '') + '主链 ' + (d.primary || '—') + ' · SOL 追踪记录 ' + safeInt(d.typedSol) + ' · SOL 侧栏 ' + (countsSol || '未匹配到分组行') + ' · 候选地址 ' + safeInt(d.solCandidates)
         + ' · 组件 ' + safeInt(d.scoped) + (d.limitReached ? ' · 扫描达到上限' : '');
       if (r.on && version && d.build !== version) {
@@ -358,38 +375,40 @@ function status(reread=false) {
         });
         const reason=d.solConflict?'SOL 分组人数未对上':d.walletCounts?.sol?'SOL 名单不完整':'未读到 SOL 成员';
         $('stx').append(document.createElement('br'),reason+' · ',btn);
-        if(d.screen==='tracking')$('stx').append(document.createElement('br'),'切到「追踪 → 钱包」读全后，点「保存当前」');
+        if(d.screen==='tracking')$('stx').append(document.createElement('br'),'切到「追踪 → 钱包」展开 SOL 分组，核对本机名单');
         $('st').className='st warn';
-      } else if (r.on && d.reserve==='active') {
-        $('stx').append(document.createElement('br'),'SOL '+safeInt(d.walletCounts?.sol)+' 个钱包 · 使用本地备用名单');
       } else if (r.on && d.synced) {
-        $('stx').append(document.createElement('br'), 'SOL ' + safeInt(d.walletCounts?.sol) + ' 个钱包 · 已从追踪页同步');
+        $('stx').append(document.createElement('br'), 'SOL ' + safeInt(d.walletCounts?.sol) + ' 个钱包 · ');
+        if (d.solReview) {
+          $('st').className = 'st warn';
+          $('stx').append('沿用旧名单 · ', solCheckLink('重新核对 SOL'));
+        } else {
+          $('stx').append('已从追踪页同步');
+        }
       } else if (r.on && (visible.includes('sol') || d.primary === 'sol' || S.rules.some(x=>x.on && x.chain === 'sol')) &&
                  !d.walletCounts?.sol && !solGroups.length) {
-        const link = document.createElement('a');
-        link.href = 'https://gmgn.ai/follow#wtp-check';
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.style.color = 'inherit';
-        link.textContent = typeof SolBackup!=='undefined' && SolBackup.windows?'去「追踪 → 钱包」核对':'打开追踪页核对 SOL';
+        const link = d.followPage?document.createTextNode('请展开左侧 SOL 分组'):solCheckLink(GP.windows?'去「追踪 → 钱包」核对':'打开追踪页核对 SOL');
         $('stx').append(document.createElement('br'), '未读到 SOL 名单 · ', link);
         $('st').className = 'st warn';
       } else if (r.on && solGroups.some(g => g.count !== g.expected)) {
         $('stx').append(document.createElement('br'), 'SOL 分组人数不一致，请保持侧栏展开');
         $('st').className = 'st warn';
       }
-      if (r.on && d.reserve!=='active' && !d.synced && d.walletCounts?.sol) {
+      if(r.on&&restored.length){
+        $('stx').append(document.createElement('br'),restored.join(' / ')+' 使用本机名单 · ',solCheckLink('重新核对'));
+      }
+      if (r.on && !restored.includes('SOL') && !d.synced && d.walletCounts?.sol) {
         $('stx').append(document.createElement('br'), '已读 SOL ' + safeInt(d.walletCounts.sol) +
           ' · EVM ' + safeInt(d.walletCounts.evm) + (d.retained ? ' · SOL 已收起' : ''));
       }
       const dt = (v, fb = '—') => esc(String(v == null || v === '' ? fb : v).slice(0, 500));
       $('diag').innerHTML = `${dt(r.info, '')}<br>${dt(solReport)}<br>分组：${dt(d.groups)}<br>钱包 ${dt(d.wallets)}（SOL ${dt(d.walletCounts?.sol)} / EVM ${dt(d.walletCounts?.evm)}），钱包对象 ${dt(d.walletObjs)}，扫描节点 ${dt(d.fibers)}<br>钱包字段：${dt(d.keys)}<br>分组字段样例：${dt(d.g)}<br>读到备注 ${dt(d.remarks)} 条（${dt(d.markDiag, '备注表 —')}${d.remarkMaps ? `，备注字典 ${dt(d.remarkMaps)} 个` : ''}）<br>最近一条提醒：${dt(d.lastName)}`;
       if (d.followPage) {
-        const source=d.reserve==='active'?'本地备用名单':d.solSource==='counter'?'钱包计数对应的成员表':d.solSource==='table'?'钱包组件成员表':
+        const source=restored.includes('SOL')?'本机名单':d.solSource==='counter'?'钱包计数对应的成员表':d.solSource==='table'?'钱包组件成员表':
           d.retained?'本页已核对名单':d.walletCounts?.sol?'页面记录':d.solConflict?'分组人数不一致':'未找到可核对的成员表';
         $('diag').append(document.createElement('br'),'SOL 来源 · '+source+' · 计数源 '+safeInt(d.solCounters));
       }
-      if(d.reserve)$('diag').append(document.createElement('br'),'SOL 本地备用 · '+(d.reserve==='active'?'使用中':String(d.reserve)));
+      if(d.rosterStatus)$('diag').append(document.createElement('br'),'名单核对 · '+String(d.rosterStatus).slice(0,250));
       if (d.resonance) $('diag').append(document.createElement('br'), '共振面板 · ' + String(d.resonance).slice(0,180));
     });
   });
@@ -404,6 +423,8 @@ GP.load((s) => {
 chrome.storage.onChanged.addListener((_c, area) => {
   // 另一个窗口（弹窗 / 侧边栏）改了设置时同步过来；自己正在输入时不打断
   if (area !== 'local') return;
+  if(_c.walletGroupList&&!_c.walletGroupList.newValue)cache=[];
+  if(Object.keys(_c).every(k=>k.startsWith('roster')))return;
   const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (!busy) GP.load((s) => { if (JSON.stringify(s) !== JSON.stringify(S)) { S = s; applyTheme(); render(); } });
 });

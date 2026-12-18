@@ -1,6 +1,6 @@
 // Windows 专用。选链不从当前代币页、已缓存的成交或名单所属链推断。
 const WtpWinTracking = (() => {
-  if(typeof SolBackup==='undefined'||!SolBackup.windows)return null;
+  if(!GP.windows)return null;
   const R=WtpResonance;
   function read(store,key){
     try{
@@ -69,5 +69,20 @@ const WtpWinTracking = (() => {
     if(before!==signature)value.source+='＋可见成交';
     return {scope:{path,before,cutoff,base,signature,chains:value.chains,source:value.source},items};
   }
-  return {scan,choose};
+  // 同路径的钱包/追踪标签切换仍需重新扫描，不依赖任何手动名单。
+  function view(path,doc,hasRows){
+    if(/^\/[^/]+\/(?:token|trade)\/[^/]+/.test(path))return 'trade';
+    if(!/^\/follow\/?$/.test(path))return '';
+    const active='[role="tab"][aria-selected="true"],.pi-tabs-tab-active,[role="tab"][data-state="active"]';
+    const wallet=doc.querySelector('[data-testid="follow-tracking-wallet-tab"]');
+    const tracking=doc.querySelector('[data-testid="follow-tracking-tab"]');
+    if(wallet?.closest(active))return 'wallet';
+    if(tracking?.closest(active))return 'tracking';
+    const mounted=name=>Array.from(doc.querySelectorAll('[data-sentry-component="'+name+'"]')).some(
+      el=>!el.closest('[hidden],[aria-hidden="true"],.pi-tabs-tabpane-hidden'));
+    if(mounted('WalletTable'))return 'wallet';
+    if(hasRows||mounted('TrackingBody'))return 'tracking';
+    return '';
+  }
+  return {scan,choose,view};
 })();

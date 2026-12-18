@@ -93,15 +93,23 @@
   const sectionHints = new WeakMap();
   const activeChain = () => document.querySelector?.('[data-testid="chain-switch-current"]')?.dataset.chain || '';
   const sidebarSelector = '[data-testid="follow-tracking-group-multichain-sidebar"],[data-testid="follow-tracking-group-sidebar"]';
-  function sidebarGroups() {
+  function sidebarGroups(totals) {
     const result = new Map();
     for (const bar of document.querySelectorAll?.(sidebarSelector) || []) {
       const sections = new Map();
       for (const el of bar.querySelectorAll('[data-testid^="follow-tracking-group-item-"]')) {
         const id = el.dataset.testid.slice(itemPrefix.length);
-        if (!id || id === 'all_group' || !/^[\w-]{1,60}$/.test(id)) continue;
+        if (!id || !/^[\w-]{1,60}$/.test(id)) continue;
         const section = el.closest('[data-testid^="follow-tracking-group-section-"]');
         const net = network({chain:section ? section.dataset.testid.slice(sectionPrefix.length) : activeChain()});
+        // “全部”只提供当前链的总数，不能作为可选分组。收起后不沿用之前的总数。
+        if (id === 'all_group') {
+          const raw = el.lastElementChild?.textContent?.trim().replace(/,/g,'');
+          if (section && (net==='sol'||net==='bsc') && /^\d{1,5}$/.test(raw)) {
+            totals[net] = totals[net]==null || totals[net]===Number(raw) ? Number(raw) : -1;
+          }
+          continue;
+        }
         const label = el.firstElementChild?.lastElementChild;
         const name = text(label?.textContent, 120).trim();
         const raw = el.lastElementChild?.textContent?.trim().replace(/,/g,'');
@@ -214,7 +222,7 @@
   function scanGroups() {
     const root = rootFiber();
     remarkN.clear();
-    const sidebar = sidebarGroups();
+    const totals = {}, sidebar = sidebarGroups(totals);
     const primary = network({chain:activeChain()});
     const typedSol = new Set(), solIds = new Set();
     function noteSol(row) {
@@ -560,7 +568,7 @@
       const ui = sidebar.get(g.id);
       const chains = [...g.chains].sort();
       if (!chains.length && ui?.net) chains.push(ui.net === 'sol' ? 'sol' : 'evm');
-      return { id: g.id, name: g.name, count: g.count, expected: ui?.expected, section: ui?.section === true && !ui.collapsed, chains, chain: chains.length > 1 ? 'multi' : chains[0] || '' };
+      return { id: g.id, name: g.name, count: g.count, expected: ui?.expected, sidebarNet: ui?.section && !ui.collapsed ? ui.net : '', section: ui?.section === true && !ui.collapsed, chains, chain: chains.length > 1 ? 'multi' : chains[0] || '' };
     });
 
     // 不传整张备注表，只有当前分组里的成员和成交行需要展示名字。
@@ -571,7 +579,7 @@
         [addr, [...ids], text(walletN.get(addr)) || text(remarkN.get(addr))]),
       diag: {
         walletObjs, fibers: n, scoped: scanned.size, limitReached: remaining <= 0,
-        recovery, primary, walletCount: walletCount ? Number(walletCount) : null, typedSol: typedSol.size, sidebarSize:sidebar.size,
+        recovery, primary, totals, walletCount: walletCount ? Number(walletCount) : null, typedSol: typedSol.size, sidebarSize:sidebar.size,
         solCandidates: new Set(links.filter(x => !x.a.startsWith('0x')).map(x => x.a)).size, keys: sampleKeys ? sampleKeys.join(',') : '',
         g: sampleG || '', remarks: remarkN.size, remarkMaps, markDiag
       }

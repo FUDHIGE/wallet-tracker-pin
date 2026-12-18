@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "猫宁古耐 · GMGN扩展工具箱",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "description": "水面之下，尽收眼底。钱包分组强提醒、共振监控和一小时本地回溯。非 GMGN 官方。",
   "icons": {
     "16": "icon16.png",
@@ -35,7 +35,6 @@
       ],
       "js": [
         "config.js",
-        "sol-backup.js",
         "bridge.js"
       ],
       "run_at": "document_start",
@@ -46,7 +45,8 @@
         "https://gmgn.ai/*"
       ],
       "js": [
-        "reader.js"
+        "reader.js",
+        "token-navigation.js"
       ],
       "run_at": "document_start",
       "world": "MAIN"
@@ -61,6 +61,7 @@
         "win-tracking.js",
         "resonance-settings.js",
         "monitor.js",
+        "roster.js",
         "pin.js"
       ],
       "run_at": "document_idle",
@@ -69,5 +70,6 @@
   ],
   "side_panel": {
     "default_path": "popup.html?side=1"
-  }
+  },
+  "version_name": "2.6.1 rc.1"
 }

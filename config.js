@@ -1,5 +1,9 @@
 // 设置的结构、默认值、旧版设置迁移。bridge.js（页面里）和 popup.js（弹窗 / 侧边栏）共用。
 const GP = (() => {
+  // 平台判断独立于名单功能，供 Windows 追踪选链与弹窗共用。
+  const nav=globalThis.navigator;
+  const windows=/^Win/i.test(nav?.userAgentData?.platform || nav?.platform || '') ||
+    (!nav?.userAgentData?.platform && /Windows NT/i.test(nav?.userAgent || ''));
   const PALETTE = [
     ['#ff7a00', '荧光橙'], ['#39ff14', '荧光绿'], ['#ff2fd6', '荧光粉'], ['#f5ff00', '荧光黄'],
     ['#00f0ff', '荧光青'], ['#b14bff', '荧光紫'], ['#ff2a4d', '荧光红'], ['#2e8bff', '荧光蓝']
@@ -86,7 +90,10 @@ const GP = (() => {
   const OLD_KEYS = ['groups', 'scraperGroups', 'scraperMode', 'pinSeconds', 'banner', 'sound', 'notify', 'minUsd', 'manual', 'showButton', 'btnTop'];
   function load(cb) {
     chrome.storage.local.get(null, (raw) => {
-      const s = migrate(raw);
+      // 自动名单不属于通用设置，不参与设置迁移、回写或弹窗重绘。
+      // 旧手动备用数据仅保留在存储中供旧版回退，不进入新版设置。
+      const {rosterSol,rosterEvm,rosterEnabled,rosterCollapsed,solBackup,...prefs}=raw;
+      const s = migrate(prefs);
       if (!Array.isArray(raw.rules)) chrome.storage.local.remove(OLD_KEYS, () => chrome.storage.local.set(s));   // 迁移后写回新格式
       cb(s);
     });
@@ -111,5 +118,5 @@ const GP = (() => {
     return sameChain.length === 1 ? sameChain[0] : null;
   }
 
-  return { options, duration, panelSize, panelLayout, walletColumns, PALETTE, newRule, defaults, migrate, load, save, resolveGroup };
+  return { windows, options, duration, panelSize, panelLayout, walletColumns, PALETTE, newRule, defaults, migrate, load, save, resolveGroup };
 })();

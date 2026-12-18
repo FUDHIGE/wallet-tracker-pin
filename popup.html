@@ -124,7 +124,7 @@ textarea{width:100%;height:84px;padding:7px 9px;font:11.5px/1.5 ui-monospace,Men
 
 #add{width:100%;height:42px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--bd);border-radius:12px;color:var(--mut);transition:all .15s}
 #add:hover{border-color:var(--fg);color:var(--fg);background:var(--card)}
-.toast{position:fixed;left:50%;bottom:14px;transform:translate(-50%,20px);opacity:0;display:flex;align-items:center;gap:6px;background:var(--fg);color:var(--bg);font-size:12px;font-weight:600;padding:6px 12px;border-radius:16px;transition:all .25s;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap}
+.toast{position:fixed;z-index:1000;left:50%;bottom:14px;transform:translate(-50%,20px);opacity:0;display:flex;align-items:center;gap:6px;background:var(--fg);color:var(--bg);font-size:12px;font-weight:600;padding:6px 12px;border-radius:16px;transition:all .25s;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast svg{width:13px;height:13px}
 .empty{color:var(--mut);text-align:center;padding:18px 0;font-size:12px}
@@ -156,46 +156,60 @@ textarea{width:100%;height:84px;padding:7px 9px;font:11.5px/1.5 ui-monospace,Men
 .diag{display:none;font:10.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mut);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin:-6px 0 12px;word-break:break-all}
 .diag.on{display:block}
 #solReread{color:var(--fg);text-decoration:underline;text-underline-offset:2px}#solReread:hover{color:var(--ok)}
-#sb{--violet:#ae82ff;--c:var(--violet)}
-:root[data-theme=light] #sb{--violet:#7343c6}
-#sb[hidden],#sb [hidden]{display:none!important}
-#sb .mi{color:var(--violet);background:color-mix(in srgb,var(--violet) 14%,transparent)}
-#sb .mt{cursor:default}
-#sb .monitor{gap:7px}
-#sb .monitor small{font-size:11px;overflow-wrap:anywhere}
-#sb[data-state=active] #sbInfo{color:var(--violet)}
-#sb[data-state=warn] #sbInfo,#sbMessage{color:var(--warn)}
-#sbMessage:empty,#sbSummary:empty,#sbRows:empty{display:none}
-#sb .sbBtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--bd);background:var(--in);color:var(--fg);font-size:11.5px;font-weight:550;border-radius:7px;min-height:28px;padding:4px 9px;white-space:nowrap}
-#sb .sbBtn.primary{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 20%,transparent);background:color-mix(in srgb,var(--ok) 9%,transparent)}
-#sb .sbBtn.danger{color:var(--danger)}
-#sb .sbBtn:hover{border-color:currentColor}
-#sb .sbBtn:disabled{opacity:.5;cursor:default}
-#sbPanel{border-top:1px solid var(--bd);font-size:12px;padding:9px 1px 11px;line-height:1.5;overflow-wrap:anywhere}
-#sbPanel .sbLine{display:flex;gap:6px;align-items:center;justify-content:space-between}
-#sbPanel strong{font-size:13px}
-#sbClose{color:var(--mut);font-size:13px;height:24px;width:24px}
-#sbClose:hover{color:var(--fg)}
-#sbPanel p{font-size:11px;color:var(--mut);margin:7px 0 0}
-#sbMeta{color:var(--mut);margin-bottom:7px}
-#sbInput{margin-top:5px}
-#sbText{margin-top:6px;display:block;height:68px}
-#sbMessage,#sbSummary{margin-top:6px}
-#sbSummary{font-weight:600}
-#sbRows{max-height:144px;overflow:auto;margin:7px 0;background:var(--in);border-radius:8px;padding:4px 8px}
-#sbRows .sbLine{min-height:26px;padding:3px 0}
-#sbRows select{max-width:57%;height:26px;font-size:11.5px;background-color:var(--card)}
-#sbRows span{min-width:0}
-#sbRows small{font-size:11px;color:var(--mut)}
-#sbConfirm .sbLine{justify-content:flex-start;margin-top:7px}
-#sbNotes{accent-color:var(--ok);margin:0}
-#sbCommit{flex:1}
-@media(max-width:330px){#sb .monitor{gap:5px}#sb .monitor .mi{display:none}#sb .sbBtn{padding-inline:6px}}
-
+#walletStatus{border:1px solid var(--bd);border-radius:12px;background:var(--card);box-shadow:var(--sh);padding:0 10px;margin-bottom:10px;container-type:inline-size}
+#walletStatus [hidden]{display:none!important}
+#walletStatus .st{margin:0;padding:0;box-shadow:none;border:0;border-radius:0;gap:7px;min-height:40px}
+#walletStatus .diag{margin:0 0 8px;background:var(--in)}
+#roster .monitor{padding:8px 0}
+#rosterCounts{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
+#rosterFold{display:flex;align-items:center;gap:2px;min-height:28px;padding:0 2px;color:var(--mut);font-size:12px;border-radius:6px;white-space:nowrap}
+#rosterFold:hover{color:var(--fg);background:var(--hov)}
+#rosterFold svg{width:14px;height:14px}
+#rosterFold[aria-expanded="false"] svg{transform:rotate(180deg)}
+#rosterTracking,#rosterBrief{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#rosterTracking{color:var(--fg);font-weight:550;overflow:hidden;text-overflow:ellipsis}
+#rosterBrief{color:var(--mut);margin-right:auto;font-weight:650}
+#rosterBrief::before{content:"·";color:var(--mut);margin-right:7px}
+#rosterBrief[data-kind="ok"]{color:var(--ok)}
+#rosterBrief[data-kind="warn"],#rosterHint[data-warning="true"]{color:var(--warn)}
+#rosterBrief[data-kind="fail"]{color:var(--danger)}
+@container (max-width:290px){
+ #walletStatus .st{gap:4px}
+ #rosterBrief::before{margin-right:4px}
+ #rosterTracking,#rosterBrief{font-size:11.5px}
+ #rosterFold svg,#diagBtn svg{display:none}
+}
+@container (max-width:245px){
+ #rosterFold svg{display:block}
+ #rosterFoldLabel,.st .pulse{display:none}
+ #rosterFold{min-width:22px;justify-content:center}
+}
+#rosterResult,#rosterSummary,#rosterLive{font-variant-numeric:tabular-nums;line-height:1.5}
+#rosterResult{font-weight:650;font-size:13px;color:var(--mut)}
+#rosterResult[data-kind="ok"]{color:var(--ok)}
+#rosterResult[data-kind="warn"]{color:var(--warn)}
+#rosterResult[data-kind="fail"]{color:var(--danger)}
+#rosterSummary{color:var(--fg);font-size:12px}
+#rosterHint{font-size:11.5px;line-height:1.5;color:var(--mut)}
+#roster #rosterRetry{background:color-mix(in srgb,var(--ok) 12%,transparent);border-color:color-mix(in srgb,var(--ok) 35%,transparent);color:var(--ok);font-weight:600}
+#roster #rosterRetry:disabled{opacity:.85}
+:root[data-theme=light] #walletStatus{--ok:#087744;--warn:#925000;--danger:#b32646}
+#rosterFollow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 0 9px}
+#rosterFollow button{white-space:nowrap;color:var(--ok)}
+#rosterOpen{font-size:12px;color:var(--ok);white-space:nowrap}
+#roster button{border:1px solid var(--bd);padding:5px 8px;border-radius:8px;font-size:12px;color:var(--fg)}
+#roster button:hover{border-color:currentColor}
+#roster button:disabled{opacity:.55}
+#rosterPanel{line-height:1.6;padding:1px 0 10px;font-size:12px;color:var(--mut)}
+#rosterPanel p{margin:6px 0}
+#rosterActions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#rosterActions a{color:var(--ok)}
+#roster #rosterClear{color:var(--danger);margin-left:auto}
+#rosterMessage{color:var(--warn)}
 </style></head><body>
 <div class="top">
   <div class="logo"><img id="logoImg" src="logo.png" alt="Pinky" title="猫宁古耐 · GMGN扩展工具箱"></div>
-  <div class="ttl"><b>水面之下，尽收眼底。</b><span><i>版本号</i><span id="buildVersion">V2.6.0</span> · 非 GMGN 官方</span></div>
+  <div class="ttl"><b>水面之下，尽收眼底。</b><span><i>版本号</i><span id="buildVersion">V2.5.6.19</span> · 非 GMGN 官方</span></div>
   <button class="ib" id="theme"></button>
   <button class="ib" id="side" title="固定到侧边栏"></button>
 </div>
@@ -211,44 +225,53 @@ textarea{width:100%;height:84px;padding:7px 9px;font:11.5px/1.5 ui-monospace,Men
   <label for="resonance" class="mt"><b>共振面板</b><small id="resSummary">60 秒内，至少 2 个钱包买入同一代币</small></label>
   <label class="tg" title="在 GMGN 追踪页显示浮窗。隐藏仍缓存 1 小时，总开关暂停采集"><input type="checkbox" id="resonance"><i></i></label>
 </div>
-<section id="sb" hidden aria-label="SOL 备用名单">
- <div class="monitor">
-  <span class="mi"><svg viewBox="0 0 24 24"><path d="M5 3.5h12l3.5 3.6v12a1.5 1.5 0 0 1-1.5 1.4H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5Z"/><path d="M7 3.5v6h9v-6M7 20v-7h10v7"/></svg></span>
-  <div class="mt"><b>SOL 备用名单</b><small id="sbInfo">未保存 · 在钱包页保存</small></div>
-  <button class="sbBtn primary" id="sbCapture" title="从 GMGN 当前页面读取并核对 SOL 名单">保存当前</button>
-  <button class="sbBtn" id="sbMenu" aria-controls="sbPanel" aria-expanded="false">导入</button>
+
+
+</div>
+<section id="walletStatus" aria-label="钱包提醒与本机名单">
+ <div class="st" id="st">
+  <i class="pulse" aria-hidden="true"></i>
+  <div class="tx" id="stx">等待 GMGN 页面…</div>
+  <span id="rosterTracking" hidden></span>
+  <span id="rosterBrief" role="status" aria-atomic="true" hidden></span>
+  <button class="ib" id="diagBtn" title="诊断信息" aria-controls="diag" aria-expanded="false"></button>
+  <button id="rosterFold" type="button" aria-controls="stx diagBtn rosterDetails" aria-expanded="true" hidden>
+   <span id="rosterFoldLabel">收起</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+  </button>
  </div>
- <div id="sbPanel" hidden>
-  <div class="sbLine"><strong id="sbTitle">管理备用名单</strong><button id="sbClose" aria-label="关闭备用名单面板">✕</button></div>
-  <div id="sbManage" hidden>
-   <div id="sbMeta"></div>
-   <div class="sbLine"><button class="sbBtn" id="sbPause">暂停使用</button><button class="sbBtn" id="sbImport">导入 JSON</button><button class="sbBtn danger" id="sbClear">删除</button></div>
-  </div>
-  <div id="sbInput" hidden>
-   <div class="sbLine"><label for="sbText">复制 GMGN 钱包导出的 JSON 数组</label><button class="sbBtn" id="sbChoose">选文件</button></div>
-   <input type="file" id="sbFile" accept=".json,.txt,application/json,text/plain" hidden>
-   <textarea id="sbText" spellcheck="false" autocomplete="off" placeholder='[{"address":"…","name":"鲸鱼","groups":["关注组"]}]'></textarea>
-  </div>
-  <div id="sbMessage" role="status"></div>
-  <div id="sbSummary"></div>
-  <div id="sbRows"></div>
-  <div id="sbConfirm" hidden>
-   <label class="sbLine"><input type="checkbox" id="sbNotes">同时在本机保存钱包备注</label>
-   <p id="sbHint"></p>
-   <div class="sbLine"><button id="sbCancel" class="sbBtn">取消</button><button id="sbCommit" class="sbBtn primary">确认保存</button></div>
-  </div>
-  <p id="sbFoot">「追踪 → 追踪」或代币页缺少 SOL 名单时启用，实时名单恢复后自动切回。仅存本机，分组变化后请重新保存，换账号前请暂停。</p>
+ <div id="rosterDetails">
+  <div class="diag" id="diag">—</div>
+  <section id="roster" hidden aria-label="本机钱包名单">
+   <div class="monitor">
+    <div id="rosterCounts">
+     <div id="rosterResult" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+     <small id="rosterSummary">读取中…</small>
+     <small id="rosterLive" hidden></small>
+    </div>
+    <button id="rosterMenu" aria-controls="rosterPanel" aria-expanded="false">管理</button>
+   </div>
+   <div id="rosterFollow" hidden>
+    <span id="rosterHint" role="status"></span>
+    <button id="rosterRetry" type="button" hidden>核对并保存</button>
+    <a id="rosterOpen" href="https://gmgn.ai/follow" target="_blank" rel="noopener noreferrer" hidden>打开追踪页</a>
+   </div>
+   <div id="rosterPanel" hidden>
+    <div id="rosterTimes"></div>
+    <p>展开 GMGN 追踪页左侧的 SOL、BSC 分组，核对成功后自动保存地址、分组和备注，仅存本机。换账号前请清除。清除后暂停自动保存，不影响提醒规则及会话同步。</p>
+    <div id="rosterActions">
+     <button id="rosterToggle">暂停使用</button>
+     <button id="rosterClear">清除名单</button>
+    </div>
+    <div id="rosterMessage" role="status"></div>
+   </div>
+  </section>
  </div>
 </section>
-
-</div><div class="st" id="st"><i class="pulse"></i><div class="tx" id="stx">等待 GMGN 页面…</div><button class="ib" id="diagBtn" title="诊断信息"></button></div>
-<div class="diag" id="diag">—</div>
 <div id="cards"></div>
 <button id="add"></button>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="sounds.js"></script>
-<script src="sol-backup.js"></script>
+<script src="roster-ui.js"></script>
 <script src="popup.js"></script>
-<script src="backup-ui.js"></script>
 </body></html>

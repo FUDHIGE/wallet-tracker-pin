@@ -56,11 +56,12 @@ async function solSession(m, sender) {
         typeof g.name === 'string' && g.name.length <= 120 && Number.isSafeInteger(g.count) && g.count >= 0) ||
         !records.every(([a,ids]) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a) &&
           Array.isArray(ids) && ids.length && ids.every(id => allowed.has(id)))) return null;
-    await session.set({[key]: {scope, groups, records, expires: Date.now() + 900000}});
+    await session.set({[key]: {scope, groups, records, verifiedAt: Date.now()}});
     return true;
   }
   const value = (await session.get(key))[key];
-  if (!value || value.scope !== scope || value.expires <= Date.now()) return null;
+  if (!value || value.scope !== scope || !Number.isSafeInteger(value.verifiedAt) ||
+      value.verifiedAt <= 0 || value.verifiedAt > Date.now()) return null;
   return value;
 }
 
@@ -108,3 +109,4 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // 共振成交记录使用独立的本地数据库，不读写 SOL 会话名单。
 if(typeof importScripts==='function')importScripts('history-db.js');
 if(typeof importScripts==='function')importScripts('remark-session.js');
+if(typeof importScripts==='function')importScripts('roster.js','roster-worker.js');

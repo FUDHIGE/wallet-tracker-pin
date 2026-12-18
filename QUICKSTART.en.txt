@@ -1,8 +1,8 @@
-猫宁古耐 · GMGN extension toolkit v2.6.0
-Formerly WALLET TRACKER PIN. Unofficial and independent of GMGN.
+猫宁古耐 · GMGN extension toolkit v2.6.1-rc.1
+Candidate build, not yet published. Formerly WALLET TRACKER PIN. Unofficial and independent of GMGN.
 
 New installation
-Unzip wallet-tracker-pin-v2.6.0.zip. Go to chrome://extensions, turn on Developer mode and load the unpacked wallet-tracker-pin folder containing manifest.json.
+Unzip wallet-tracker-pin-v2.6.1-rc.1.zip. Go to chrome://extensions, turn on Developer mode and load the unpacked wallet-tracker-pin folder containing manifest.json.
 
 Upgrade
 Back up the old folder. Copy the new folder contents into that same path, reload the existing extension and refresh GMGN. Keep only one copy enabled. When upgrading from v2.5.6, open the extension and enable 共振面板 manually.
@@ -11,7 +11,9 @@ Open https://gmgn.ai/follow and load the trade feed. Two distinct wallets buying
 
 Top alerts and cards can show the chain, token icon, pool label and market cap when GMGN provides them. On Windows, check the tracking selector and the selection source in Diagnostics if a chain is missing.
 
-History uses available local trades only, up to one hour and 50,000 trades. Hiding the panel may still allow capture. Pause the extension to stop it. Windows users may opt into a persistent local SOL backup under 保存当前. Re-save after changes, and pause or delete before switching accounts.
+History uses available local trades only, up to one hour and 50,000 trades. Hiding the panel may still allow capture. Pause the extension to stop it. Verified SOL/EVM local rosters are saved automatically on the active tracker page after count and group checks. Recheck after edits, and clear local rosters before changing accounts. Manual SOL backup is removed; old backup data is retained only for rollback.
+
+Ordinary resonance-card clicks use in-app routing even when the original trade row is absent. A page RouterContext provides a second entry point; initialization waits automatically. Strong-alert behavior is unchanged.
 
 Review the code before use. Trading data may be incomplete or delayed. No private keys or API keys are required. This extension does not place trades.
 https://github.com/FUDHIGE/wallet-tracker-pin/blob/main/README.en.md

@@ -91,7 +91,7 @@
       '猫宁古耐 ' + build + ' · 名单核对 · 主链 ' + (diag.primary || '—'),
       'SOL ' + (diag.walletCounts?.sol || 0) + ' · EVM ' + (diag.walletCounts?.evm || 0) + ' · 侧栏 ' + diag.sidebarSize,
       'SOL 已读 / 分组人数  ' + (summary || '未显示'),
-      '钱包标签 ' + (diag.walletCount ?? '—') + ' · ' + (diag.reserve==='active' ? '本地备用' : diag.synced ? '追踪页同步' : '本页读取'),
+      '钱包标签 ' + (diag.walletCount ?? '—') + ' · ' + (diag.restored?.includes('SOL') ? '本机保存' : diag.synced ? (diag.solReview ? '追踪页同步 · 待核对' : '追踪页同步') : '本页读取'),
       '追踪记录 ' + diag.typedSol + ' · 候选 ' + diag.solCandidates + (diag.retained ? ' · 已保留折叠名单' : '')
     ].join('\n');
     if (checkPanel.textContent !== label) checkPanel.textContent = label;
@@ -136,7 +136,7 @@
       solSnapshot = null;
       return false;
     }
-    useSol(solSnapshot, groups, walletG, walletN);
+    useRoster(solSnapshot, groups, walletG, walletN);
     return true;
   }
   function verifiedSol(visible, walletG, walletN) {
@@ -152,7 +152,7 @@
       visible.every(g => g.expected === g.count && (counts.get(g.id) || 0) === g.count);
     return complete ? { groups: visible, records } : null;
   }
-  function useSol(snapshot, groups, walletG, walletN) {
+  function useRoster(snapshot, groups, walletG, walletN) {
     for (const g of snapshot.groups) {
       if (!groups.has(g.id)) pageGroups.push(g);
       else Object.assign(pageGroups.find(x => x.id === g.id), g);
@@ -166,6 +166,9 @@
   }
 
   // 浮窗有时只有 EVM 成员。只在当前页完全缺少 SOL 时复用追踪页核对过的实际成员。
+  // 15 分钟只提示重新核对。读缓存不更新核对时间，名单随扩展会话清空。
+  const SOL_REVIEW_MS = 15 * 60 * 1000;
+  const needsSolReview = snapshot => !!snapshot && Date.now() - snapshot.verifiedAt >= SOL_REVIEW_MS;
   let syncedSol = null, requestScope = '', requestedAt = 0, requestId = 0;
   let lastPublish = '', publishedAt = 0;
   const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
@@ -207,49 +210,25 @@
       requestedAt = Date.now();
       TrackerBridge.solSession({type:'readSol',scope}).then(value => {
         if (id !== requestId || !cfg.enabled) return;
-        const next = value?.scope === key && value.expires > Date.now() && value.records?.length ? value : null;
-        if (next?.expires === syncedSol?.expires) return;
+        const next = value?.scope === key && Number.isSafeInteger(value.verifiedAt) && value.verifiedAt > 0 && value.verifiedAt <= Date.now() && value.records?.length ? value : null;
+        if (next?.verifiedAt === syncedSol?.verifiedAt) return;
         syncedSol = next;
         lastScan = 0;
         run();
       });
     }
-    if (!syncedSol || syncedSol.expires <= Date.now()) return false;
+    if (!syncedSol || syncedSol.verifiedAt > Date.now()) return false;
     if (data.diag?.primary === 'sol' && data.diag.walletCount != null &&
         data.diag.walletCount !== syncedSol.records.length) return false;
     if (syncedSol.groups.some(g => groups.has(g.id) && pageGroups.some(x => x.id === g.id && x.count))) return false;
-    useSol({groups:syncedSol.groups.map(g=>({...g,chain:'sol',section:false,expected:null})),
-      records:syncedSol.records}, groups, walletG, walletN);
     return true;
   }
   const count = (v) => Number.isSafeInteger(v) && v >= 0 ? v : 0;
   // F5 后只要 SOL 标签已有数量但还没有名单，短时主动重读。EVM 先到不代表两链都就绪。
   let solMissingAt=0;
-  const standby=typeof SolBackup==='undefined'||!SolBackup.windows?null:SolBackup;
-  let localSol=null,localSince=0,sameScopeUntil=0,screen='',watchUntil=0;
-  let winScope=null;
-  function trackedFamilies(){
-    if(winScope)return winScope.chains?families([...winScope.chains]):[];
-    try{
-      const raw=JSON.parse(localStorage.getItem('chain-multi-select')||'null');
-      const sel=raw?.state?.selections??raw?.selections??raw?.state??raw;
-      return families(sel?.walletTracking??sel?.wallet_tracking);
-    }catch{return []}
-  }
-  function reserveSol(data,groups,walletG,walletN,synced,retained){
-    if(!localSol?.enabled||!data)return '';
-    const scope=standby.scopeOf(pageGroups);
-    if(localSol.scope.length && scope.length){
-      sameScopeUntil=scope.join(',')===localSol.scope.join(',')?Date.now()+30000:0;
-    }
-    const mode=standby.pick(localSol,location.pathname,data,pageGroups,trackedFamilies(),synced,retained,sameScopeUntil>Date.now(),screen);
-    if(mode==='active'){
-      const mapped=localSol.groups.map(g=>({...g,chain:'sol',section:false,expected:null}));
-      useSol({groups:mapped,records:localSol.records},groups,walletG,walletN);
-    }
-    return mode;
-  }
-  function scanGroups() {
+  let screen='',winScope=null;
+  let automatic = null;
+  function scanGroups(manual=false) {
     const data = TrackerBridge.readGroups();
     const groups = new Map(), walletG = new Map(), walletN = new Map();
     pageGroups = [];
@@ -269,12 +248,50 @@
       if (text(name)) walletN.set(key, text(name));
     }
 
+    // 必须先冻结当前页的分组证据，禁止用补回的 EVM 组证明 SOL 名单属于当前账号，反之亦然。
+    const sidebarNets=new Map();
+    if(Array.isArray(data?.groups))for(const g of data.groups){
+      if(g?.section===true&&['sol','bsc'].includes(g.sidebarNet))sidebarNets.set(g.id,g.sidebarNet);
+    }
+    const liveGroups=pageGroups.map(g=>({...g,sidebarNet:sidebarNets.get(g.id)||''}));
+    const readCounts={sol:0,evm:0};
+    for(const a of walletG.keys())readCounts[a.startsWith('0x')?'evm':'sol']++;
+    const restored=[],rosterStatus=[];
+    let receipt;
+    if(automatic&&data&&cfg.enabled){
+      try { receipt=automatic.save(data,liveGroups,manual); } catch { rosterStatus.push('页面数据未通过校验'); }
+    }
     const retained = data ? reconcileSol(groups, walletG, walletN) : false;
 
-    const synced = data ? syncSol(data, groups, walletG, walletN, retained) : false;
-    // 原版同步先独立处理实时数据。备用表仅参与本页匹配，绝不回写核实名单。
-    const reserve=reserveSol(data,groups,walletG,walletN,synced,retained);
-    localSince=reserve?(localSince||Date.now()):0;
+    const candidate = data && syncSol(data, groups, walletG, walletN, retained) ? syncedSol : null;
+    const review = needsSolReview(candidate);
+    const synced = !!candidate;
+    if (synced) {
+      useRoster({groups:candidate.groups.map(g=>({...g,chain:'sol',section:false,expected:null})),
+        records:candidate.records}, groups, walletG, walletN);
+    }
+    if(automatic&&data&&cfg.enabled){
+      for(const net of WtpRoster.families){
+        const title=net.toUpperCase(), saved=automatic.saved[net];
+        if(automatic.errors[net])rosterStatus.push(title+' '+automatic.errors[net]);
+        if(!saved)continue;
+        if(net==='sol'&&retained)continue;
+        const state=WtpRoster.match(saved,net,data,liveGroups);
+        if(!state)continue;
+        if(state!=='active'){rosterStatus.push(title+' '+state);continue;}
+        if(net==='sol'&&synced){
+          // 会话名单优先。仅给同一分组内仍存在的地址补上已保存备注。
+          for(const [a,ids,n] of saved.records){
+            if(n&&!walletN.has(a)&&ids.some(id=>walletG.get(a)?.has(id)))walletN.set(a,n);
+          }
+          continue;
+        }
+        const cachedGroups=saved.groups.map(g=>({...g,section:false,expected:null}));
+        useRoster({groups:cachedGroups,records:saved.records},groups,walletG,walletN);
+        restored.push(title);
+        rosterStatus.push(title+' 本机名单 '+saved.records.length+' 个 · '+new Date(saved.at).toLocaleString('zh-CN',{hour12:false}));
+      }
+    }
     // 按组的先后顺序分配：一个钱包只归第一个命中的组
     const m = new Map(), rc = {}, lost = {};   // rc：真正按这个组提醒的钱包数；lost：被上面的组占走的 {ruleId: {winnerId: {n, names}}}
     for (const r of cfg.rules || []) {
@@ -305,13 +322,15 @@
     }
     member = m; ruleCount = rc; ruleLost = lost;
     // 名单由原版完成折叠保留、会话同步和优先级匹配后，共振仅消费结果。
-    feed('roster',pageGroups,walletG,walletN,cfg.rules,data?.resonanceOnly,reserve==='active');
+    feed('roster',pageGroups,walletG,walletN,cfg.rules,data?.resonanceOnly);
     const walletCounts = {sol: 0, evm: 0};
     for (const key of walletG.keys()) walletCounts[key.startsWith('0x') ? 'evm' : 'sol']++;
     scanOk = walletG.size > 0 || m.size > 0;
     scanInfo = groups.size ? `读到 ${groups.size} 个分组 / ${walletG.size} 个钱包` : '没读到 GMGN 分组（请打开「追踪」页面）';
     diag = {
-      ...(standby?{reserve,screen}:{}),
+      ...(GP.windows?{screen}:{}),
+      readCounts,restored,rosterStatus:rosterStatus.join(' · '),
+      ...(synced ? {solVerifiedAt:candidate.verifiedAt,solReview:review} : {}),
       groups: [...groups].map(([id, nm]) => nm + '#' + id).slice(0, 20).join('，'),
       primary: /^[a-z0-9_-]{1,18}$/.test(data?.diag?.primary || '') ? data.diag.primary : '',
       walletCount: Number.isSafeInteger(data?.diag?.walletCount) ? count(data.diag.walletCount) : null,
@@ -329,12 +348,13 @@
     diag.solSource=['counter','table'].includes(recovery?.source)?recovery.source:'';
     diag.solCounters=Math.min(count(recovery?.readers),12);
     diag.solConflict=recovery?.rejected===true;
-    diag.solWaiting=diag.followPage && reserve!=='active' && !synced && !retained &&
+    diag.solWaiting=diag.followPage && !restored.includes('SOL') && !synced && !retained &&
       ((diag.primary==='sol' && diag.walletCount>0 && !walletCounts.sol) ||
        pageGroups.some(g=>g.chain==='sol' && g.expected>g.count));
     lastScan = Date.now();
     solMissingAt=diag.solWaiting?(solMissingAt||lastScan):0;
     showCoverage();
+    return receipt;
   }
 
   let lastNameDiag = '';              // 诊断用：最近一条提醒的名字从哪来
@@ -875,7 +895,7 @@
   let monitor, monitorFailed=false;
   try{
     if(typeof WtpMonitor!=='undefined')monitor=WtpMonitor.create({
-      fmtUsd,findLogo:resonanceLogo,themeOf,displayName:resonanceName,chainLabel,cardMarketCap,formatCap
+      fmtUsd,navigateToken:url=>TrackerBridge.navigateToken(url),findLogo:resonanceLogo,themeOf,displayName:resonanceName,chainLabel,cardMarketCap,formatCap
     });
   }catch{monitorFailed=true;}
   function feed(method,...args){
@@ -912,7 +932,7 @@
       member.clear();
       pageGroups = [];
     }
-    if (diag.synced && (!syncedSol || syncedSol.expires <= Date.now())) lastScan = 0;
+    if (diag.synced && (!syncedSol || diag.solReview !== needsSolReview(syncedSol))) lastScan = 0;
     const primaryNow = document.querySelector('[data-testid="chain-switch-current"]')?.dataset.chain;
     if (lastScan && primaryNow && primaryNow !== diag.primary && Date.now() - lastScan > 1000) lastScan = 0;
     if (checkPanel && location.hash !== '#wtp-check') showCoverage();
@@ -933,36 +953,27 @@
     const rs = rows();
     rowCount = rs.length;
     let winItems=null;
-    if(standby){
-      if(typeof WtpWinTracking!=='undefined'&&WtpWinTracking){
-        try{
-          const result=WtpWinTracking.scan(rs,itemOf,winScope);
-          if(result.scope.signature!==winScope?.signature)lastScan=0;
-          winScope=result.scope;
-          winItems=result.items;
-        }catch{winScope=null;}
-      }
-      const next=standby.view(location.pathname,document,rowCount);
-      if(next!==screen){
-        screen=next;lastScan=0;solMissingAt=0;
-        watchUntil=Date.now()+30000;
-      }
-      // Windows 切换追踪标签后即时读取，备用名单启用期间继续检查 GMGN。
-      if(localSol?.enabled && !document.hidden && (localSince || (watchUntil>Date.now() && !diag.walletCounts?.sol)) &&
-         Date.now()-lastScan >= (watchUntil>Date.now()||Date.now()-localSince<30000?1400:5000))lastScan=0;
+    if(typeof WtpWinTracking!=='undefined'&&WtpWinTracking){
+      try{
+        const result=WtpWinTracking.scan(rs,itemOf,winScope);
+        if(result.scope.signature!==winScope?.signature)lastScan=0;
+        winScope=result.scope;
+        winItems=result.items;
+      }catch{winScope=null;}
+      const next=WtpWinTracking.view(location.pathname,document,rowCount);
+      if(next!==screen){screen=next;lastScan=0;solMissingAt=0;}
     }
-    const tradeReserve=localSol?.enabled && screen==='trade';
     feed('begin',cfg,rowCount,!!walletTab,winScope);
     if (!rs.length) {
       listSeenAt = 0;
       // 列表还没出来时，追踪页上也慢慢扫，让设置面板的分组下拉框有东西可选
-      if (!tradeReserve && !walletTab && location.pathname !== '/follow' && location.hash !== '#wtp-check' && (!lastScan || pageGroups.length)) {
+      if (!walletTab && location.pathname !== '/follow' && location.hash !== '#wtp-check' && (!lastScan || pageGroups.length)) {
         pageGroups = []; member.clear(); ruleLost = {}; ruleCount = {}; diag = {}; scanOk = false;
         lastScan = Date.now();
         requestId++; requestScope = ''; syncedSol = null; requestedAt = 0;
         scanInfo = '请打开追踪浮窗或钱包追踪页';
       }
-      if ((tradeReserve || walletTab || location.pathname === '/follow' || location.hash === '#wtp-check') && (!lastScan || Date.now() - lastScan > 10000)) {
+      if ((walletTab || location.pathname === '/follow' || location.hash === '#wtp-check') && (!lastScan || Date.now() - lastScan > 10000)) {
         scanGroups();
       }
       feed('end',0);
@@ -977,7 +988,7 @@
     }
     // 另一条链先加载成功时，不能让它把尚未到达的 SOL 名单也缓存一分钟。
     const age = Date.now() - lastScan;
-    if (!lastScan || age > (diag.synced ? 15000 : scanOk ? 60000 : 5000) ||
+    if (!lastScan || age > (diag.restored?.length ? 5000 : diag.synced ? 15000 : scanOk ? 60000 : 5000) ||
         (age > 10000 && (pageGroups.some(g => g.expected > g.count) ||
           (!diag.walletCounts?.sol && diag.primary === 'sol' && walletTab) ||
           (!diag.walletCounts?.sol && document.querySelector('[data-testid="follow-tracking-group-section-sol"]'))))) scanGroups();
@@ -1080,11 +1091,11 @@
   });
   window.addEventListener('hashchange', () => { lastScan = 0; run(); });
   let rowCount = 0;
+  if(typeof WtpRoster!=='undefined'){
+    automatic=WtpRoster.watch(()=>{lastScan=0;run();});
+  }
   TrackerBridge.connect((settings) => {
     cfg = settings;
-    const prevBackup=localSol;
-    localSol=standby && cfg.enabled && !globalThis.chrome?.extension?.inIncognitoContext ? standby.validate(cfg.solBackup) : null;
-    if(!localSol?.enabled||localSol.at!==prevBackup?.at){localSince=0;sameScopeUntil=0;}
     if(!cfg.enabled){winScope=null;feed('reset');}
     // 仅修改金额、声音、持续时间时也要更新 member 引用。
     lastScan = 0;
@@ -1128,14 +1139,14 @@
     return {
       chains: [...new Set([...selected, ...detected])].sort(), selected,
       on: true, scanOk, info: scanInfo, rows: rowCount, groups: pageGroups.slice(0, 500),
-      counts: ruleCount, lost: ruleLost, total: member.size, diag:{...diag,resonance:monitorFailed?'请刷新追踪页':feed('info')}
+      counts: ruleCount, lost: ruleLost, total: member.size, diag:{...diag,rosterCheck:automatic?.check(),resonance:monitorFailed?'请刷新追踪页':feed('info')}
     };
-  }, () => {
-    if(!standby || !cfg.enabled)throw Error('请先启用插件');
-    if(!/^\/follow\/?$/.test(location.pathname) && !standby.tradePage(location.pathname))
-      throw Error('请进入「追踪 → 钱包」保存');
-    // 仅在用户按下保存后读取一次原页面，不能将正在使用的备用名单再次保存为实时名单。
-    return standby.live(TrackerBridge.readGroups());
+  }, async () => {
+    if(!automatic)return {error:'当前窗口无法保存'};
+    await automatic.idle();
+    if(!cfg.enabled)return {error:'请启用插件'};
+    if(location.pathname!=='/follow'||document.hidden)return {error:'请保持追踪页在前台'};
+    return (await scanGroups(true))||{error:'本次未保存，请展开钱包分组后重试'};
   });
 
   // 真实侧栏用 div 展开，数据也会在没有点击的情况下分批挂载。

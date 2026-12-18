@@ -414,6 +414,20 @@ const WtpMonitor = (() => {
         const trade=make(url?'a':'span','trade');
         if(url){
           trade.href=url;trade.target='_self';trade.rel='noreferrer noopener';
+          let navigationAttempt = 0;
+          // 普通点击始终交给页面路由，历史卡片也不降级为浏览器整页导航。
+          trade.addEventListener('click',async e=>{
+            if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+            e.preventDefault();
+            const attempt=++navigationAttempt;
+            trade.setAttribute('aria-busy','true');
+            trade.title='正在切换代币…';
+            let result;
+            try { result=await api.navigateToken?.(url); } catch {}
+            if(attempt!==navigationAttempt)return;
+            trade.removeAttribute('aria-busy');
+            trade.title=result?.ok||result?.reason==='superseded' ? c.symbol+' · 打开 GMGN 交易页' : '暂未完成站内切换，点击重试';
+          });
           trade.setAttribute('aria-label','在 GMGN 查看 '+api.chainLabel(c.chain)+' 代币 '+c.ca);
         }
         asset.append(chain,logo,sym);trade.append(asset,details);title.append(trade);
@@ -438,7 +452,7 @@ const WtpMonitor = (() => {
         v.total.title='最新成交 · '+last.name;
         v.total.className='amount'+(c.side==='sell'?' negative':'');
         v.meta.replaceChildren();v.details.replaceChildren();
-        v.trade.title=c.symbol+' · 打开 GMGN 交易页';
+        if(!v.trade.hasAttribute('aria-busy'))v.trade.title=c.symbol+' · 打开 GMGN 交易页';
         if(c.pad)v.meta.append(make('span','platform',c.pad==='flap'?'Flap':'Four.meme'));
         if(c.badgeLabel||c.badgeIcon){
           const tag=make('span','badge');if(c.badgeIcon)tag.append(c.badgeIcon);if(c.badgeLabel)tag.append(c.badgeLabel);
@@ -518,7 +532,7 @@ const WtpMonitor = (() => {
   }
 
 
-  function create({fmtUsd,findLogo,themeOf,displayName,chainLabel,cardMarketCap,formatCap}){
+  function create({fmtUsd,navigateToken,findLogo,themeOf,displayName,chainLabel,cardMarketCap,formatCap}){
     const market=(row,it)=>(row&&cardMarketCap(row))||formatCap(it.market_cap);
     const book=R.create(),pending=new Map(),missing=new Map(),warming=new Map();
     let ui,active=false,config,scope=null,options=GP.options(),chosen=null,dirty=true;
@@ -589,7 +603,7 @@ const WtpMonitor = (() => {
       const valid=note&&note.expires>now&&hit.scope===note.scope;
       // 用户写的 GMGN 备注表优先于自动昵称，临时记录只能作为兜底。
       if(valid&&note.rank===5)return note.name;
-      return hit.name||(valid?note.name:'')||hit.savedLabel||'';
+      return hit.name||(valid?note.name:'')||'';
     }
     function refreshLabels(cards){
       if(!notesDirty)return;
@@ -610,14 +624,12 @@ const WtpMonitor = (() => {
       if(hit.name)remember(hit,e.maker,hit.name,e.ts,4);
       return {color:hit.color,name:display(hit,e.maker)};
     }
-    function roster(pageGroups,walletG,walletN,rules,extras,localSol=false){
+    function roster(pageGroups,walletG,walletN,rules,extras){
       const data=new Map(),groupMap=new Map();
       for(const g of pageGroups)groupMap.set('g:'+g.id,{key:'g:'+g.id,name:g.name,info:(g.chain?g.chain.toUpperCase()+' ':'')+g.count});
       for(const [addr,ids] of walletG){
         const keys=[...ids].map(id=>'g:'+id);
         const entry={keys,scope:JSON.stringify(keys.slice().sort()),name:label(addr,walletN.get(addr)),color:''};
-        // Windows 备用备注只用于展示。新备注按原流程处理，不能用备用值刷新临时缓存。
-        if(localSol && !addr.startsWith('0x') && entry.name){entry.savedLabel=entry.name;entry.name='';}
         data.set(addr,entry);
       }
       if(Array.isArray(extras))for(const entry of extras){
@@ -666,7 +678,7 @@ const WtpMonitor = (() => {
       return dbState+' · '+s.size+' 笔'+(s.size?' · 最早 '+age+'前':'')+(s.limited||s.size>=R.LIMIT?' · 已达上限':'');
     }
     let layout;
-    const api={chainLabel,cfg:()=>config,groups:()=>groups,stats,layout:()=>layout,
+    const api={chainLabel,navigateToken,cfg:()=>config,groups:()=>groups,stats,layout:()=>layout,
       resize(width,persist){
         layout=GP.panelLayout({...layout,width});
         if(!persist)return;

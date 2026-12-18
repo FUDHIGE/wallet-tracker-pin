@@ -18,15 +18,36 @@ const TrackerBridge = (() => {
       finally { reading = false; raw = undefined; }
     };
   }
-  const readTrackingChains = typeof SolBackup!=='undefined'&&SolBackup.windows ? pageReader('wtp:tracking-chains',2048) : null;
+  const readTrackingChains = GP.windows ? pageReader('wtp:tracking-chains',2048) : null;
   const readGroups = pageReader('wtp:groups', 8 * 1024 * 1024);
   const readHistory = pageReader('wtp:history', 5 * 1024 * 1024);
   const readTrade = pageReader('wtp:trade', 4096);
+  let navigationId = 0;
+  function navigateToken(url) {
+    return new Promise(resolve => {
+      const id = Date.now().toString(36) + '-' + (++navigationId);
+      const event = 'wtp:token-navigation:result';
+      let timeout;
+      const finish = value => {
+        clearTimeout(timeout);
+        window.removeEventListener(event, receive, true);
+        resolve(value);
+      };
+      const receive = e => {
+        if (typeof e.detail !== 'string' || e.detail.length > 600) return;
+        try {
+          const value = JSON.parse(e.detail);
+          if (value.id === id && typeof value.ok === 'boolean') finish(value);
+        } catch {}
+      };
+      window.addEventListener(event, receive, true);
+      timeout = setTimeout(() => finish({ok: false, reason: 'timeout'}), 9000);
+      document.dispatchEvent(new CustomEvent('wtp:token-navigation', {detail: JSON.stringify({id, url})}));
+    });
+  }
 
-  function connect(apply, status, capture) {
-    const windows=typeof SolBackup!=='undefined' && SolBackup.windows;
+  function connect(apply, status, saveRoster) {
     const keys=['enabled','volume','theme','rules','resonance','resonanceOptions'];
-    if(windows)keys.push('solBackup');
     let version = 0;
     function refresh() {
       const current = ++version;
@@ -40,11 +61,10 @@ const TrackerBridge = (() => {
     });
     chrome.runtime.onMessage.addListener((m, sender, reply) => {
       if (sender.id !== chrome.runtime.id) return;
-      if(windows && m?.type==='sol-backup-preview' && capture){
-        if(chrome.extension?.inIncognitoContext || window!==window.top) return;
-        try { reply({ok:true,value:capture()}); }
-        catch (e) { reply({ok:false,error:String(e?.message||'无法读取 SOL 名单').slice(0,120)}); }
-        return;
+      if(m?.type==='roster-save-now'&&saveRoster){
+        if(chrome.extension?.inIncognitoContext || window!==window.top)return;
+        saveRoster().then(reply,()=>reply({error:'读取失败，请刷新追踪页'}));
+        return true;
       }
       if(m?.type!=='status')return;
       const value = status(m.reread===true);
@@ -66,5 +86,5 @@ const TrackerBridge = (() => {
     } catch {}
     return null;
   }
-  return { connect, notify, readGroups, readTrade, solSession, readHistory, readTrackingChains };
+  return { connect, notify, readGroups, readTrade, solSession, readHistory, readTrackingChains, navigateToken };
 })();

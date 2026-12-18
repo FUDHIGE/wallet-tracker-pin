@@ -22,9 +22,11 @@
 
 ---
 
-**v2.6.0** · Formerly WALLET TRACKER PIN · [Quick start](QUICKSTART.en.txt)
+**v2.6.1-rc.1 (candidate, not released)** · Formerly WALLET TRACKER PIN · [Quick start](QUICKSTART.en.txt)
 
 Upgrading from v2.5.6? Back up the existing folder and copy the new files into the same location. Reload the extension, refresh GMGN and manually turn on 共振面板. Fresh installs enable it by default.
+
+This candidate syncs the tested local 2.5.6.21 dev build: verified local rosters and in-app resonance-card navigation, with the Windows manual SOL backup removed. See [CHANGELOG](CHANGELOG.md).
 
 On GMGN's **Wallet Tracking** page, get alerts for wallet trades based on the **groups** you've built. Each group has its own neon colour, sound, pinning, popup style and background notification. Your top traders jump out the moment they buy, and noisy groups fade into the background.
 
@@ -66,6 +68,8 @@ On GMGN's **Wallet Tracking** page, get alerts for wallet trades based on the **
 | 🗂️ **Side panel** | Pin the settings to Chrome's side panel and adjust while you trade |
 
 ## Download
+
+This candidate has not been uploaded. The latest-release link below still refers to the currently published version.
 
 Go to the **[Releases page](../../releases/latest)** and download the latest `wallet-tracker-pin-vX.Y.Z.zip`.
 
@@ -151,11 +155,23 @@ Each group has **one** popup panel:
 
 Open [GMGN Wallet Tracking](https://gmgn.ai/follow) and load the trade feed. By default, two distinct wallets buying the same contract on the same chain within one minute trigger a card. Each wallet counts once, even across groups. A buyer who has since closed still counts within the window. Each row shows the latest trade amount.
 
-Use the gear to adjust the filters and sound. 保存并回溯 recalculates cards from available local trades without replaying sounds. On Windows, check the chain selector in Diagnostics and see the [quick start](QUICKSTART.en.txt) for the optional SOL backup.
+Use the gear to adjust the filters and sound. 保存并回溯 recalculates cards from available local trades without replaying sounds. Ordinary card clicks use GMGN in-app routing without requiring an original trade row. A RouterContext fallback and readiness queue handle unavailable global entries. Modifier and middle clicks keep browser behavior. Windows chain selection remains available in Diagnostics.
 
 ### Opening / closing a position
 
 The popup shows the trade direction. Hover over the row to see whether GMGN marked the latest trade as 建仓 (open) or 清仓 (close).
+
+### Wallet alerts and local lists
+
+Click 收起 to show group count, wallets matched by enabled alert rules and wallets saved locally in one row. Click 展开 for sources, diagnostics and management. The popup and side panel remember the same layout. Alerts, resonance and automatic saving keep running while collapsed.
+
+Visit 追踪 and expand your SOL and BSC groups. The panel lists live and saved counts separately. The green check shows how many wallets are stored locally. Click 核对并保存 to check and save again. The panel reads back the write timestamps before showing success. If only one list is saved, the confirmation names it. When only BSC can be verified, the panel labels the BSC list separately and shows any unverified EVM count. A BSC-only snapshot cannot replace a full EVM list. By default the active tracker page saves verified SOL and EVM lists separately in extension-local storage, including addresses, group IDs and names, available labels and timestamps. Open 本机钱包名单 → 管理 to check the counts and times. Lists survive restarts under the same extension ID. Pausing retains them. Clearing removes both and disables automatic saving. Incognito windows skip this feature.
+
+When a whole list is absent and live group IDs match, the extension can use saved members for alerts and resonance. Partial live lists are never merged with old members. Revisit the tracker after edits. Group IDs cannot prove account identity. Before switching accounts, pause the extension and clear both local lists. Keep the GMGN tracker feed loaded for live trades.
+
+### SOL session roster
+
+When the token page has no SOL members, a verified roster from the same browser session can be reused if the group scope matches. After 15 minutes the extension keeps matching and prompts you to recheck. Click 重新核对 SOL after edits to avoid stale alerts. Pause the extension before switching accounts.
 
 ### EVM / SOL tags
 
@@ -262,7 +278,7 @@ The extension runs **entirely locally**. It sends no data to any server and cont
 
 It never reads private keys, seed phrases or cookies, never makes transactions, and doesn't need a GMGN API key.
 
-Up to 50,000 trades from the last hour, including wallet and token addresses, can be cached locally across tabs in one browser profile. Hiding the panel may still allow recording. Pause the extension to stop capture. Manually saved Windows SOL backups persist. Pause or delete the backup before changing accounts.
+Up to 50,000 trades from the last hour, including wallet and token addresses, can be cached locally across tabs in one browser profile. Hiding the panel may still allow recording. Pause the extension to stop capture. Verified SOL/EVM local rosters persist in extension-local storage. Clear these rosters before changing accounts. Old manual backups are retained only for rollback and are not used by this version.
 
 ## For developers
 
@@ -273,17 +289,19 @@ Up to 50,000 trades from the last hour, including wallet and token addresses, ca
 |---|---|
 | `manifest.json` | Chrome MV3 manifest |
 | `config.js` | Settings format, defaults and migration from old versions |
+| `roster.js` / `roster-worker.js` / `roster-ui.js` | Verified local rosters and management |
+| `token-navigation.js` | In-app resonance navigation and readiness queue |
 | `reader.js` | Reads page groups and trades |
 | `bridge.js` / `pin.js` | Matches wallets and handles alerts and status in the isolated world |
 | `resonance.js` / `monitor.js` / `resonance-settings.js` | Buyer aggregation, cards and panel preferences |
-| `win-tracking.js` / `sol-backup.js` / `backup-ui.js` | Windows chain selection and SOL backup |
+| `win-tracking.js` | Windows tracking selection and same-path tab detection |
 | `history-db.js` / `remark-session.js` | Local history and temporary display names |
 | `sounds.js` | 14 WebAudio-synthesised sounds |
 | `background.js` | Sends system notifications |
 | `popup.html` / `popup.js` | Settings panel (also used as the side panel) |
 | `tools/find-remark.js` | Troubleshooting: run it in the Console on a GMGN page to find where a wallet's data (such as its remark) is stored |
 | `tools/make-icons.py` | Generates every icon size from one image: `python3 tools/make-icons.py path/to/image` |
-| `test/harness.html` | Legacy mock page. Its script order predates v2.6.0. |
+| `test/harness.html` | Offline fixtures and integration tests; see TESTING.md. |
 
 </details>
 
