@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/FUDHIGE/wallet-tracker-pin?label=download&color=2ea043" alt="Download"></a>
+  <a href="https://github.com/FUDHIGE/wallet-tracker-pin/releases/latest"><img src="https://img.shields.io/github/v/release/FUDHIGE/wallet-tracker-pin?label=download&color=2ea043" alt="Download"></a>
   <img src="https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows-supported-555" alt="macOS | Windows">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
@@ -22,13 +22,11 @@
 
 ---
 
-**v2.6.1-rc.1 (pre-release)** · Formerly WALLET TRACKER PIN · [Quick start](QUICKSTART.en.txt)
+**[Download v2.6.1](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.6.1/wallet-tracker-pin-v2.6.1.zip)** · [Install](#install) · [Update](#updating) · [Quick start](QUICKSTART.en.txt)
 
-Upgrading from v2.5.6? Back up the existing folder and copy the new files into the same location. Reload the extension, refresh GMGN and manually turn on 共振面板. Fresh installs enable it by default.
+Set distinct colours, sounds and pinned alerts for the wallet groups you follow on GMGN. When several wallets buy the same token within a short time, the multi-buyer panel groups those trades on one card.
 
-This candidate syncs the tested local 2.5.6.21 dev build: verified local rosters and in-app resonance-card navigation, with the Windows manual SOL backup removed. See [CHANGELOG](CHANGELOG.md).
-
-On GMGN's **Wallet Tracking** page, get alerts for wallet trades based on the **groups** you've built. Each group has its own neon colour, sound, pinning, popup style and background notification. Your top traders jump out the moment they buy, and noisy groups fade into the background.
+**New in v2.6.1**　Click a token on a card to open it within GMGN without a full page reload, even after the original trade disappears. Verified SOL and EVM wallet lists are saved locally and remain available after a browser restart.
 
 <p align="center">
   <img src="docs/alerts.png" width="900" alt="On-page alerts: top banner, top-right panel and pinned rows">
@@ -69,11 +67,9 @@ On GMGN's **Wallet Tracking** page, get alerts for wallet trades based on the **
 
 ## Download
 
-Download this candidate from the **[v2.6.1-rc.1 pre-release page](../../releases/tag/v2.6.1-rc.1)**. The latest-release link below continues to point to the stable release.
+[Download wallet-tracker-pin-v2.6.1.zip](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.6.1/wallet-tracker-pin-v2.6.1.zip) · [All releases](https://github.com/FUDHIGE/wallet-tracker-pin/releases)
 
-Go to the **[Releases page](../../releases/latest)** and download the latest `wallet-tracker-pin-vX.Y.Z.zip`.
-
-> Don't use the green **Code → Download ZIP** button on the repo page. That's the source archive with test and tool files; it works, but the Releases zip is cleaner.
+Use the ZIP linked above to install the extension. The `-source` ZIP and GitHub’s Source code archives are for developers.
 
 ## Install
 
@@ -155,7 +151,9 @@ Each group has **one** popup panel:
 
 Open [GMGN Wallet Tracking](https://gmgn.ai/follow) and load the trade feed. By default, two distinct wallets buying the same contract on the same chain within one minute trigger a card. Each wallet counts once, even across groups. A buyer who has since closed still counts within the window. Each row shows the latest trade amount.
 
-Use the gear to adjust the filters and sound. 保存并回溯 recalculates cards from available local trades without replaying sounds. Ordinary card clicks use GMGN in-app routing without requiring an original trade row. A RouterContext fallback and readiness queue handle unavailable global entries. Modifier and middle clicks keep browser behavior. Windows chain selection remains available in Diagnostics.
+Use the gear to adjust filters and sound. Click 保存并回溯 to recalculate cards from local trades without replaying sounds.
+
+Click a token name, icon, chain, pool or market cap to open the token within GMGN, even if the trade has scrolled out of the feed. Ctrl-click or ⌘-click to open a new tab. Clicking the contract address expands and selects it. On Windows, use Diagnostics to check which chains are selected.
 
 ### Opening / closing a position
 
@@ -165,9 +163,12 @@ The popup shows the trade direction. Hover over the row to see whether GMGN mark
 
 Click 收起 to show group count, wallets matched by enabled alert rules and wallets saved locally in one row. Click 展开 for sources, diagnostics and management. The popup and side panel remember the same layout. Alerts, resonance and automatic saving keep running while collapsed.
 
-Visit 追踪 and expand your SOL and BSC groups. The panel lists live and saved counts separately. The green check shows how many wallets are stored locally. Click 核对并保存 to check and save again. The panel reads back the write timestamps before showing success. If only one list is saved, the confirmation names it. When only BSC can be verified, the panel labels the BSC list separately and shows any unverified EVM count. A BSC-only snapshot cannot replace a full EVM list. By default the active tracker page saves verified SOL and EVM lists separately in extension-local storage, including addresses, group IDs and names, available labels and timestamps. Open 本机钱包名单 → 管理 to check the counts and times. Lists survive restarts under the same extension ID. Pausing retains them. Clearing removes both and disables automatic saving. Incognito windows skip this feature.
+Expand the SOL and BSC groups on the GMGN tracking page. The extension checks group membership and wallet counts before saving each list. Click 核对并保存 to recheck and save. Open 管理 to see the saved counts and times.
 
-When a whole list is absent and live group IDs match, the extension can use saved members for alerts and resonance. Partial live lists are never merged with old members. Revisit the tracker after edits. Group IDs cannot prove account identity. Before switching accounts, pause the extension and clear both local lists. Keep the GMGN tracker feed loaded for live trades.
+- The panel shows live and saved counts separately. If only BSC can be verified, the extension labels it separately and keeps any complete EVM list already saved.
+- When a whole list is missing and the group IDs match, alerts can use the saved list. The extension does not add old members to a partial live list.
+- Saved lists persist across browser restarts in the same profile. Incognito windows skip this feature. Pausing keeps the lists. Clearing removes both and pauses automatic saving.
+- Recheck after editing groups. Before switching accounts, pause the extension and clear the local lists. Keep the tracking feed open for live alerts.
 
 ### SOL session roster
 
@@ -207,12 +208,14 @@ Names in popups, pinned rows and system notifications are taken from the first o
 
 ## Updating
 
-1. Download the new zip from [Releases](../../releases/latest).
-2. Back up your folder, unzip the download and **overwrite** your existing `wallet-tracker-pin` folder.
-3. On `chrome://extensions`, click the reload ↻ button on the extension's card.
-4. Reload the GMGN page.
+1. Back up the folder Chrome currently loads. Keep the existing extension installed.
+2. Extract the [installation ZIP](#download) and copy the contents of `wallet-tracker-pin` into the original folder. Keep `manifest.json` at the same path.
+3. Reload the extension at `chrome://extensions`, then refresh your GMGN tabs.
+4. Expand the SOL and BSC groups on the tracking page. Click 核对并保存 in the extension and check the saved wallet counts.
 
-Your settings and alert groups are kept. When upgrading from very old versions, the old "pros group / scrapers group / manual list" settings are converted to alert groups automatically.
+Using the same extension keeps your preferences and alert groups. Enable only one copy. If you are upgrading from v2.5.6, turn on 共振面板 manually.
+
+**Windows**　The manual SOL backup has been removed. Old backups remain available for rollback. Their addresses do not transfer automatically to the local list. Check that the wallets you want to monitor are in your GMGN tracking groups.
 
 ## FAQ
 
@@ -247,7 +250,7 @@ Tags are inferred from the wallet addresses in the group. Empty groups have no t
 <details>
 <summary><b>It stopped working after a GMGN update</b></summary>
 
-The extension reads GMGN's internal page data, so a major GMGN redesign may require an update. When it breaks, it simply stops alerting; the GMGN page itself is unaffected. Please report it in [Issues](../../issues), ideally with a Diagnostics screenshot.
+The extension reads GMGN's internal page data, so a major GMGN redesign may require an update. When it breaks, it simply stops alerting; the GMGN page itself is unaffected. Please report it in [Issues](https://github.com/FUDHIGE/wallet-tracker-pin/issues), ideally with a Diagnostics screenshot.
 </details>
 
 <details>

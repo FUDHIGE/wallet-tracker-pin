@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/FUDHIGE/wallet-tracker-pin?label=%E4%B8%8B%E8%BD%BD&color=2ea043" alt="下载"></a>
+  <a href="https://github.com/FUDHIGE/wallet-tracker-pin/releases/latest"><img src="https://img.shields.io/github/v/release/FUDHIGE/wallet-tracker-pin?label=%E4%B8%8B%E8%BD%BD&color=2ea043" alt="下载"></a>
   <img src="https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows-supported-555" alt="macOS | Windows">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
@@ -22,13 +22,11 @@
 
 ---
 
-**v2.6.1-rc.1（预发布版）** · 原 WALLET TRACKER PIN · [新版使用说明](使用说明.txt)
+**[下载 v2.6.1 安装包](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.6.1/wallet-tracker-pin-v2.6.1.zip)**　·　[安装](#安装)　·　[从旧版升级](#更新)　·　[更新记录](CHANGELOG.md)
 
-从 v2.5.6 升级时，先备份原目录，再把新文件复制到原位置。重新加载扩展并刷新 GMGN，手动打开「共振面板」。首次安装默认开启。
+在 GMGN 钱包追踪页，给关注的分组设置不同的颜色、提示音和置顶提醒。多个钱包在短时间内买入同一代币时，共振面板会把相关成交放在一张卡片里。
 
-本候选版同步本地 2.5.6.21 dev：自动本机名单、共振卡片站内切换，并移除 Windows 手动 SOL 备用名单。见 [候选变更记录](CHANGELOG.md)。
-
-在 GMGN「追踪钱包」页面，按你建的**分组**给钱包成交加提醒。每个组单独设置荧光色、提示音、置顶、弹出方式和后台系统通知：高手一买入就醒目地跳出来，刮刀组淡化下去，不再干扰视线。
+**v2.6.1 新功能**　点击共振卡片中的币名即可在 GMGN 内切换代币，即使原成交行已消失也不用刷新整页。核对过的 SOL 和 EVM 钱包名单会自动保存在本机，重启浏览器后仍可使用。
 
 <p align="center">
   <img src="docs/alerts.png" width="900" alt="页面上的提醒效果：顶部横幅、右上面板、置顶行">
@@ -67,11 +65,9 @@
 
 ## 下载
 
-本候选版请到 **[v2.6.1-rc.1 预发布页面](../../releases/tag/v2.6.1-rc.1)** 下载。下方 latest 链接保留指向正式版。
+[下载 wallet-tracker-pin-v2.6.1.zip](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.6.1/wallet-tracker-pin-v2.6.1.zip) · [查看全部版本](https://github.com/FUDHIGE/wallet-tracker-pin/releases)
 
-到 **[Releases 页面](../../releases/latest)** 下载最新版本的 `wallet-tracker-pin-vX.Y.Z.zip`。
-
-> 不要点仓库首页绿色的「Code → Download ZIP」：那是源码包，多了测试和工具文件。能用，但不如 Releases 里的干净。
+安装时选择上面的 ZIP。文件名带有 `-source` 的压缩包和 GitHub 的 Source code 附件供开发者查看源码。
 
 ## 安装
 
@@ -155,8 +151,8 @@
 
 - 点齿轮可调整分组、时间窗口、人数、最低买入金额、提示音和卡片保留时间。「保存并回溯」会用本地已有成交重新计算，历史成交静音。
 - 顶部提醒在有数据时显示链、代币头像、底池标签和市值。卡片边框区分公链，Flap 和 Four.meme 分别使用浅紫和绿色背景。
-- 普通点击卡片统一通过 GMGN 站内路由切换代币，不依赖原成交行；全局入口不可用时自动尝试页面路由上下文，初始化时等待就绪。Ctrl / ⌘ 和中键保留浏览器原有行为。
-- Windows 用户可在诊断中核对追踪选链。SOL / EVM 成员缺失时，核对后保存的本机名单可按分组匹配恢复；手动 SOL 备用入口已移除。
+- 点击卡片上的链标、头像、币名、底池或市值，直接在当前标签页切换代币。原成交行已消失时也能使用。按住 Ctrl 或 ⌘ 点击可以在新标签页打开。点击合约地址只会展开并选中地址。
+- 在 Windows 上，可通过「诊断」查看当前追踪的链。
 
 ### 建仓 / 清仓
 
@@ -166,9 +162,12 @@
 
 点卡片右侧「收起」，单行显示分组数、命中提醒规则的钱包数和已保存的钱包总数。点「展开」查看名单来源、管理和诊断。弹窗与侧边栏共用本机折叠设置。收起时仍会更新人数、自动保存并继续提醒。
 
-进入「追踪」，展开左侧 SOL 和 BSC 分组。绿色对勾显示本机已保存的钱包总数，和本页读数分开显示。点「核对并保存」后，面板会在写入并读回确认后显示本次保存成功的人数。只有一条链成功时会标出链名。仅能核实 BSC 时会标明已保存的 BSC 人数及未核实的 EVM 人数，已有完整 EVM 名单时优先保留。插件默认在前台追踪页核对后按 SOL、EVM 分开保存地址、分组、可读备注和时间。点「本机钱包名单 → 管理」查看人数及更新时间。名单仅存在当前扩展的本机存储，重启后可用，无痕窗口不启用。暂停保留数据，清除后停止自动保存。
+打开 GMGN「追踪」页，展开左侧 SOL 和 BSC 分组。插件会在核对人数和分组后自动保存名单。你也可以点击「核对并保存」，在「管理」里查看各链人数和保存时间。
 
-当前页整条链的名单缺失且可核对分组编号时，插件可以用本机名单匹配强提醒和共振。部分读取时不混入旧成员。修改成员后需要重新查看追踪页。换账号前请暂停总开关并清除本机名单。分组编号不能完全验证身份。请保持 GMGN 追踪流加载以接收交易。
+- 「本页读到」显示当前页面提供的钱包数。「已保存」显示本机保存的钱包数。只核实了 BSC 时，插件会单独标注，并保留此前保存的完整 EVM 名单。
+- 如果页面缺少某条链的整份名单，且分组编号匹配，强提醒和共振可以使用本机名单。如果页面只读到部分成员，插件不会混入旧成员。
+- 名单保存在当前浏览器配置中，重启后仍可用。无痕窗口不启用此功能。暂停使用会保留数据，清除名单会同时暂停自动保存。
+- 调整分组后，请回到追踪页重新核对。切换 GMGN 账号前，请暂停插件并清除本机名单。接收实时提醒时，请保持追踪页或钱包追踪浮窗处于加载状态。
 
 ### SOL 会话同步
 
@@ -208,12 +207,14 @@
 
 ## 更新
 
-1. 到 [Releases](../../releases/latest) 下载新版 zip。
-2. 备份原目录，解压后**覆盖**原来的 `wallet-tracker-pin` 文件夹。
-3. 打开 `chrome://extensions`，在插件卡片上点刷新 ↻。
-4. 刷新 GMGN 页面。
+1. 备份 Chrome 当前加载的插件文件夹，保留原扩展和原路径。
+2. 解压[新版安装包](#下载)，把 `wallet-tracker-pin` 里的文件复制到原文件夹，确认 `manifest.json` 的位置没变。
+3. 打开 `chrome://extensions`，在「猫宁古耐」卡片上点「重新加载」，再刷新已打开的 GMGN 页面。
+4. 在 GMGN 追踪页展开 SOL 和 BSC 分组，点击插件里的「核对并保存」，检查各链人数。
 
-设置和提醒组都会保留，不用重新配置。从很早的旧版升级时，旧的「高手分组 / 刮刀分组 / 手动名单」会自动转换成提醒组。
+沿用原扩展可保留设置和提醒组。请只启用一份扩展。从 v2.5.6 升级时，请手动打开「共振面板」。
+
+**Windows 用户**　新版已移除手动 SOL 备用名单。旧备份保留供回退使用，里面的地址不会自动转入本机名单。请确认需要提醒的钱包都在 GMGN 追踪分组里。
 
 ## 常见问题
 
@@ -248,7 +249,7 @@
 <details>
 <summary><b>GMGN 改版后插件不工作了</b></summary>
 
-插件读的是 GMGN 页面内部的数据，GMGN 大改版后可能需要更新插件。失效时插件只是不提醒，不会影响 GMGN 页面本身的使用。请到 [Issues](../../issues) 反馈，最好附上「诊断」截图。
+插件读的是 GMGN 页面内部的数据，GMGN 大改版后可能需要更新插件。失效时插件只是不提醒，不会影响 GMGN 页面本身的使用。请到 [Issues](https://github.com/FUDHIGE/wallet-tracker-pin/issues) 反馈，最好附上「诊断」截图。
 </details>
 
 <details>

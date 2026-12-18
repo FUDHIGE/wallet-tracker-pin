@@ -1,19 +1,20 @@
-猫宁古耐 · GMGN extension toolkit v2.6.1-rc.1
-Candidate build, not yet published. Formerly WALLET TRACKER PIN. Unofficial and independent of GMGN.
+猫宁古耐 · GMGN extension toolkit v2.6.1
+Independent Chrome extension for GMGN wallet tracking.
 
-New installation
-Unzip wallet-tracker-pin-v2.6.1-rc.1.zip. Go to chrome://extensions, turn on Developer mode and load the unpacked wallet-tracker-pin folder containing manifest.json.
+Install
+Extract wallet-tracker-pin-v2.6.1.zip and keep the wallet-tracker-pin folder in a permanent location. Open chrome://extensions, enable Developer mode, click Load unpacked and select the folder that contains manifest.json.
 
-Upgrade
-Back up the old folder. Copy the new folder contents into that same path, reload the existing extension and refresh GMGN. Keep only one copy enabled. When upgrading from v2.5.6, open the extension and enable 共振面板 manually.
+Update
+Back up the current folder. Copy the new files into that same folder, reload the existing extension at chrome://extensions and refresh your GMGN tabs. Keep just one copy enabled. If you are upgrading from v2.5.6, turn on 共振面板 manually.
 
-Open https://gmgn.ai/follow and load the trade feed. Two distinct wallets buying the same contract on the same chain in one minute trigger a card by default. Use the gear to change groups, time, buyer threshold and sound. The count includes recent buyers who subsequently closed their positions. It does not measure current holdings.
+Wallet lists
+Open https://gmgn.ai/follow and expand the SOL and BSC groups. Click 核对并保存 in the extension. Use 管理 to check wallet counts and save times. Verified SOL and EVM lists are saved on this device and remain available after a restart. The 15-minute reminder applies to the SOL session list. Matching continues while the reminder is visible. Recheck after editing groups. Pause the extension and clear saved lists before changing accounts.
 
-Top alerts and cards can show the chain, token icon, pool label and market cap when GMGN provides them. On Windows, check the tracking selector and the selection source in Diagnostics if a chain is missing.
+The Windows manual SOL backup has been removed. Old backups remain available for rollback. Check your GMGN groups for any wallets that were only in a manual backup. Multi-chain tracking and session sync remain available.
 
-History uses available local trades only, up to one hour and 50,000 trades. Hiding the panel may still allow capture. Pause the extension to stop it. Verified SOL/EVM local rosters are saved automatically on the active tracker page after count and group checks. Recheck after edits, and clear local rosters before changing accounts. Manual SOL backup is removed; old backup data is retained only for rollback.
+Multi-buyer alerts
+By default, a card appears when two different wallets buy the same token on the same chain within one minute. A buyer who later closed the position still counts within that window. Click a token name or icon to open it within GMGN, even if the original trade has left the feed. Ctrl-click or Command-click to open a new tab. Use the gear to change groups, thresholds and sounds.
 
-Ordinary resonance-card clicks use in-app routing even when the original trade row is absent. A page RouterContext provides a second entry point; initialization waits automatically. Strong-alert behavior is unchanged.
+Keep the GMGN tracking feed open for live alerts. Local history covers up to one hour or 50,000 trades. Hiding the panel can leave recording active. Pause the extension to stop recording. The extension does not place trades.
 
-Review the code before use. Trading data may be incomplete or delayed. No private keys or API keys are required. This extension does not place trades.
 https://github.com/FUDHIGE/wallet-tracker-pin/blob/main/README.en.md

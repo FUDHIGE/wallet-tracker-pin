@@ -70,6 +70,5 @@
   ],
   "side_panel": {
     "default_path": "popup.html?side=1"
-  },
-  "version_name": "2.6.1 rc.1"
+  }
 }
