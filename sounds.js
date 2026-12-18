@@ -1,4 +1,4 @@
-// 提示音：全部用 Web Audio 现场合成，不带音频文件。页面（MAIN world）和设置面板共用这一份。
+// 提示音：全部用 Web Audio 现场合成，不带音频文件。隔离环境和设置面板共用这一份。
 (() => {
   if (window.__gmgnSounds) return;
   let ctx = null;

@@ -1,0 +1,17 @@
+猫宁古耐 · GMGN extension toolkit v2.6.0
+Formerly WALLET TRACKER PIN. Unofficial and independent of GMGN.
+
+New installation
+Unzip wallet-tracker-pin-v2.6.0.zip. Go to chrome://extensions, turn on Developer mode and load the unpacked wallet-tracker-pin folder containing manifest.json.
+
+Upgrade
+Back up the old folder. Copy the new folder contents into that same path, reload the existing extension and refresh GMGN. Keep only one copy enabled. When upgrading from v2.5.6, open the extension and enable 共振面板 manually.
+
+Open https://gmgn.ai/follow and load the trade feed. Two distinct wallets buying the same contract on the same chain in one minute trigger a card by default. Use the gear to change groups, time, buyer threshold and sound. The count includes recent buyers who subsequently closed their positions. It does not measure current holdings.
+
+Top alerts and cards can show the chain, token icon, pool label and market cap when GMGN provides them. On Windows, check the tracking selector and the selection source in Diagnostics if a chain is missing.
+
+History uses available local trades only, up to one hour and 50,000 trades. Hiding the panel may still allow capture. Pause the extension to stop it. Windows users may opt into a persistent local SOL backup under 保存当前. Re-save after changes, and pause or delete before switching accounts.
+
+Review the code before use. Trading data may be incomplete or delayed. No private keys or API keys are required. This extension does not place trades.
+https://github.com/FUDHIGE/wallet-tracker-pin/blob/main/README.en.md

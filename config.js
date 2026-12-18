@@ -27,9 +27,35 @@ const GP = (() => {
     };
   }
 
+  // 浮窗只保存自己的偏好。普通弹窗保存分组时不回写该字段，避免覆盖同步过来的值。
+  function options(raw={}) {
+    const v=raw||{};
+    const num=(n,min,max,fallback)=>Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
+    return {
+      windowSec:Math.round(num(v.windowSec,1,3600,60)),
+      threshold:Math.round(num(v.threshold,2,50000,2)),
+      minUsd:num(v.minUsd,0,1e12,0),holdSec:Math.round(num(v.holdSec,0,3600,300)),
+      showClosed:v.showClosed!==false,
+      groups:Array.isArray(v.groups)?[...new Set(v.groups.filter(x=>typeof x==='string'&&x.length<=180))]:null,
+      audio:v.audio!==false,tone:/^[a-z]{1,24}$/.test(v.tone||'')?v.tone:'twin',
+      more:v.more===true,exit:v.exit===true
+    };
+  }
+  // 宽度与筛选条件分开保存，拖边不触发历史重算或改变钱包配置。
+  const panelSize=Object.freeze({min:300,max:760,split:420,compact:332,normal:464});
+  function panelLayout(value){
+    const columns=[1,2].includes(value?.columns)?value.columns:0;
+    const n=Number.isFinite(value?.width)?Math.round(value.width):panelSize.normal;
+    const width=Math.max(columns===2?panelSize.split:panelSize.min,Math.min(panelSize.max,n));
+    return {width,columns};
+  }
+  function walletColumns(mode,actualWidth){
+    return mode===1 || actualWidth<panelSize.split ? 1 : 2;
+  }
+  const duration=n=>n===3600?'1 小时':n>=60&&n%60===0?(n/60)+' 分钟':n+' 秒';
   function defaults() {
     return {
-      v: 2, enabled: true, volume: 0.7, theme: 'auto',   // theme：auto 跟随 GMGN 页面 / 系统，light，dark
+      v: 2, enabled: true, resonance: true, resonanceOptions: options(), volume: 0.7, theme: 'auto',   // theme：auto 跟随 GMGN 页面 / 系统，light，dark
       rules: [
         newRule(0, { gname: '高手', color: '#ff7a00', sound: 'chime' }),
         newRule(1, { gname: '刮刀', color: '#39ff14', row: 'dim', pin: false, popup: 'none', sound: 'none', notify: false })
@@ -39,7 +65,7 @@ const GP = (() => {
 
   // 把 v1（一行行文本输入的版本）的设置转成提醒组
   function migrate(raw) {
-    if (raw && Array.isArray(raw.rules)) { const { groupCache, groupList, ...r } = raw; return { ...defaults(), ...r, v: 2 }; }   // groupCache 是弹窗记的各链分组，不属于设置
+    if (raw && Array.isArray(raw.rules)) { const { groupCache, groupList, walletGroupList, ...r } = raw; return { ...defaults(), ...r, resonance: r.resonance === true, resonanceOptions:options(r.resonanceOptions), v: 2 }; }   // groupCache 是弹窗记的各链分组，不属于设置
     if (!raw || raw.groups === undefined) return defaults();
     const names = (s) => String(s || '').split(/[,，\s]+/).filter(Boolean);
     const base = {
@@ -54,7 +80,7 @@ const GP = (() => {
     if (raw.scraperMode !== 'off') names(raw.scraperGroups).forEach((g) => rules.push(newRule(rules.length, {
       gname: g, color: '#39ff14', row: raw.scraperMode === 'neon' ? 'tint' : 'dim', pin: false, popup: 'none', sound: 'none', notify: false
     })));
-    return { v: 2, enabled: raw.enabled !== false, volume: 0.7, theme: 'auto', rules: rules.length ? rules : defaults().rules };
+    return { v: 2, resonance: false, resonanceOptions:options(), enabled: raw.enabled !== false, volume: 0.7, theme: 'auto', rules: rules.length ? rules : defaults().rules };
   }
 
   const OLD_KEYS = ['groups', 'scraperGroups', 'scraperMode', 'pinSeconds', 'banner', 'sound', 'notify', 'minUsd', 'manual', 'showButton', 'btnTop'];
@@ -65,7 +91,25 @@ const GP = (() => {
       cb(s);
     });
   }
-  const save = (s, cb) => chrome.storage.local.set({ v: 2, enabled: s.enabled, volume: s.volume, theme: s.theme || 'auto', rules: s.rules }, cb);
+  const save = (s, cb) => chrome.storage.local.set({ v: 2, enabled: s.enabled, resonance: s.resonance === true, volume: s.volume, theme: s.theme || 'auto', rules: s.rules }, cb);
 
-  return { PALETTE, newRule, defaults, migrate, load, save };
+  // 同 ID 分组在多链同时加载时会带网络后缀。设置页与提醒逻辑必须命中同一个组。
+  function resolveGroup(groups, rule) {
+    const id = String(rule.gid ?? '');
+    const exact = id && groups.find(g => g.id === id);
+    if (exact) return exact;
+    if (!rule.gname) return null;
+    const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
+    const hits = groups.filter(g => norm(g.name) === norm(rule.gname));
+    // 同名默认组可能跨链。某条链暂未挂载时，不要用另一条链的同名组替代。
+    if (hits.length === 1) {
+      const family = hits[0].chain;
+      if (['sol','evm'].includes(rule.chain) && ['sol','evm'].includes(family) && rule.chain !== family) return null;
+      return hits[0];
+    }
+    const sameChain = hits.filter(g => rule.chain && g.chain === rule.chain);
+    return sameChain.length === 1 ? sameChain[0] : null;
+  }
+
+  return { options, duration, panelSize, panelLayout, walletColumns, PALETTE, newRule, defaults, migrate, load, save, resolveGroup };
 })();

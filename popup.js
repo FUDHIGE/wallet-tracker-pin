@@ -1,6 +1,8 @@
 // 弹窗 / 侧边栏：提醒组的设置界面。GP 来自 config.js，__gmgnSounds 来自 sounds.js。
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const version = chrome.runtime?.getManifest?.().version || '';
+if (version) $('buildVersion').textContent = 'V' + version;
 const SOUNDS = window.__gmgnSounds.list;
 
 // ---------- 图标（24×24 线性图标） ----------
@@ -43,13 +45,17 @@ const P = {
 const ic = (n) => `<svg viewBox="0 0 24 24">${P[n]}</svg>`;
 
 const CHAIN = { sol: ['SOL', '#9945ff'], evm: ['EVM', '#f0b90b'], multi: ['EVM+SOL', '#b8c0cc'] };
-const chainName = (c) => (CHAIN[c] ? CHAIN[c][0] : (c || '').toUpperCase());
+const hasChain = (c) => typeof c === 'string' && Object.hasOwn(CHAIN, c);
+const chainName = (c) => (hasChain(c) ? CHAIN[c][0] : String(c || '').toUpperCase());
+const safeColor = (c, fb = '#ff7a00') => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : fb);
+const safeInt = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.trunc(Number(v))) : 0);
+const safeNum = (v, min, max, fb) => { if (v === '' || v == null) return fb; const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fb; };
 const GENERIC = ['multi', ''];
 let curChains = [];              // GMGN 上当前选中的链（可能多条）
 const offChain = (c) => curChains.length && !GENERIC.includes(c || '') && !curChains.includes(c);
-const chainBadge = (c) => c ? `<span class="cb${offChain(c) ? ' dim' : ''}" style="--k:${(CHAIN[c] || [, '#888'])[1]}" title="${c === 'multi' ? '组里既有 EVM 也有 SOL 钱包' : offChain(c) ? 'GMGN 上当前没选这类链' : '组里钱包是 EVM 还是 SOL'}">${esc(chainName(c))}</span>` : '';
+const chainBadge = (c, status = false) => c ? `<span class="cb${offChain(c) ? ' dim' : ''}" style="--k:${hasChain(c) ? CHAIN[c][1] : '#888'}" title="${c === 'multi' ? '组里既有 EVM 也有 SOL 钱包' : status ? (curChains.includes(c) ? '页面所选链' : '从钱包名单识别，未确认页面选中') : offChain(c) ? '页面未显示选中这类链' : '组里钱包是 EVM 还是 SOL'}">${esc(chainName(c))}</span>` : '';
 let cache = [];                  // 最近一次读到的 GMGN 分组，离开 GMGN 页面时下拉框还能显示
-chrome.storage.local.get('groupList', (r) => { cache = r.groupList || []; if (S) render(); });
+chrome.storage.local.get('walletGroupList', (r) => { cache = cleanGroups(r.walletGroupList); if (S) render(); });
 let S = null;                    // 当前设置
 let pageGroups = [];             // 页面上读到的 GMGN 分组
 let counts = {};                 // 每组真正按它提醒的钱包数
@@ -57,7 +63,7 @@ let lost = {};                   // 每组被上面的组占走的钱包 {ruleId
 const open = new Set();          // 展开的卡片
 
 // ---------- 主题 ----------
-const THEMES = [['auto', 'auto', '主题：跟随'], ['light', 'sun', '主题：白天'], ['dark', 'moon', '主题：夜间']];
+const THEMES = [['auto', 'auto', '主题：跟随'], ['light', 'sun', '主题：猫宁'], ['dark', 'moon', '主题：古耐']];
 const mq = matchMedia('(prefers-color-scheme: light)');
 function applyTheme() {
   const t = (S && S.theme) || 'auto';
@@ -77,6 +83,7 @@ $('logoImg').addEventListener('error', () => { $('logoImg').src = 'logo.svg'; },
 // ---------- 侧边栏 ----------
 if (new URLSearchParams(location.search).has('side')) document.body.classList.add('side');
 $('side').innerHTML = ic('side') + '<span>侧边栏</span>';
+$('monitorIcon').innerHTML = ic('pulse');
 $('diagBtn').innerHTML = ic('pulse') + '<span>诊断</span>';
 $('add').innerHTML = ic('plus') + '<span>添加提醒组</span>';
 $('diagBtn').addEventListener('click', () => $('diag').classList.toggle('on'));
@@ -110,16 +117,18 @@ function sourceSelect(r) {
   // 按组里钱包的链分开：当前选中的链排前面，多链组、EVM、空组放后面
   const rank = (c) => (curChains.includes(c) ? 0 : c === 'multi' ? 3 : c === '' ? 4 : 1);
   const keys = [...new Set(list.map((g) => g.chain || ''))].sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
-  const label = (c) => c === 'multi' ? 'EVM + SOL 混合分组' : c === '' ? '空分组' : `${chainName(c)} 分组`;
-  let found = false;
+  const label = (c) => c === 'multi' ? 'EVM + SOL 混合分组' : c === '' ? '暂未读到成员' : `${chainName(c)} 分组`;
+  const chosen = r.src === 'gmgn' && GP.resolveGroup(list, r);
   const groupsHtml = keys.map((c) => `<optgroup label="${esc(label(c))}">${list.filter((g) => (g.chain || '') === c).map((g) => {
-    const sel = r.src === 'gmgn' && ((r.gid && String(g.id) === String(r.gid)) || (!r.gid && g.name === r.gname));
-    found = found || sel;
-    return `<option value="g:${esc(c)}:${esc(g.id)}:${esc(g.name)}" ${sel ? 'selected' : ''}>${esc(g.name)}（${g.count} 个钱包）</option>`;
+    const sel = chosen === g;
+    const amount = g.expected != null && g.expected !== g.count
+      ? '已读 ' + safeInt(g.count) + ' / ' + safeInt(g.expected)
+      : safeInt(g.count) + ' 个钱包';
+    return `<option value="g:${esc(c)}:${esc(g.id)}:${esc(g.name)}" ${sel ? 'selected' : ''}>${esc(g.name)}（${amount}）</option>`;
   }).join('')}</optgroup>`).join('');
   const head = [];
   if (r.src === 'gmgn' && !r.gname) head.push('<option value="" selected disabled>选择 GMGN 分组…</option>');
-  else if (r.src === 'gmgn' && !found) head.push(`<option value="g:${esc(r.chain)}:${esc(r.gid)}:${esc(r.gname)}" selected>${esc(r.gname)}（还没读到）</option>`);
+  else if (r.src === 'gmgn' && !chosen) head.push(`<option value="g:${esc(r.chain)}:${esc(r.gid)}:${esc(r.gname)}" selected>${esc(r.gname)}（还没读到）</option>`);
   return `<select class="grow" data-k="source">${head.join('')}${groupsHtml || '<optgroup label="GMGN 分组"><option disabled>打开 GMGN 追踪页后显示</option></optgroup>'}<optgroup label="自己建"><option value="custom" ${r.src === 'custom' ? 'selected' : ''}>自定义名单</option></optgroup></select>`;
 }
 
@@ -131,31 +140,45 @@ function summary(r) {
   return [sides, pop, r.pin ? `置顶 ${r.pinSec} 秒` : '', r.row === 'dim' ? '列表淡化' : '', snd, r.minUsd > 0 ? `≥ $${r.minUsd}` : '', r.notify ? '后台通知' : ''].filter(Boolean).join(' · ');
 }
 function overlapInfo(r) {
-  const L = lost[r.id];
-  if (!L) return null;
-  const parts = Object.entries(L).map(([wid, names]) => { const w = rule(wid); return { title: w ? ruleTitle(w) : '其他组', color: w ? w.color : '#888', names }; });
-  return { n: parts.reduce((a, p) => a + p.names.length, 0), parts };
+  const L = Object.hasOwn(lost, r.id) ? lost[r.id] : null;
+  if (!L || typeof L !== 'object' || Array.isArray(L)) return null;
+  const parts = [];
+  let total = 0;
+  for (const [wid, val] of Object.entries(L)) {
+    let n = 0, rawNames = [];
+    if (Array.isArray(val)) { n = val.length; rawNames = val; }
+    else if (val && typeof val === 'object') { n = safeInt(val.n); rawNames = Array.isArray(val.names) ? val.names : []; }
+    if (!n) continue;
+    total += n;
+    if (parts.length < 50) {
+      const w = rule(wid);
+      parts.push({ title: w ? ruleTitle(w) : '其他组', color: safeColor(w && w.color, '#888888'), n, names: rawNames.slice(0, 8).map((x) => String(x || '').slice(0, 80)) });
+    }
+  }
+  if (!total) return null;
+  return { n: total, parts };
 }
 function overlapChip(r) {
   const o = overlapInfo(r);
   if (!o) return '';
-  const tip = o.parts.map((p) => `按「${p.title}」提醒：${p.names.slice(0, 8).join('、')}${p.names.length > 8 ? ` 等 ${p.names.length} 个` : ''}`).join('\n');
+  const tip = o.parts.map((p) => `按「${p.title}」提醒：${p.names.slice(0, 8).join('、')}${p.n > 8 ? ` 等 ${p.n} 个` : ''}`).join('\n');
   return `<span class="chip ov" title="${esc(tip)}">${ic('users')}${o.n} 个重叠</span>`;
 }
 function overlapHint(r) {
   const o = overlapInfo(r);
   if (!o) return '';
-  return `<div class="ovh">${ic('users')}<span>${o.parts.map((p) => `<b style="color:${p.color}">${esc(p.names.slice(0, 3).join('、'))}${p.names.length > 3 ? ` 等 ${p.names.length} 个` : ''}</b> 也在「${esc(p.title)}」里，按「${esc(p.title)}」提醒`).join('；')}。想按这个组提醒，用 ▲ 把它移到上面。</span></div>`;
+  return `<div class="ovh">${ic('users')}<span>${o.parts.map((p) => `<b style="color:${safeColor(p.color, '#888888')}">${esc(p.names.slice(0, 3).join('、'))}${p.n > 3 ? ` 等 ${p.n} 个` : ''}</b> 也在「${esc(p.title)}」里，按「${esc(p.title)}」提醒`).join('；')}。想按这个组提醒，用 ▲ 把它移到上面。</span></div>`;
 }
 
 function card(r, i) {
-  const n = counts[r.id];
-  return `<div class="card ${open.has(r.id) ? 'open' : ''} ${r.on ? '' : 'off'}" data-id="${r.id}" style="--c:${r.color}">
+  const n = Object.hasOwn(counts, r.id) ? safeInt(counts[r.id]) : null;
+  const col = safeColor(r.color);
+  return `<div class="card ${open.has(r.id) ? 'open' : ''} ${r.on ? '' : 'off'}" data-id="${esc(r.id)}" style="--c:${col}">
   <div class="hd" data-act="toggle">
     <span class="dot"></span>
     <div class="hm">
       <div class="h1">${r.src === 'gmgn' ? chainBadge(r.chain) : ''}<span class="nm">${esc(ruleTitle(r))}</span>
-      ${n == null || (r.src === 'gmgn' && offChain(r.chain)) ? '' : `<span class="chip" title="正在提醒的钱包数">${ic('users')}${n}</span>`}
+      ${n == null ? '' : `<span class="chip" title="正在提醒的钱包数">${ic('users')}${n}</span>`}
       ${overlapChip(r)}</div>
       <div class="sum">${esc(summary(r))}</div>
     </div>
@@ -172,19 +195,27 @@ function card(r, i) {
     ${field('tag', '名单名字', `<input type="text" class="grow" data-k="label" value="${esc(r.label)}" placeholder="比如：老鲸鱼">`)}
     <textarea data-k="list" placeholder="每行一个地址，后面可跟备注&#10;0xabc...123 老王&#10;7xKXtg...9Ab 鲸鱼A">${esc(r.list)}</textarea>
     <div class="hint">EVM / Solana 地址都行；同一钱包在多个组时，按靠上的组提醒。</div>` : ''}
-    ${field('drop', '颜色', `<span class="sw">${GP.PALETTE.map(([c, nm]) => `<button data-act="color" data-v="${c}" title="${nm}" style="--s:${c}" class="${c === r.color ? 'on' : ''}"></button>`).join('')}</span>`)}
+    ${field('drop', '颜色', `<span class="sw">${GP.PALETTE.map(([c, nm]) => `<button data-act="color" data-v="${c}" title="${nm}" style="--s:${c}" class="${c === col ? 'on' : ''}"></button>`).join('')}</span>`)}
     ${field('bolt', '触发', seg('sides', r.sides, [['buy', 'buy', '买入'], ['sell', 'sell', '卖出'], ['both', 'both', '都提醒', '买入卖出都提醒']]), '这组钱包哪种成交要提醒')}
     ${field('list', '列表行', seg('row', r.row, [['tint', 'tint', '染色', '列表里这组钱包的成交染上组色'], ['dim', 'dim', '淡化', '列表里这组钱包的成交变淡（适合刮刀）'], ['none', 'ban', '不变']]), 'GMGN 列表里这组钱包的成交怎么显示')}
     ${field('msg', '弹出', seg('popup', r.popup, [['bar', 'bar', '顶部', '页面顶部中间弹出'], ['toast', 'toast', '右上', '页面右上角弹出'], ['none', 'silent', '不弹']]), '弹出提醒面板的位置')}
     ${field('pin', '置顶', tog('pin', r.pin) + '<span class="desc">复制到列表最上方</span>')}
-    ${field('clock', '持续', `<span class="num"><input type="number" data-k="pinSec" min="1" max="60" value="${r.pinSec}">秒</span><span class="desc">置顶和弹出显示多久</span>`)}
-    ${field('dollar', '最低金额', `<span class="num">$<input type="number" data-k="minUsd" min="0" value="${r.minUsd}"></span><span class="desc">低于这个金额不提醒</span>`)}
+    ${field('clock', '持续', `<span class="num"><input type="number" data-k="pinSec" min="1" max="60" value="${safeNum(r.pinSec, 1, 60, 10)}">秒</span><span class="desc">置顶和弹出显示多久</span>`)}
+    ${field('dollar', '最低金额', `<span class="num">$<input type="number" data-k="minUsd" min="0" value="${safeNum(r.minUsd, 0, Infinity, 0)}"></span><span class="desc">低于这个金额不提醒</span>`)}
     ${field('music', '提示音', `<select class="grow" data-k="sound"><option value="none" ${r.sound === 'none' ? 'selected' : ''}>静音</option>${SOUNDS.map((s) => `<option value="${s.id}" ${s.id === r.sound ? 'selected' : ''}>${s.name}</option>`).join('')}</select><button class="play" data-act="try" title="试听">${ic('play')}</button>`)}
     ${field('bell', '后台通知', tog('notify', r.notify) + '<span class="desc">页面不在前台时弹系统通知</span>')}
   </div></div>`;
 }
 
 function render() {
+  $('resonance').checked = S.resonance === true;
+  const o=GP.options(S.resonanceOptions);
+  $('resSummary').textContent=(o.groups===null?'全部地址':o.groups.length+' 个组')+' · '+GP.duration(o.windowSec)+' · ≥ '+o.threshold+' 钱包';
+  $('resSummary').title='在追踪页点击共振浮窗右上角的齿轮设置';
+  const tip=$('resSummary').parentElement;
+  let desc=tip.querySelector('.cache-note');
+  if(!desc){desc=document.createElement('small');desc.className='cache-note';tip.append(desc);}
+  desc.textContent=S.resonance?'追踪页 ⚙ 设置 · 本地缓存 1 小时':'隐藏仍缓存 1 小时 · 总开关可暂停';
   $('enabled').checked = S.enabled !== false;
   $('volume').value = S.volume ?? 0.7;
   volUi();
@@ -198,6 +229,10 @@ function volUi() {
 
 // ---------- 交互 ----------
 $('enabled').addEventListener('change', (e) => { S.enabled = e.target.checked; save(true, S.enabled ? '已启用' : '已暂停'); });
+$('resonance').addEventListener('change', (e) => {
+  S.resonance = e.target.checked;
+  save(true, S.resonance ? (S.enabled ? '已开启追踪页共振面板' : '已开启，恢复总开关后生效') : '浮窗已隐藏，继续缓存成交');
+});
 $('volume').addEventListener('input', (e) => { S.volume = Number(e.target.value); volUi(); save(); });
 $('volume').addEventListener('change', () => window.__gmgnSounds.play('ding', S.volume));
 $('add').addEventListener('click', () => {
@@ -258,36 +293,104 @@ $('cards').addEventListener('input', (e) => {
 });
 
 // ---------- 状态（问当前标签页里的插件脚本） ----------
+function cleanGroups(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.slice(0, 500)
+    .filter((g) => g && typeof g === 'object')
+    .map((g) => ({
+      id: String(g.id ?? '').slice(0, 80),
+      name: String(g.name ?? '').slice(0, 120),
+      count: safeInt(g.count),
+      expected: Number.isSafeInteger(g.expected) && g.expected >= 0 ? g.expected : null,
+      chain: typeof g.chain === 'string' && (hasChain(g.chain) || g.chain === '') ? g.chain : ''
+    }));
+}
 function setSt(cls, html) { $('st').className = 'st ' + cls; $('stx').innerHTML = html; }
-function status() {
+function status(reread=false) {
   chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
     if (!tab) return;
-    chrome.tabs.sendMessage(tab.id, { type: 'status' }, (r) => {
+    chrome.tabs.sendMessage(tab.id, { type: 'status', reread:reread===true }, (r) => {
+      if(typeof BackupUI!=='undefined')BackupUI.status(chrome.runtime.lastError?null:r,tab.id);
       if (chrome.runtime.lastError || !r) { setSt('', '切到 gmgn.ai 后显示状态（已在的话刷新页面）'); return; }
       if (r.on === undefined) { setSt('', '等待页面就绪…'); return; }
+      const groups = cleanGroups(r.groups);
+      const nextCounts = r.counts && typeof r.counts === 'object' && !Array.isArray(r.counts) ? r.counts : {};
+      const nextLost = r.lost && typeof r.lost === 'object' && !Array.isArray(r.lost) ? r.lost : {};
       // 分组列表变了就刷新下拉框（正在输入时不打断）
-      const g = JSON.stringify(r.groups || []), cn = JSON.stringify([r.counts || {}, r.lost || {}]);
+      const g = JSON.stringify(groups), cn = JSON.stringify([nextCounts, nextLost]);
       const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-      if ((g !== JSON.stringify(pageGroups) || cn !== JSON.stringify([counts, lost])) && !busy) { pageGroups = r.groups || []; counts = r.counts || {}; lost = r.lost || {}; render(); }
-      const nG = (r.groups || []).length;
-      const cs = r.chains || [];
+      if ((g !== JSON.stringify(pageGroups) || cn !== JSON.stringify([counts, lost])) && !busy) { pageGroups = groups; counts = nextCounts; lost = nextLost; render(); }
+      const nG = groups.length;
+      const visible = Array.isArray(r.chains) ? r.chains.filter((c) => hasChain(c)).slice(0, 10) : [];
+      const cs = Array.isArray(r.selected) ? r.selected.filter(hasChain) : visible;
       if (JSON.stringify(cs) !== JSON.stringify(curChains)) { curChains = cs; render(); }
-      if (nG && JSON.stringify(cache) !== JSON.stringify(r.groups)) { cache = r.groups; chrome.storage.local.set({ groupList: cache }); }
+      if (nG && r.diag?.reserve!=='active' && JSON.stringify(cache) !== JSON.stringify(groups)) { cache = groups; chrome.storage.local.set({ walletGroupList: cache }); }
       // 组的链标跟着组里的钱包走（顺便修正之前按网址记错的）
       let fixed = false;
-      for (const x of S.rules) {
+      for (const x of r.diag?.reserve==='active'?[]:S.rules) {
         if (x.src !== 'gmgn') continue;
-        const g = (r.groups || []).find((g) => (x.gid && String(g.id) === String(x.gid)) || (!x.gid && g.name === x.gname));
-        if (g && (g.chain || '') !== (x.chain || '')) { x.chain = g.chain || ''; fixed = true; }
+        const g = GP.resolveGroup(groups, x);
+        if (g?.chain && g.chain !== x.chain) { x.chain = g.chain; fixed = true; }
       }
       if (fixed) { render(); GP.save(S); }
-      const chainTag = curChains.length ? curChains.map(chainBadge).join(' ') + ' ' : '';
+      const chainTag = visible.length ? visible.map(c => chainBadge(c, true)).join(' ') + ' ' : '';
       if (!r.on) setSt('', '已暂停');
       else if (!r.rows) setSt('warn', `${chainTag}${r.scanOk ? `读到 <b>${nG}</b> 个分组 · ` : ''}请打开「追踪 → 钱包追踪」列表`);
       else setSt(r.scanOk ? 'ok' : 'warn',
-        `${chainTag}<span class="nw"><b>${nG}</b> 个分组</span> · <span class="nw">提醒 <b>${r.total}</b> 个钱包</span>`);
-      const d = r.diag || {};
-      $('diag').innerHTML = `${esc(r.info || '')}<br>分组：${esc(d.groups || '—')}<br>钱包 ${d.wallets ?? '—'}，带分组 ${d.withGroup ?? '—'}，钱包对象 ${d.walletObjs ?? '—'}，扫描节点 ${d.fibers ?? '—'}<br>钱包字段：${esc(d.keys || '—')}<br>分组字段样例：${esc(d.g || '—')}<br>读到备注 ${d.remarks ?? '—'} 条（${esc(d.markDiag || '备注表 —')}${d.remarkMaps ? `，备注字典 ${d.remarkMaps} 个` : ''}）<br>最近一条提醒：${esc(d.lastName || '—')}`;
+        `${chainTag}<span class="nw"><b>${nG}</b> 个分组</span> · <span class="nw">提醒 <b>${safeInt(r.total)}</b> 个钱包</span>`);
+      const d = r.diag && typeof r.diag === 'object' ? r.diag : {};
+      const solGroups = groups.filter(g => g.chain === 'sol' && g.expected != null);
+      const countsSol = solGroups.map(g => g.count + '/' + g.expected).join('、');
+      const solReport = (d.synced ? 'SOL 来自追踪页核实名单 · ' : '') +
+        '本页钱包标签 ' + (d.walletCount ?? '—') + ' · ' + (d.retained ? 'SOL 已收起，使用上次核实名单 · ' : '') + '主链 ' + (d.primary || '—') + ' · SOL 追踪记录 ' + safeInt(d.typedSol) + ' · SOL 侧栏 ' + (countsSol || '未匹配到分组行') + ' · 候选地址 ' + safeInt(d.solCandidates)
+        + ' · 组件 ' + safeInt(d.scoped) + (d.limitReached ? ' · 扫描达到上限' : '');
+      if (r.on && version && d.build !== version) {
+        $('stx').append(document.createElement('br'), '请刷新 GMGN 页面以启用 v' + version);
+        $('st').className = 'st warn';
+      } else if (r.on && d.followPage && d.solWaiting) {
+        const btn=document.createElement('button');
+        btn.textContent='重读名单'; btn.id='solReread'; btn.type='button';
+        btn.title='重新读取本页钱包，无需刷新 GMGN';
+        btn.addEventListener('click',()=>{
+          btn.disabled=true; status(true);
+          toast('已请求重新读取本页名单');
+          setTimeout(()=>status(),500);
+        });
+        const reason=d.solConflict?'SOL 分组人数未对上':d.walletCounts?.sol?'SOL 名单不完整':'未读到 SOL 成员';
+        $('stx').append(document.createElement('br'),reason+' · ',btn);
+        if(d.screen==='tracking')$('stx').append(document.createElement('br'),'切到「追踪 → 钱包」读全后，点「保存当前」');
+        $('st').className='st warn';
+      } else if (r.on && d.reserve==='active') {
+        $('stx').append(document.createElement('br'),'SOL '+safeInt(d.walletCounts?.sol)+' 个钱包 · 使用本地备用名单');
+      } else if (r.on && d.synced) {
+        $('stx').append(document.createElement('br'), 'SOL ' + safeInt(d.walletCounts?.sol) + ' 个钱包 · 已从追踪页同步');
+      } else if (r.on && (visible.includes('sol') || d.primary === 'sol' || S.rules.some(x=>x.on && x.chain === 'sol')) &&
+                 !d.walletCounts?.sol && !solGroups.length) {
+        const link = document.createElement('a');
+        link.href = 'https://gmgn.ai/follow#wtp-check';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.style.color = 'inherit';
+        link.textContent = typeof SolBackup!=='undefined' && SolBackup.windows?'去「追踪 → 钱包」核对':'打开追踪页核对 SOL';
+        $('stx').append(document.createElement('br'), '未读到 SOL 名单 · ', link);
+        $('st').className = 'st warn';
+      } else if (r.on && solGroups.some(g => g.count !== g.expected)) {
+        $('stx').append(document.createElement('br'), 'SOL 分组人数不一致，请保持侧栏展开');
+        $('st').className = 'st warn';
+      }
+      if (r.on && d.reserve!=='active' && !d.synced && d.walletCounts?.sol) {
+        $('stx').append(document.createElement('br'), '已读 SOL ' + safeInt(d.walletCounts.sol) +
+          ' · EVM ' + safeInt(d.walletCounts.evm) + (d.retained ? ' · SOL 已收起' : ''));
+      }
+      const dt = (v, fb = '—') => esc(String(v == null || v === '' ? fb : v).slice(0, 500));
+      $('diag').innerHTML = `${dt(r.info, '')}<br>${dt(solReport)}<br>分组：${dt(d.groups)}<br>钱包 ${dt(d.wallets)}（SOL ${dt(d.walletCounts?.sol)} / EVM ${dt(d.walletCounts?.evm)}），钱包对象 ${dt(d.walletObjs)}，扫描节点 ${dt(d.fibers)}<br>钱包字段：${dt(d.keys)}<br>分组字段样例：${dt(d.g)}<br>读到备注 ${dt(d.remarks)} 条（${dt(d.markDiag, '备注表 —')}${d.remarkMaps ? `，备注字典 ${dt(d.remarkMaps)} 个` : ''}）<br>最近一条提醒：${dt(d.lastName)}`;
+      if (d.followPage) {
+        const source=d.reserve==='active'?'本地备用名单':d.solSource==='counter'?'钱包计数对应的成员表':d.solSource==='table'?'钱包组件成员表':
+          d.retained?'本页已核对名单':d.walletCounts?.sol?'页面记录':d.solConflict?'分组人数不一致':'未找到可核对的成员表';
+        $('diag').append(document.createElement('br'),'SOL 来源 · '+source+' · 计数源 '+safeInt(d.solCounters));
+      }
+      if(d.reserve)$('diag').append(document.createElement('br'),'SOL 本地备用 · '+(d.reserve==='active'?'使用中':String(d.reserve)));
+      if (d.resonance) $('diag').append(document.createElement('br'), '共振面板 · ' + String(d.resonance).slice(0,180));
     });
   });
 }

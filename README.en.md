@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icon128.png" width="96" alt="WALLET TRACKER PIN">
+  <img src="icon128.png" width="96" alt="猫宁古耐 · GMGN扩展工具箱">
 </p>
 
-<h1 align="center">WALLET TRACKER PIN</h1>
+<h1 align="center">猫宁古耐 · GMGN扩展工具箱</h1>
 
 <p align="center">
   <b>Per-group wallet trade alerts</b> for GMGN's wallet tracker · Chrome extension<br>
@@ -21,6 +21,10 @@
 </p>
 
 ---
+
+**v2.6.0** · Formerly WALLET TRACKER PIN · [Quick start](QUICKSTART.en.txt)
+
+Upgrading from v2.5.6? Back up the existing folder and copy the new files into the same location. Reload the extension, refresh GMGN and manually turn on 共振面板. Fresh installs enable it by default.
 
 On GMGN's **Wallet Tracking** page, get alerts for wallet trades based on the **groups** you've built. Each group has its own neon colour, sound, pinning, popup style and background notification. Your top traders jump out the moment they buy, and noisy groups fade into the background.
 
@@ -54,7 +58,7 @@ On GMGN's **Wallet Tracking** page, get alerts for wallet trades based on the **
 | 🌈 **Per-group styling** | 8 neon colours, 14 sounds, pinning, popup position, duration, minimum USD and background notifications, all set per group |
 | 📌 **Pinning** | Copies important trades to the top of the list with a coloured border and group tag, so new trades don't push them away |
 | 🧩 **Message merging** | When a group fires many trades at once, trades on the same token merge into one line; up to 3 lines show and the rest fold |
-| 🔔 **Multi-buyer alerts** | When several watched wallets buy the same token within 60 seconds, the alert is upgraded and the sound plays twice |
+| 🔔 **Multi-buyer alerts** | Group distinct buyers by chain and contract. Adjust the time window, minimum amount, sound and buyer count. |
 | ⛓️ **EVM / SOL tags** | Groups are tagged EVM or SOL from their wallet addresses, so they're easy to tell apart with multiple chains selected |
 | 🏷️ **Shows your remarks** | Wallet names in popups and notifications use the remarks you wrote on GMGN (SOL and EVM); the short address appears only when there is none |
 | 🔀 **Overlap handling** | A wallet in several groups alerts only once, by priority, and the overlap is shown |
@@ -76,7 +80,7 @@ Works with Chrome 116+ on **macOS and Windows**. Other Chromium browsers (Edge, 
 2. Open `chrome://extensions` in Chrome.
 3. Turn on **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the `wallet-tracker-pin` folder.
-5. Click the puzzle icon 🧩 in the toolbar and pin 📌 WALLET TRACKER PIN so the crocodile-eye icon stays visible.
+5. Click the puzzle icon 🧩 in the toolbar and pin 📌 猫宁古耐 · GMGN扩展工具箱 so the crocodile-eye icon stays visible.
 
 **About "Unpacked extension" and the developer-mode warning:** Chrome labels every extension installed this way as unpacked, and may show a "Disable developer mode extensions" prompt at startup. Just dismiss it. **Don't** turn developer mode off, or the extension will be disabled.
 
@@ -145,11 +149,13 @@ Each group has **one** popup panel:
 
 ### Multi-buyer alerts
 
-When **2 or more** watched wallets buy the same token within 60 seconds, the alert becomes "共振 · N 个钱包买入 XXX" (N wallets bought XXX). The sound plays twice and ignores the 0.7-second limit.
+Open [GMGN Wallet Tracking](https://gmgn.ai/follow) and load the trade feed. By default, two distinct wallets buying the same contract on the same chain within one minute trigger a card. Each wallet counts once, even across groups. A buyer who has since closed still counts within the window. Each row shows the latest trade amount.
+
+Use the gear to adjust the filters and sound. 保存并回溯 recalculates cards from available local trades without replaying sounds. On Windows, check the chain selector in Diagnostics and see the [quick start](QUICKSTART.en.txt) for the optional SOL backup.
 
 ### Opening / closing a position
 
-Trades GMGN marks as a first buy or a full sell are labelled **建仓 (open)** or **清仓 (close)** in the alert.
+The popup shows the trade direction. Hover over the row to see whether GMGN marked the latest trade as 建仓 (open) or 清仓 (close).
 
 ### EVM / SOL tags
 
@@ -186,7 +192,7 @@ Names in popups, pinned rows and system notifications are taken from the first o
 ## Updating
 
 1. Download the new zip from [Releases](../../releases/latest).
-2. Unzip it and **overwrite** your existing `wallet-tracker-pin` folder.
+2. Back up your folder, unzip the download and **overwrite** your existing `wallet-tracker-pin` folder.
 3. On `chrome://extensions`, click the reload ↻ button on the extension's card.
 4. Reload the GMGN page.
 
@@ -248,12 +254,15 @@ The extension runs **entirely locally**. It sends no data to any server and cont
 
 | Permission | Why |
 |---|---|
-| `storage` | Saves your alert-group settings on this computer |
+| `storage` | Saves settings, session data and optional Windows SOL lists |
+| `alarms` | Schedules cleanup of expired trades and temporary display names |
 | `notifications` | Shows system notifications when the page is in the background |
 | `sidePanel` | Lets the settings panel live in Chrome's side panel |
 | Access to `gmgn.ai` | Reads the trades and groups shown on the tracking page and adds pins, popups and colours |
 
 It never reads private keys, seed phrases or cookies, never makes transactions, and doesn't need a GMGN API key.
+
+Up to 50,000 trades from the last hour, including wallet and token addresses, can be cached locally across tabs in one browser profile. Hiding the panel may still allow recording. Pause the extension to stop capture. Manually saved Windows SOL backups persist. Pause or delete the backup before changing accounts.
 
 ## For developers
 
@@ -264,14 +273,17 @@ It never reads private keys, seed phrases or cookies, never makes transactions, 
 |---|---|
 | `manifest.json` | Chrome MV3 manifest |
 | `config.js` | Settings format, defaults and migration from old versions |
-| `bridge.js` | Isolated-world script: passes settings to the page, relays notifications and status |
-| `pin.js` | Main page script: reads groups and trades; handles tinting, pins, popups and sounds |
+| `reader.js` | Reads page groups and trades |
+| `bridge.js` / `pin.js` | Matches wallets and handles alerts and status in the isolated world |
+| `resonance.js` / `monitor.js` / `resonance-settings.js` | Buyer aggregation, cards and panel preferences |
+| `win-tracking.js` / `sol-backup.js` / `backup-ui.js` | Windows chain selection and SOL backup |
+| `history-db.js` / `remark-session.js` | Local history and temporary display names |
 | `sounds.js` | 14 WebAudio-synthesised sounds |
 | `background.js` | Sends system notifications |
 | `popup.html` / `popup.js` | Settings panel (also used as the side panel) |
 | `tools/find-remark.js` | Troubleshooting: run it in the Console on a GMGN page to find where a wallet's data (such as its remark) is stored |
 | `tools/make-icons.py` | Generates every icon size from one image: `python3 tools/make-icons.py path/to/image` |
-| `test/harness.html` | Local test page that simulates the GMGN list; no login needed |
+| `test/harness.html` | Legacy mock page. Its script order predates v2.6.0. |
 
 </details>
 

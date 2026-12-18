@@ -1,5 +1,4 @@
-// WALLET TRACKER PIN（非 GMGN 官方）—— MAIN world，只读页面上已经显示的数据，不联网、不碰钱包。
-// 设置由 bridge.js 写在 <html data-gmgn-pin>；提示音来自同环境先加载的 sounds.js（window.__gmgnSounds）。
+// ISOLATED：设置、名单匹配和诊断状态留在扩展中。页面可见渲染出来的提醒。
 (() => {
   if (window.__gmgnPin) return;
   window.__gmgnPin = true;
@@ -11,173 +10,288 @@
 
   const html = document.documentElement;
   const seen = new Set();
-  let listSeenAt = 0;
-  let cfgRaw = '', cfg = { enabled: true, volume: 0.7, rules: [] };
-  let rulesKey = '';
-  let member = new Map();      // 地址(小写) -> { rule, name }（按组的先后顺序，靠前的优先）
+  let rowTrades = new WeakMap();
+  let listSeenAt = 0, nextRefresh = 0;
+  let cfg = { enabled: false, rules: [] };
+  let member = new Map();      // 地址(EVM 小写) -> { rule, name }（按组的先后顺序，靠前的优先）
   let ruleCount = {};          // ruleId -> 钱包数
-  let ruleLost = {};           // ruleId -> {被哪个组占走: [名字]}
+  let ruleLost = {};           // ruleId -> winnerId -> { n, names }
   let pageGroups = [];         // 页面上读到的 GMGN 分组 [{id,name,count}]
   let lastScan = 0, scanOk = false, scanInfo = '', diag = {};
   const recent = new Map();    // token -> [{maker,name,t}]
 
-  // ---------- 设置 ----------
-  function readCfg() {
-    const raw = html.dataset.gmgnPin || '';
-    if (raw === cfgRaw) return;
-    cfgRaw = raw;
-    try { cfg = JSON.parse(raw); } catch { cfg = {}; }
-    if (!Array.isArray(cfg.rules)) cfg.rules = [];
-    const k = JSON.stringify(cfg.rules.map((r) => [r.id, r.on, r.src, r.gid, r.gname, r.list]));
-    if (k !== rulesKey) { rulesKey = k; lastScan = 0; }
-  }
   const ruleName = (r) => (r.src === 'custom' ? r.label || '自定义名单' : r.gname || '未选分组');
 
-  // ---------- React fiber ----------
-  const fiberOf = (el) => { for (const k in el) if (k.startsWith('__reactFiber')) return el[k]; return null; };
-  function rootFiber() {
-    const n = document.getElementById('__next') || document.getElementById('root');
-    if (!n) return null;
-    for (const k in n) if (k.startsWith('__reactContainer')) return n[k];
-    return null;
-  }
-
-  // 兼容几种格式：钱包上带 group_ids / group_id / groups；或者分组对象里直接带地址列表。所有出现的地方合并。
-  const ADDR_KEYS = ['following_address', 'wallet_address', 'address', 'wallet', 'maker'];
-  const GROUP_KEYS = ['group_ids', 'group_id', 'groups', 'group_list', 'groupIds', 'group'];
   const isAddr = (s) => typeof s === 'string' && s.length >= 30 && s.length <= 70 && /^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{30,50})$/.test(s);
-  const gidList = (v) => {
-    if (v == null) return [];
-    if (Array.isArray(v)) return v.flatMap((x) => (x && typeof x === 'object') ? [x.group_id ?? x.id] : [x]).filter((x) => x != null).map(String);
-    if (typeof v === 'object') return [String(v.group_id ?? v.id)];
-    return String(v).split(',').filter(Boolean);
-  };
-  const norm = (s) => String(s).replace(/\s+/g, '').toLowerCase();
-  // GMGN 登录后可以同时选多条链，网址里的 chain= 只是其中一条，分组也是多链共用的。
-  // 所以分组属于哪条链，按组里钱包来判断：钱包数据带链字段就用它；否则按地址格式，0x 开头是 EVM（只选了一条 EVM 链时就是那条），否则是 SOL。
-  const EVM = ['bsc', 'eth', 'base', 'arbitrum', 'avalanche', 'monad', 'robinhood', 'xlayer', 'hyperevm', 'megaeth', 'stable', 'elysium', 'arc', 'blast'];
-  function selChains() {           // 用户在 GMGN 上选中的链
-    let arr = [];
+  const addressKey = a => a.startsWith('0x') ? a.toLowerCase() : a;
+  const text = (v, n = 100) => typeof v === 'string' ? v.slice(0, n) : '';
+  // 兼容 GMGN 多选记录、对象数组、布尔映射和旧版字符串。未知值不能默认归到 SOL。
+  const evmChains = new Set(('evm eth ethereum bsc bnb bnbchain binance base arb arbitrum avalanche avax op optimism polygon matic ' +
+    'monad robinhood rbh robinhood-chain robinhood_chain xlayer hyperevm megaeth stable elysium arc blast linea scroll zksync fantom sonic mantle unichain ' +
+    '1 10 56 130 137 143 196 250 324 999 5000 8453 42161 43114 59144 81457 534352').split(' '));
+  function families(value) {
+    const out = new Set();
+    function parse(v, depth = 0) {
+      if (v == null || depth > 5) return;
+      const next = x => parse(x, depth + 1);
+      if (Array.isArray(v)) { v.slice(0, 100).forEach(next); return; }
+      if (typeof v === 'object') {
+        if (v.enabled === false || v.selected === false || v.checked === false) return;
+        for (const [key, val] of Object.entries(v).slice(0, 100)) {
+          if (/^(chain(s|_?id|_?name)?|network|value|id|name|key|selected|list)$/i.test(key)) next(val);
+          else if (val === true || val === 1 || val?.selected || val?.enabled) next(key);
+        }
+        return;
+      }
+      if (typeof v !== 'string' && typeof v !== 'number') return;
+      const raw = String(v).trim();
+      if (/^["\[{]/.test(raw)) { try { next(JSON.parse(raw)); } catch {} return; }
+      for (let key of raw.toLowerCase().split(/[,，|+\s;/]+/)) {
+        if (/^0x[\da-f]+$/.test(key)) key = String(Number(key));
+        if (key === 'solana' || key === 'sol') out.add('sol');
+        if (evmChains.has(key)) out.add('evm');
+      }
+    }
+    parse(value);
+    return [...out].sort();
+  }
+  function selChains() {
+    if(winScope)return winScope.chains?families([...winScope.chains]):[];
     try {
       const j = JSON.parse(localStorage.getItem('chain-multi-select') || '{}');
-      const sel = j.selections || {};
-      arr = sel.walletTracking || sel.global || [];
-    } catch { /* 没有就算了 */ }
-    const q = new URLSearchParams(location.search).get('chain');
-    if (!arr.length && q) arr = [q];
-    if (!arr.length) { try { const s = localStorage.getItem('selected_chain'); if (s) arr = [s]; } catch { /* 读不到 */ } }
-    return [...new Set(arr.map((x) => String(x).toLowerCase()))];
+      const state = j?.state ?? j;
+      const sel = state?.selections ?? state;
+      for (const entry of [sel?.walletTracking, sel?.wallet_tracking, sel?.global, sel]) {
+        const cs = families(entry);
+        if (cs.length) return cs;
+      }
+    } catch {}
+    const query = families(new URLSearchParams(location.search).getAll('chain'));
+    if (query.length) return query;
+    try { return families(localStorage.getItem('selected_chain')); } catch { return []; }
   }
 
-  function scanGroups() {
-    const root = rootFiber();
-    const groups = new Map();        // group_id -> name
-    const gChain = new Map();        // group_id -> chain（分组对象自带链字段时）
-    const walletC = new Map();       // addr(lower) -> chain（钱包对象自带链字段时）
-    const walletG = new Map();       // addr(lower) -> Set(group_id)
-    const walletN = new Map();       // addr(lower) -> name
-    let walletObjs = 0, sampleKeys = null, sampleG = null, n = 0, remarkMaps = 0;
-    const markAtoms = [];                               // 这一轮看到的单钱包备注 atom（SOL / EVM 各自一张大表）
-    let markStore = null;
-    const visited = new WeakSet();
-    const addWallet = (addr, gids, name) => {
-      const k = addr.toLowerCase();
-      if (!walletG.has(k)) walletG.set(k, new Set());
-      gids.forEach((g) => walletG.get(k).add(g));
-      if (name && !walletN.get(k)) walletN.set(k, name);
-    };
-    const visit = (v, depth) => {
-      if (!v || typeof v !== 'object' || depth > 4 || visited.has(v)) return;
-      if (v.$$typeof || v.nodeType || v.stateNode !== undefined || v.memoizedProps !== undefined) return;
-      visited.add(v);
-      if (Array.isArray(v)) { for (let i = 0; i < v.length && i < 3000; i++) visit(v[i], depth + 1); return; }
-      const ak = ADDR_KEYS.find((k) => isAddr(v[k]));
-      if (!ak) {                                                                    // 「地址 → 备注」字典：{ 地址: '备注' } 或 { 地址: { remark } }
-        let hits = 0, tried = 0;
-        for (const key in v) {
-          if (++tried > 60) break;
-          if (!isAddr(key)) continue;
-          const val = v[key];
-          const rm = typeof val === 'string' ? val : val && typeof val === 'object' && typeof (val.remark ?? val.mark) === 'string' ? (val.remark ?? val.mark) : '';
-          if (rm && rm.trim() && rm.length <= 40) { hits++; remarkN.set(key.toLowerCase(), rm.trim()); }
-        }
-        if (hits) remarkMaps++;
-      }
-      if (!ak && 'group_id' in v && ('group_name' in v || 'name' in v)) {          // 分组对象
-        const gid = String(v.group_id), gname = String(v.group_name ?? v.name).trim();
-        groups.set(gid, gname);
-        const ch = v.chain || v.chain_name || v.network;
-        if (typeof ch === 'string' && ch) gChain.set(gid, ch.toLowerCase());
-        for (const k in v) {
-          const arr = v[k];
-          if (Array.isArray(arr)) for (const x of arr.slice(0, 3000)) {
-            const a = typeof x === 'string' ? x : x && ADDR_KEYS.map((q) => x[q]).find(isAddr);
-            if (isAddr(a)) addWallet(a, [gid], x && (x.remark || x.name));
+  // 本地验收页只显示 GMGN 自身的汇总数字。绝不向页面输出扩展规则、备注或自定义名单。
+  let checkPanel;
+  function showCoverage() {
+    if (location.hash !== '#wtp-check' || !cfg.enabled) {
+      checkPanel?.remove();
+      checkPanel = null;
+      return;
+    }
+    if (!checkPanel) {
+      checkPanel = document.createElement('aside');
+      checkPanel.setAttribute('aria-label','钱包追踪读取核对');
+      checkPanel.style.cssText = 'position:fixed;z-index:2147483647;bottom:42px;left:12px;padding:12px;color:white;background:#142322;border-radius:10px;font:13px/1.6 sans-serif;pointer-events:none;white-space:pre-line';
+      document.body.appendChild(checkPanel);
+    }
+    const groups = pageGroups.filter(g=>g.chain==='sol');
+    const summary = groups.map(g=>g.count+'/'+(g.expected ?? '—')).join('  ');
+    const label = [
+      '猫宁古耐 ' + build + ' · 名单核对 · 主链 ' + (diag.primary || '—'),
+      'SOL ' + (diag.walletCounts?.sol || 0) + ' · EVM ' + (diag.walletCounts?.evm || 0) + ' · 侧栏 ' + diag.sidebarSize,
+      'SOL 已读 / 分组人数  ' + (summary || '未显示'),
+      '钱包标签 ' + (diag.walletCount ?? '—') + ' · ' + (diag.reserve==='active' ? '本地备用' : diag.synced ? '追踪页同步' : '本页读取'),
+      '追踪记录 ' + diag.typedSol + ' · 候选 ' + diag.solCandidates + (diag.retained ? ' · 已保留折叠名单' : '')
+    ].join('\n');
+    if (checkPanel.textContent !== label) checkPanel.textContent = label;
+  }
+  const build = typeof chrome !== 'undefined' ? chrome.runtime?.getManifest?.().version || '' : '';
+  const solSectionSelector = '[data-testid="follow-tracking-group-multichain-sidebar"] [data-testid="follow-tracking-group-section-sol"]';
+  const solHeaderSelector = '[data-testid="follow-tracking-group-section-header-sol"]';
+  const solBodySelector = '[data-testid="follow-tracking-group-embedded"],[data-testid^="follow-tracking-group-item-"]';
+  // 收起时 GMGN 会卸载整份 SOL 名单。只在当前标签、同一侧栏节点内保留人数已核实的成员。
+  // 重新展开以新数据为准，不合并已移出分组的钱包。暂停或离开追踪页后清空。
+  let solSnapshot = null;
+  let openedSections = new WeakSet();
+  function reconcileSol(groups, walletG, walletN) {
+    const section = location.pathname === '/follow' && document.querySelector(solSectionSelector);
+    if (!section || solSnapshot?.section !== section) solSnapshot = null;
+    if (!section) return false;
+    if (section.querySelector(solBodySelector)) {
+      openedSections.add(section);
+      const visible = pageGroups.filter(g => g.section && g.chain === 'sol');
+      solSnapshot = verifiedSol(visible, walletG, walletN);
+      if (solSnapshot) solSnapshot.section = section;
+      return false;
+    }
+    if (!solSnapshot) {
+      // 首次进入时，若 SOL 原本折叠，仅展开一次。点击其他区域、选择分组及交易操作不在此处触发。
+      if (!openedSections.has(section)) {
+        openedSections.add(section);
+        setTimeout(() => {
+          if (!cfg.enabled || location.pathname !== '/follow' || section !== document.querySelector(solSectionSelector) ||
+              section.querySelector(solBodySelector) || diag.walletCounts?.sol) return;
+          const header = section.querySelector(solHeaderSelector);
+          if (header?.tagName === 'DIV' && header.parentElement === section &&
+              /^SOL\s*\(/i.test(header.textContent.trim()) && !header.closest('a,button,form,[role="button"]')) {
+            header.click();
           }
+        }, 900);
+      }
+      return false;
+    }
+    // 收起后若仍有新的权威成员表（例如切回主链），优先采用实时结果。
+    if (pageGroups.some(g => g.chain === 'sol' && g.count > 0)) {
+      solSnapshot = null;
+      return false;
+    }
+    useSol(solSnapshot, groups, walletG, walletN);
+    return true;
+  }
+  function verifiedSol(visible, walletG, walletN) {
+    const ids = new Set(visible.map(g => g.id));
+    const records = [], counts = new Map();
+    for (const [a, memberships] of walletG) {
+      if (a.startsWith('0x')) continue;
+      const matched = [...memberships].filter(id => ids.has(id));
+      for (const id of matched) counts.set(id, (counts.get(id) || 0) + 1);
+      if (matched.length) records.push([a, matched, walletN.get(a)]);
+    }
+    const complete = visible.length && records.length &&
+      visible.every(g => g.expected === g.count && (counts.get(g.id) || 0) === g.count);
+    return complete ? { groups: visible, records } : null;
+  }
+  function useSol(snapshot, groups, walletG, walletN) {
+    for (const g of snapshot.groups) {
+      if (!groups.has(g.id)) pageGroups.push(g);
+      else Object.assign(pageGroups.find(x => x.id === g.id), g);
+      groups.set(g.id, g.name);
+    }
+    for (const [a, memberships, name] of snapshot.records) {
+      if (!walletG.has(a)) walletG.set(a, new Set());
+      for (const id of memberships) walletG.get(a).add(id);
+      if (name && !walletN.has(a)) walletN.set(a, name);
+    }
+  }
+
+  // 浮窗有时只有 EVM 成员。只在当前页完全缺少 SOL 时复用追踪页核对过的实际成员。
+  let syncedSol = null, requestScope = '', requestedAt = 0, requestId = 0;
+  let lastPublish = '', publishedAt = 0;
+  const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+  function syncSol(data, groups, walletG, walletN, retained) {
+    const scope = pageGroups.filter(g => g.chain === 'evm' && g.count && uuid.test(g.id)).map(g=>g.id).sort();
+    const key = scope.join(',');
+    if (requestScope !== key) {
+      requestScope = key;
+      requestId++;
+      syncedSol = null;
+      requestedAt = 0;
+    }
+    if (!key || !cfg.enabled || !TrackerBridge.solSession) return false;
+    const visible = pageGroups.filter(g=>g.chain === 'sol' && g.expected != null);
+    if (location.pathname === '/follow' && !retained && visible.length && visible.every(g=>uuid.test(g.id))) {
+      const snapshot = verifiedSol(visible, walletG, walletN);
+      if (snapshot || visible.every(g=>g.expected === 0 && g.count === 0)) {
+        const message = {type:'publishSol', scope,
+          groups:visible.map(({id,name,count})=>({id,name,count})),
+          records:(snapshot?.records || []).map(([a,ids])=>[a,ids])};
+        const fingerprint = JSON.stringify(message);
+        if (fingerprint !== lastPublish || Date.now() - publishedAt > 60000) {
+          lastPublish = fingerprint;
+          publishedAt = Date.now();
+          TrackerBridge.solSession(message).then(ok => { if (!ok && lastPublish === fingerprint) lastPublish = ''; });
         }
       }
-      if (ak) {                                                                     // 钱包对象
-        const gk = GROUP_KEYS.find((k) => k in v);
-        const rm = typeof v.remark === 'string' ? v.remark.trim() : '';
-        if (rm && rm.length <= 40) remarkN.set(v[ak].toLowerCase(), rm);           // GMGN「备注」里的名字，不一定在分组数据里
-        if (gk) {
-          walletObjs++;
-          if (!sampleKeys) { sampleKeys = Object.keys(v).slice(0, 25); sampleG = JSON.stringify(v[gk]).slice(0, 80); }
-          addWallet(v[ak], gidList(v[gk]), v.remark || v.name || v.following_name || v.nick_name || '');
-          const wc = v.chain || v.chain_name || v.network;
-          if (typeof wc === 'string' && wc) walletC.set(v[ak].toLowerCase(), wc.toLowerCase());
-        }
-      }
-      let c = 0;
-      for (const k in v) { if (c++ > 400) break; const x = v[k]; if (x && typeof x === 'object') visit(x, depth + 1); }
-    };
-    const stack = root ? [root] : [];
-    while (stack.length && n < 40000) {
-      const f = stack.pop(); n++;
-      let h = f.memoizedState, i = 0;
-      while (h && typeof h === 'object' && i++ < 60) {
-        const hs = h.memoizedState;
-        // GMGN 的备注存在 jotai store 里：成交行用 useAtomValue 读 [ {mark, emoji, color}, store, atom ]
-        if (Array.isArray(hs) && hs.length === 3 && hs[0] && typeof hs[0].mark === 'string' && hs[1] && typeof hs[1].get === 'function' && hs[2] && typeof hs[2].read === 'function' && markAtoms.length < 40) { markStore = hs[1]; markAtoms.push(hs[2]); }
-        visit(hs, 0);
-        if (h.queue && h.queue.lastRenderedState !== h.memoizedState) visit(h.queue.lastRenderedState, 0);
-        h = h.next;
-      }
-      if (f.sibling) stack.push(f.sibling);
-      if (f.child) stack.push(f.child);
+    }
+    // 不以缓存填补部分名单，避免把刚移除的钱包补回去。
+    if (location.pathname === '/follow' || visible.length || data.diag?.typedSol ||
+        [...walletG.keys()].some(a => !a.startsWith('0x'))) {
+      syncedSol = null;
+      requestedAt = 0;
+      requestId++;
+      return false;
+    }
+    if (Date.now() - requestedAt >= 4000) {
+      const id = ++requestId;
+      requestedAt = Date.now();
+      TrackerBridge.solSession({type:'readSol',scope}).then(value => {
+        if (id !== requestId || !cfg.enabled) return;
+        const next = value?.scope === key && value.expires > Date.now() && value.records?.length ? value : null;
+        if (next?.expires === syncedSol?.expires) return;
+        syncedSol = next;
+        lastScan = 0;
+        run();
+      });
+    }
+    if (!syncedSol || syncedSol.expires <= Date.now()) return false;
+    if (data.diag?.primary === 'sol' && data.diag.walletCount != null &&
+        data.diag.walletCount !== syncedSol.records.length) return false;
+    if (syncedSol.groups.some(g => groups.has(g.id) && pageGroups.some(x => x.id === g.id && x.count))) return false;
+    useSol({groups:syncedSol.groups.map(g=>({...g,chain:'sol',section:false,expected:null})),
+      records:syncedSol.records}, groups, walletG, walletN);
+    return true;
+  }
+  const count = (v) => Number.isSafeInteger(v) && v >= 0 ? v : 0;
+  // F5 后只要 SOL 标签已有数量但还没有名单，短时主动重读。EVM 先到不代表两链都就绪。
+  let solMissingAt=0;
+  const standby=typeof SolBackup==='undefined'||!SolBackup.windows?null:SolBackup;
+  let localSol=null,localSince=0,sameScopeUntil=0,screen='',watchUntil=0;
+  let winScope=null;
+  function trackedFamilies(){
+    if(winScope)return winScope.chains?families([...winScope.chains]):[];
+    try{
+      const raw=JSON.parse(localStorage.getItem('chain-multi-select')||'null');
+      const sel=raw?.state?.selections??raw?.selections??raw?.state??raw;
+      return families(sel?.walletTracking??sel?.wallet_tracking);
+    }catch{return []}
+  }
+  function reserveSol(data,groups,walletG,walletN,synced,retained){
+    if(!localSol?.enabled||!data)return '';
+    const scope=standby.scopeOf(pageGroups);
+    if(localSol.scope.length && scope.length){
+      sameScopeUntil=scope.join(',')===localSol.scope.join(',')?Date.now()+30000:0;
+    }
+    const mode=standby.pick(localSol,location.pathname,data,pageGroups,trackedFamilies(),synced,retained,sameScopeUntil>Date.now(),screen);
+    if(mode==='active'){
+      const mapped=localSol.groups.map(g=>({...g,chain:'sol',section:false,expected:null}));
+      useSol({groups:mapped,records:localSol.records},groups,walletG,walletN);
+    }
+    return mode;
+  }
+  function scanGroups() {
+    const data = TrackerBridge.readGroups();
+    const groups = new Map(), walletG = new Map(), walletN = new Map();
+    pageGroups = [];
+    if (Array.isArray(data?.groups)) for (const g of data.groups) {
+      const id = text(g?.id, 80), name = text(g?.name, 120);
+      if (!id || !name || groups.has(id)) continue;
+      groups.set(id, name);
+      pageGroups.push({ id, name, count: count(g.count), section: g.section === true,
+        expected: Number.isSafeInteger(g.expected) && g.expected >= 0 ? g.expected : null, chain: ['evm', 'sol', 'multi'].includes(g.chain) ? g.chain : '' });
+    }
+    if (Array.isArray(data?.wallets)) for (const entry of data.wallets) {
+      if (!Array.isArray(entry)) continue;
+      const [addr, ids, name] = entry;
+      if (!isAddr(addr) || !Array.isArray(ids)) continue;
+      const key = addressKey(addr);
+      walletG.set(key, new Set(ids.filter((id) => groups.has(id))));
+      if (text(name)) walletN.set(key, text(name));
     }
 
-    readMarks(markStore, markAtoms);
+    const retained = data ? reconcileSol(groups, walletG, walletN) : false;
 
-    // 每个分组有几个钱包（给设置面板的下拉框用）
-    const cnt = new Map();
-    for (const gs of walletG.values()) for (const g of gs) cnt.set(g, (cnt.get(g) || 0) + 1);
-    // 只分 EVM 和 SOL：0x 地址是 EVM，其余是 SOL；钱包 / 分组自带链字段时按字段归类
-    const fam = (c) => (EVM.includes(c) || c === 'evm' ? 'evm' : 'sol');
-    const chainOf = (a) => (walletC.has(a) ? fam(walletC.get(a)) : a.startsWith('0x') ? 'evm' : 'sol');
-    const gc = new Map();            // group_id -> Set(evm/sol)
-    for (const [a, gs] of walletG) for (const g of gs) { if (!gc.has(g)) gc.set(g, new Set()); gc.get(g).add(chainOf(a)); }
-    pageGroups = [...groups].map(([id, name]) => {
-      const cs = gChain.has(id) ? [fam(gChain.get(id))] : [...(gc.get(id) || [])].sort();
-      return { id, name, count: cnt.get(id) || 0, chains: cs, chain: cs.length === 1 ? cs[0] : cs.length ? 'multi' : '' };
-    });
-    const gChainOf = new Map(pageGroups.map((g) => [g.id, g.chain]));
-
+    const synced = data ? syncSol(data, groups, walletG, walletN, retained) : false;
+    // 原版同步先独立处理实时数据。备用表仅参与本页匹配，绝不回写核实名单。
+    const reserve=reserveSol(data,groups,walletG,walletN,synced,retained);
+    localSince=reserve?(localSince||Date.now()):0;
     // 按组的先后顺序分配：一个钱包只归第一个命中的组
-    const m = new Map(), rc = {}, lost = {};   // rc：真正按这个组提醒的钱包数；lost：被上面的组占走的 {ruleId: {winnerId: [名字]}}
+    const m = new Map(), rc = {}, lost = {};   // rc：真正按这个组提醒的钱包数；lost：被上面的组占走的 {ruleId: {winnerId: {n, names}}}
     for (const r of cfg.rules || []) {
       rc[r.id] = 0;
       if (!r.on) continue;
       const mine = new Set();
       const add = (a, name) => {
-        const k = a.toLowerCase();
+        const k = addressKey(a);
         if (mine.has(k)) return;
         mine.add(k);
-        const nm = name || walletN.get(k) || remarkN.get(k) || '';
+        const nm = name || (r.src === 'custom' ? '' : walletN.get(k)) || '';
         const cur = m.get(k);
         if (!cur) { m.set(k, { rule: r, name: nm }); rc[r.id]++; return; }
         const w = cur.rule.id;
-        ((lost[r.id] = lost[r.id] || {})[w] = lost[r.id][w] || []).push(nm || cur.name || short(a));
+        const slot = ((lost[r.id] = lost[r.id] || {})[w] = lost[r.id][w] || { n: 0, names: [] });
+        slot.n++;
+        if (slot.names.length < 8) slot.names.push(nm || cur.name || short(a));
       };
       if (r.src === 'custom') {
         for (const line of String(r.list || '').split('\n')) {
@@ -185,72 +299,65 @@
           if (isAddr(a)) add(a, rest.join(' '));
         }
       } else {
-        let gid = r.gid && groups.has(String(r.gid)) ? String(r.gid) : null;
-        if (!gid && r.gname) {
-          // 名字兜底：多条链有同名分组时，优先同链的
-          const hits = [...groups].filter(([, nm]) => norm(nm) === norm(r.gname));
-          const hit = hits.find(([id]) => !r.chain || gChainOf.get(id) === r.chain) || (hits.length === 1 ? hits[0] : null);
-          if (hit) gid = hit[0];
-        }
+        const gid = GP.resolveGroup(pageGroups, r)?.id;
         if (gid) for (const [a, gs] of walletG) if (gs.has(gid)) add(a);
       }
     }
     member = m; ruleCount = rc; ruleLost = lost;
-    scanOk = groups.size > 0 || m.size > 0;
+    // 名单由原版完成折叠保留、会话同步和优先级匹配后，共振仅消费结果。
+    feed('roster',pageGroups,walletG,walletN,cfg.rules,data?.resonanceOnly,reserve==='active');
+    const walletCounts = {sol: 0, evm: 0};
+    for (const key of walletG.keys()) walletCounts[key.startsWith('0x') ? 'evm' : 'sol']++;
+    scanOk = walletG.size > 0 || m.size > 0;
     scanInfo = groups.size ? `读到 ${groups.size} 个分组 / ${walletG.size} 个钱包` : '没读到 GMGN 分组（请打开「追踪」页面）';
     diag = {
+      ...(standby?{reserve,screen}:{}),
       groups: [...groups].map(([id, nm]) => nm + '#' + id).slice(0, 20).join('，'),
-      wallets: walletG.size, withGroup: [...walletG.values()].filter((s) => s.size).length, walletObjs, fibers: n,
-      keys: sampleKeys ? sampleKeys.join(',') : '', g: sampleG || '',
-      remarks: remarkN.size, remarkMaps, markDiag, lastName: lastNameDiag
+      primary: /^[a-z0-9_-]{1,18}$/.test(data?.diag?.primary || '') ? data.diag.primary : '',
+      walletCount: Number.isSafeInteger(data?.diag?.walletCount) ? count(data.diag.walletCount) : null,
+      typedSol: count(data?.diag?.typedSol), sidebarSize:count(data?.diag?.sidebarSize), retained, synced, build,
+      scoped: count(data?.diag?.scoped), limitReached: data?.diag?.limitReached === true,
+      solCandidates: count(data?.diag?.solCandidates), walletCounts, wallets: walletG.size, withGroup: [...walletG.values()].filter((s) => s.size).length,
+      walletObjs: count(data?.diag?.walletObjs), fibers: count(data?.diag?.fibers),
+      keys: text(data?.diag?.keys, 500), g: text(data?.diag?.g),
+      remarks: count(data?.diag?.remarks), remarkMaps: count(data?.diag?.remarkMaps),
+      markDiag: text(data?.diag?.markDiag), lastName: lastNameDiag
     };
+    if (!data) scanInfo = '未收到分组数据，请刷新追踪页';
+    const recovery=data?.diag?.recovery;
+    diag.followPage=location.pathname==='/follow';
+    diag.solSource=['counter','table'].includes(recovery?.source)?recovery.source:'';
+    diag.solCounters=Math.min(count(recovery?.readers),12);
+    diag.solConflict=recovery?.rejected===true;
+    diag.solWaiting=diag.followPage && reserve!=='active' && !synced && !retained &&
+      ((diag.primary==='sol' && diag.walletCount>0 && !walletCounts.sol) ||
+       pageGroups.some(g=>g.chain==='sol' && g.expected>g.count));
     lastScan = Date.now();
+    solMissingAt=diag.solWaiting?(solMissingAt||lastScan):0;
+    showCoverage();
   }
 
-  // ---------- 行和成交数据 ----------
-  const remarkN = new Map();          // addr(lower) -> GMGN 备注（扫描页面时收集）
-  // GMGN 备注表：单个钱包的备注 atom 是从一张「地址 → {mark}」的大表派生出来的。
-  // 用一个记录依赖的 get 跑一遍这个 atom 的 read，就能找到那张大表，整表读出来。
-  let markStore = null, markDiag = '';
-  const markMaps = new Set();         // 找到的「地址 → {mark}」大表 atom
-  function readMarks(store, atoms) {
-    try {
-      if (store && store !== markStore) { markStore = store; markMaps.clear(); }
-      if (!markStore) { markDiag = '没找到备注 store（等有成交行出现）'; return; }
-      for (const atom of atoms) {
-        markStore && atom.read((a) => {
-          const v = markStore.get(a);
-          if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).slice(0, 5).some(isAddr)) markMaps.add(a);
-          return v;
-        }, { setSelf() {}, signal: new AbortController().signal });
-      }
-      let c = 0;
-      for (const mAtom of markMaps) {
-        const m = markStore.get(mAtom) || {};
-        for (const k in m) {
-          const v = m[k], rm = typeof v === 'string' ? v : v && typeof v.mark === 'string' ? v.mark : '';
-          if (isAddr(k) && rm && rm.trim()) { remarkN.set(k.toLowerCase(), rm.trim()); c++; }
-        }
-      }
-      markDiag = `备注表 ${markMaps.size} 张 / ${c} 条`;
-    } catch (e) { markStore = null; markMaps.clear(); markDiag = '读备注表出错：' + e.message; }
-  }
   let lastNameDiag = '';              // 诊断用：最近一条提醒的名字从哪来
 
+  const quoteSelector = '[data-testid="quote-token-tag"]';
   // 读成交行上 GMGN 实际显示的钱包名（就是列表里看到的备注 / 昵称）
   function rowName(row, it) {
     const mk = String(it.maker || '').toLowerCase();
     if (!row || !mk) return '';
     const sym = String(symOf(it) || '').toLowerCase();
-    const bad = (t) => !t || t.length > 24 || /^[\d$.,%+\-\s]+$/.test(t) || /^\d+(\.\d+)?[smhdMKB]$/.test(t) || /\.{2,}|…/.test(t) || mk.startsWith(t.toLowerCase()) || t.toLowerCase() === sym || /^(买入|卖出|建仓|清仓|加仓|减仓|buy|sell)/i.test(t);
+    const bad = (t) => !t || /^(?:mc(?:ap)?|market\s*cap|市值)\s*[:：$]/i.test(t) || t.length > 24 || /^[\d$.,%+\-\s]+$/.test(t) || /^\d+(\.\d+)?[smhdMKB]$/.test(t) || /\.{2,}|…/.test(t) || mk.startsWith(t.toLowerCase()) || t.toLowerCase() === sym ||
+      /^(?:🟢|🔴)?\s*(买入|卖出|建仓|清仓|加仓|减仓|买(?=\s)|卖(?=\s)|buy|sell)/i.test(t);
     // 1) 指向这个钱包地址的链接里的文字
     for (const a of row.querySelectorAll('a[href]')) {
-      if (!a.getAttribute('href').toLowerCase().includes(mk)) continue;
+      if (a.closest(quoteSelector) || !a.getAttribute('href').toLowerCase().includes(mk)) continue;
       const t = a.textContent.trim();
       if (!bad(t)) return t;
     }
     // 2) 头像图片后面的第一段文字（GMGN 行的布局：头像 → 名字 → 动作）
-    const walker = document.createTreeWalker(row, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      // 底池图标及文字不能作为头像和钱包备注的候选。
+      acceptNode: n => n.nodeType === 1 && n.matches(quoteSelector) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
     let pastImg = false, steps = 0;
     for (let n = walker.nextNode(); n && steps < 200; n = walker.nextNode(), steps++) {
       if (n.nodeType === 1) { if (n.tagName === 'IMG' || n.tagName === 'svg' && !pastImg && n.closest('[class*="avatar" i]')) pastImg = true; continue; }
@@ -261,11 +368,6 @@
     }
     return '';
   }
-  const itemRemark = (it) => {
-    const mi = it.maker_info || {};
-    return [it.remark, it.maker_remark, it.wallet_remark, it.maker_name, mi.remark, mi.name, mi.twitter_name, mi.ens]
-      .find((x) => typeof x === 'string' && x.trim()) || '';
-  };
 
   function rows() {
     const set = new Set(document.querySelectorAll('a[data-sentry-component="TrackerListItem"]'));
@@ -273,21 +375,31 @@
     return [...set].filter((r) => !r.closest('#gmgnpin-box'));
   }
   function itemOf(row) {
-    let f = fiberOf(row);
-    for (let i = 0; i < 8 && f; i++, f = f.return) {
-      const p = f.memoizedProps;
-      if (p) for (const k of ['item', 'record', 'data', 'trade']) {
-        const v = p[k];
-        if (v && typeof v === 'object' && v.maker && v.side) return v;
-      }
-    }
-    return null;
+    const it = TrackerBridge.readTrade(row);
+    if (!isAddr(it?.maker) || !text(it.id) || !['buy', 'sell'].includes(it.side) ||
+        !Number.isFinite(it.timestamp) || !Number.isFinite(it.amount_usd)) return null;
+    return {
+      maker: it.maker, id: text(it.id, 220), side: it.side, symbol: text(it.symbol, 256) || '?',
+      base_address: isAddr(it.base_address) ? it.base_address : '', timestamp: it.timestamp, amount_usd: it.amount_usd,
+      chain: text(it.chain, 18), logo: text(it.logo, 512),
+      pad: it.pad==='flap'||it.pad==='four'?it.pad:'',
+      market_cap: Number.isFinite(it.market_cap) && it.market_cap > 0 ? it.market_cap : null,
+      is_open_or_close: it.is_open_or_close === 1, remark: text(it.remark), mark: text(it.mark)
+    };
   }
-  const idOf = (it) => String(it.id || ((it.transaction_hash || it.tx_hash || '') + ':' + it.maker));
-  const symOf = (it) => (it.base_token && it.base_token.symbol) || (it.token && it.token.symbol) || it.symbol || it.base_symbol || '?';
-  const tokenOf = (it) => it.base_address || (it.base_token && it.base_token.address) || (it.token && it.token.address) || symOf(it);
-  const usdOf = (it) => Number(it.amount_usd || it.cost_usd || it.usd || 0);
-  const tsOf = (it) => { const t = Number(it.timestamp || it.ts || 0); return t > 1e12 ? t / 1000 : t; };
+  // 单笔成交链和钱包所属的地址类型分开显示。
+  const chainLabels = new Map([
+    ['bsc','BSC'], ['eth','ETH'], ['base','BASE'], ['robinhood','RBH'], ['sol','SOL'],
+    ['arbitrum','ARB'], ['optimism','OP'], ['avalanche','AVAX'], ['polygon','POL']
+  ]);
+  const chainLabel = net => chainLabels.get(net) || (/^[a-z][a-z0-9_-]{0,17}$/.test(net) ? net.toUpperCase() : '未知链');
+  const symOf = (it) => it.symbol;
+  // 只按链和合约聚合。身份不完整的记录按笔分开，不拿币名当合约。
+  const tokenOf = it => it.chain && it.base_address ? it.chain + ':' + addressKey(it.base_address)
+    : 'trade:' + it.chain + ':' + it.id + ':' + it.maker;
+  const idOf = it => tokenOf(it) + ':' + it.id;
+  const usdOf = (it) => it.amount_usd;
+  const tsOf = (it) => it.timestamp;
   const short = (a) => a.slice(0, 4) + '…' + a.slice(-4);
   const fmtUsd = (v) => (v >= 1000 ? '$' + (v / 1000).toFixed(1) + 'K' : '$' + Math.round(v));
   const secOf = (r) => Math.min(60, Math.max(1, Number(r.pinSec) || 10));
@@ -303,8 +415,13 @@
 .gmgnpin-tag{position:absolute;top:0;right:0;z-index:5;font:800 10px/14px -apple-system,"Microsoft YaHei","Segoe UI",sans-serif;color:#000;background:var(--gp-c);padding:0 6px;border-radius:0 6px 0 6px;pointer-events:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gmgnpin-dim{opacity:.3 !important}
 .gmgnpin-tint{box-shadow:inset 3px 0 0 var(--gp-c) !important;background:color-mix(in srgb,var(--gp-c) 9%,transparent) !important}
-#gmgnpin-top{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483646;display:flex;flex-direction:column;gap:6px;width:min(440px,calc(100vw - 24px));pointer-events:none}
-#gmgnpin-side{position:fixed;top:64px;right:16px;z-index:2147483646;display:flex;flex-direction:column;gap:8px;width:300px;max-width:calc(100vw - 24px);pointer-events:none}
+#gmgnpin-alerts{position:fixed;inset:10px 0 auto;z-index:2147483646;display:grid;grid-template-columns:minmax(0,1fr);pointer-events:none}
+#gmgnpin-top,#gmgnpin-side{display:flex;flex-direction:column;grid-area:1/1;align-self:start;max-width:calc(100vw - 24px)}
+#gmgnpin-top{justify-self:center;width:464px;gap:6px}
+#gmgnpin-side{justify-self:end;width:410px;gap:8px;margin:54px 16px 0 0}
+@media(max-width:1336px){
+  #gmgnpin-alerts:has(#gmgnpin-top:not(:empty)) #gmgnpin-side{grid-row:2;margin-top:8px}
+}
 .gp-panel{--bg:rgba(14,16,20,.9);--fg:#e9edf2;--mut:#8b95a3;--ln:rgba(255,255,255,.06);
   pointer-events:auto;background:var(--bg);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);color:var(--fg);
   border:1px solid color-mix(in srgb,var(--gp-c) 45%,transparent);border-radius:12px;overflow:hidden;
@@ -320,21 +437,62 @@
 .gp-n:empty{display:none}
 .gp-x{margin-left:auto;background:none;border:0;color:var(--mut);font-size:15px;line-height:1;cursor:pointer;padding:2px 5px;border-radius:5px;opacity:0;transition:opacity .15s}
 .gp-panel:hover .gp-x{opacity:1}.gp-x:hover{background:var(--ln);color:var(--fg)}
-.gp-line{display:flex;align-items:center;gap:7px;height:30px;padding:0 10px;border-top:1px solid var(--ln);cursor:pointer;white-space:nowrap;transition:background .15s,opacity .25s}
+.gp-line{--asset-gap:6px;display:flex;align-items:center;gap:8px;box-sizing:border-box;padding:5px 10px;border-top:1px solid var(--ln);cursor:pointer;white-space:nowrap;transition:background .15s,opacity .25s}
 .gp-line:hover{background:color-mix(in srgb,var(--gp-c) 10%,transparent)}
 .gp-line.hit{animation:gpHit 1s ease-out}
 .gp-line.out{opacity:0}
-.gp-ic{width:16px;height:16px;display:grid;place-items:center;border-radius:5px;flex:none}
-.gp-ic svg{width:11px;height:11px}
-.buy .gp-ic{color:#16c784;background:rgba(22,199,132,.16)}.sell .gp-ic{color:#ff4d6a;background:rgba(255,77,106,.16)}
+#gmgnpin-top .gp-line{min-height:40px}
+#gmgnpin-side .gp-line{--asset-gap:5px;min-height:36px}
+.gp-line.buy{--trade:#34da99}
+.gp-line.sell{--trade:#ff7086}
+[data-theme=light] .gp-line.buy{--trade:#00764d}
+[data-theme=light] .gp-line.sell{--trade:#c62743}
+.gp-meta,.gp-token,.gp-details,.gp-who{display:flex;align-items:center;min-width:0;gap:3px var(--asset-gap)}
+.gp-line .gp-meta{flex:1 1 0;flex-wrap:wrap}
+/* 优先给底池和市值留出完整宽度。连短币名都放不下时，整组数据移到下一行。 */
+.gp-meta .gp-token{flex:1 1 116px;max-width:max-content}
+.gp-meta .gp-details{flex:none;max-width:100%;flex-wrap:wrap}
+.gp-details:empty{display:none}
+.gp-meta .gp-mc{flex:none;max-width:86px;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:500;color:var(--fg);font-variant-numeric:tabular-nums}
+.gp-mc::before{content:"MC ";color:var(--mut);font-size:10.5px;font-weight:500}
+.gp-line .gp-who{flex:none;max-width:46%;margin-left:auto;justify-content:flex-end;gap:4px}
+.gp-chain{--ink:#c5cedc;--day:#435068;flex:none;max-width:62px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;padding:0 4px;border-radius:4px;
+  font:700 10px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.15px;color:var(--ink);background:color-mix(in srgb,currentColor 13%,transparent)}
+.gp-chain[data-net=bsc]{--ink:#ffd24c;--day:#805800}
+.gp-chain[data-net=eth]{--ink:#b5bcff;--day:#4a4cb5}
+.gp-chain[data-net=base]{--ink:#79b9ff;--day:#1458bd}
+.gp-chain[data-net=robinhood]{--ink:#acf966;--day:#346e08}
+.gp-chain[data-net=sol]{--ink:#62efd0;--day:#006a59}
+[data-theme=light] .gp-chain{color:var(--day);background:color-mix(in srgb,currentColor 10%,transparent)}
+.gp-meta .gp-sym{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gp-meta .gp-pool{display:inline-flex;flex:none;max-width:100%;box-sizing:border-box;align-items:center;gap:3px;padding:1px 4px;border-radius:4px;background:rgba(82,167,255,.13);color:#69b6ff;font:500 11px/14px system-ui,sans-serif;min-width:0}
+[data-theme=light] .gp-pool{color:#1266af;background:rgba(18,102,175,.1)}
+.gp-pool span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.gp-pool canvas{flex:none;width:11px;height:11px;border-radius:50%}
+.gp-logo{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;overflow:hidden;background:var(--ln);color:var(--mut);font-weight:700}
+.gp-logo canvas{width:100%;height:100%;display:block}
 .gp-sym{font-weight:800;font-size:13px;letter-spacing:.2px}
 .multi .gp-sym{color:var(--gp-c);text-shadow:0 0 8px color-mix(in srgb,var(--gp-c) 60%,transparent)}
 [data-theme=light] .multi .gp-sym{color:var(--fg);text-shadow:none;box-shadow:inset 0 -6px 0 color-mix(in srgb,var(--gp-c) 55%,transparent)}
-.gp-who{color:var(--mut);overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.gp-remark{color:#ffe481;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-theme=light] .gp-remark{color:#944400}
+.gp-act,.gp-usd{flex:none;color:var(--trade)}
+.gp-act{font-weight:600;padding-left:9px;margin-left:3px;border-left:1px solid color-mix(in srgb,var(--mut) 36%,transparent)}
 .gp-chip{display:inline-flex;align-items:center;gap:2px;font:700 10px/16px ui-monospace,Menlo,Consolas,monospace;color:#000;background:var(--gp-c);border-radius:8px;padding:0 6px 0 4px;flex:none}
 .gp-chip svg{width:10px;height:10px}
-.gp-usd{font:600 12px ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;flex:none}
-.gp-ago{font:11px ui-monospace,Menlo,Consolas,monospace;color:var(--mut);width:26px;text-align:right;flex:none}
+.gp-usd{font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+@media(max-width:430px){
+  #gmgnpin-alerts .gp-line{--asset-gap:4px;gap:6px;padding-inline:6px}
+  .gp-meta .gp-token{flex-basis:98px}
+  #gmgnpin-side{margin-right:12px}
+  .gp-line .gp-logo{width:18px;height:18px}
+  .gp-line .gp-meta:has(.gp-mc) .gp-sym{font-size:12px}
+  .gp-line .gp-act{margin-left:0;padding-left:0;border:none}
+  .gp-line .gp-mc{font-size:10.5px}
+  .gp-line .gp-mc::before{font-size:9px}
+  .gp-line .gp-pool canvas,.gp-line .gp-chip svg{display:none}
+  .gp-line .gp-chip{padding:0 4px;font-size:9px}
+}
 .gp-more{font:600 10.5px/18px ui-monospace,Menlo,Consolas,monospace;color:var(--mut);text-align:center;border-top:1px solid var(--ln)}
 .gp-more:empty{display:none}
 @keyframes gpIn{from{opacity:0;transform:translateY(-8px)}}
@@ -378,6 +536,7 @@
     }
   }
 
+  const pinKeys = new WeakMap();
   function pinRow(row, it, rule, multi, label) {
     const list = row.closest('.g-table-recycler-scroll') || row.parentElement;
     if (!list || !list.parentElement) return;
@@ -405,8 +564,8 @@
     tag.textContent = multi ? `${multi} 个钱包` : label;
     c.appendChild(tag);
     const key = rule.id + ':' + (it.side || '') + ':' + tokenOf(it);
-    c.dataset.gpKey = key;
-    box.querySelectorAll('.gmgnpin-row').forEach((x) => { if (x.dataset.gpKey === key) x.remove(); });
+    pinKeys.set(c, key);
+    box.querySelectorAll('.gmgnpin-row').forEach((x) => { if (pinKeys.get(x) === key) x.remove(); });
     const id = idOf(it);
     c.addEventListener('click', (e) => {
       const inner = e.target.closest('a');
@@ -426,8 +585,6 @@
   const MAX_LINES = 3;
   const panels = new Map();            // ruleId -> {el, lines: Map(key -> line), hover, total}
   const SVG = {
-    buy: '<svg viewBox="0 0 12 12"><path d="M6 2.5 10 8H2z" fill="currentColor"/></svg>',
-    sell: '<svg viewBox="0 0 12 12"><path d="M6 9.5 2 4h8z" fill="currentColor"/></svg>',
     ppl: '<svg viewBox="0 0 12 12" fill="currentColor"><circle cx="4.3" cy="4" r="2"/><circle cx="8.6" cy="4.6" r="1.6"/><path d="M.6 10.5c.3-2 1.8-3.3 3.7-3.3s3.4 1.3 3.7 3.3zM8.4 7.4c1.6 0 2.8 1.1 3 3.1H9c-.1-1.2-.5-2.3-1.2-3 .2 0 .4-.1.6-.1z"/></svg>'
   };
   function themeOf() {
@@ -440,7 +597,17 @@
   function host(pos) {
     const id = pos === 'bar' ? 'gmgnpin-top' : 'gmgnpin-side';
     let h = document.getElementById(id);
-    if (!h) { h = document.createElement('div'); h.id = id; document.body.appendChild(h); }
+    if (!h) {
+      let alerts = document.getElementById('gmgnpin-alerts');
+      if (!alerts) {
+        alerts = document.createElement('div');
+        alerts.id = 'gmgnpin-alerts';
+        document.body.appendChild(alerts);
+      }
+      h = document.createElement('div');
+      h.id = id;
+      alerts.appendChild(h);
+    }
     h.dataset.theme = themeOf();
     return h;
   }
@@ -471,19 +638,157 @@
     p.el.querySelector('.gp-name').textContent = label;
     return p;
   }
-  function renderLine(l) {
+  // 只复用原成交行已经在加载的代币图。不复制 URL 到新图片，也不读取像素。
+  function paintLogo(slot, row, it) {
+    const draw = () => {
+      if (!slot.isConnected || !row.isConnected) return;
+      const current = itemOf(row);
+      if (!current || idOf(current) !== idOf(it) || tokenOf(current) !== tokenOf(it)) return;
+      const img = [...row.querySelectorAll('img')].find(x => {
+        const src = x.currentSrc || x.src;
+        if (!src || x.closest('[data-testid="quote-token-tag"],[data-testid*="wallet" i],[data-testid*="chain" i],[data-testid*="maker" i]')) return false;
+        if (it.logo && (src === it.logo || x.getAttribute('src') === it.logo)) return true;
+        if (isAddr(it.base_address) && it.base_address.startsWith('0x') && src.toLowerCase().includes(it.base_address.toLowerCase())) return true;
+        if (isAddr(it.base_address) && src.includes(it.base_address)) return true;
+        return (it.symbol !== '?' && x.alt.trim().toLowerCase() === it.symbol.toLowerCase()) ||
+          x.matches('[data-testid*="token-logo" i],[data-testid*="token-image" i],[data-sentry-component="TokenLogo"]');
+      });
+      if (!img) return;
+      if (!img.complete) {
+        const loaded = () => { clearTimeout(timer); requestAnimationFrame(draw); };
+        const timer = setTimeout(() => img.removeEventListener('load', loaded), 4000);
+        img.addEventListener('load', loaded, {once:true});
+        return;
+      }
+      if (!img.naturalWidth) return;
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 44;
+        canvas.getContext('2d').drawImage(img, 0, 0, 44, 44);
+        slot.replaceChildren(canvas);
+      } catch { /* 不可绘制时保留代币首字 */ }
+    };
+    // 先让文字与金额绘制一帧，再做图片匹配与绘制。
+    requestAnimationFrame(() => requestAnimationFrame(draw));
+  }
+  // 只在对应成交行找带标签的市值，不把交易额、底池币种或 FDV 当市值。
+  const capLabel = /^(?:MC(?:AP)?|market\s*cap|市值)(?=[:：\s$]|$)\s*[:：]?\s*/i;
+  const capNumber = /^\$?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*([KMBT万亿]?)\s*(?:USD)?$/i;
+  function cardMarketCap(row) {
+    if (!/(?:mc|market\s*cap|市值)/i.test(row.textContent)) return '';
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(), count = 0; n && count++ < 150; n = walker.nextNode()) {
+      const label = n.textContent.trim();
+      if (!capLabel.test(label)) continue;
+      const el = n.parentElement;
+      if (el.closest(quoteSelector + ',[hidden],[aria-hidden="true"],[data-testid*="wallet" i],[data-testid*="symbol" i]')) continue;
+      // 兼容 MC:$3.6K、分开的标签与金额，以及多层 span。
+      let value = label;
+      // 冒号、美元符号、数字和单位可能是独立节点。已有数字时只追加单位。
+      let next = n.nextSibling || (el.textContent.trim() === label && el.nextSibling);
+      for (let i = 0; next && i < 6; i++, next = next.nextSibling) {
+        if (next.nodeType === 8) continue;
+        const part = next.textContent.trim();
+        if (!part) continue;
+        if (/\d/.test(value) && (!/\d$/.test(value) || !/^[KMBT万亿]$/i.test(part))) break;
+        if (next.nodeType === 1 && (next.matches('[hidden],[aria-hidden="true"]') ||
+            (next.checkVisibility && !next.checkVisibility({visibilityProperty:true,opacityProperty:true})))) break;
+        value += part;
+        if (/[KMBT万亿]$/i.test(value)) break;
+      }
+      const match = capNumber.exec(value.replace(capLabel, ''));
+      if (!match || match[1].length > 18 || !(Number(match[1].replaceAll(',', '')) > 0)) continue;
+      if (el.checkVisibility && !el.checkVisibility({visibilityProperty:true,opacityProperty:true})) continue;
+      if (match[1].length > 8 && !match[2]) return formatCap(Number(match[1].replaceAll(',', '')));
+      return '$' + match[1] + match[2].toUpperCase();
+    }
+    return '';
+  }
+  const compactCap = new Intl.NumberFormat('en-US', {notation:'compact',maximumSignificantDigits:3});
+  function formatCap(v) {
+    return v && v <= 1e15 ? '$' + compactCap.format(v) : '';
+  }
+  function syncAsset(line, row, it) {
+    syncQuote(line, row);
+    const value = cardMarketCap(row) || formatCap(it.market_cap);
+    if (!value) {
+      line.cap?.remove();
+      line.cap = null;
+      return;
+    }
+    if (!line.cap) {
+      line.cap = document.createElement('span');
+      line.cap.className = 'gp-mc';
+      line.details.append(line.cap);
+    }
+    if (line.cap.textContent !== value) {
+      line.cap.textContent = value;
+      line.cap.title = '市值 ' + value;
+    }
+  }
+  // 底池跟随这一笔监控卡片上的报价币标签。只取文字和已加载图标，不复制网页 HTML。
+  function syncQuote(line, row) {
+    const details = line.details;
+    if (!details || !row) return;
+    const tag = row.querySelector(quoteSelector);
+    const visible = tag && !tag.closest('[hidden],[aria-hidden="true"]') &&
+      (tag.checkVisibility ? tag.checkVisibility({visibilityProperty:true,opacityProperty:true}) :
+        getComputedStyle(tag).display !== 'none' && getComputedStyle(tag).visibility !== 'hidden');
+    const label = visible ? (tag.innerText ?? tag.textContent).trim().slice(0,64) : '';
+    if (!label) {
+      line.badge?.remove();
+      line.badge = null;
+      return;
+    }
+    if (!line.badge || line.badge.textContent !== label) {
+      line.badge?.remove();
+      const badge = document.createElement('span');
+      badge.className = 'gp-pool';
+      badge.title = '底池 ' + label;
+      const name = document.createElement('span');
+      name.textContent = label;
+      badge.append(name);
+      details.insertBefore(badge, line.cap);
+      line.badge = badge;
+    }
+    const img = tag.querySelector('img');
+    if (!img?.complete || !img.naturalWidth || line.badge.querySelector('canvas')) return;
+    try {
+      const icon = document.createElement('canvas');
+      icon.width = icon.height = 22;
+      icon.setAttribute('aria-hidden','true');
+      icon.getContext('2d').drawImage(img,0,0,22,22);
+      line.badge.prepend(icon);
+    } catch { /* 图标不可用时只显示币种 */ }
+  }
+  function renderLine(l, ev) {
     const e = l.el;
     e.textContent = '';
-    const mk = (cls, txt, html) => { const x = document.createElement('span'); x.className = cls; if (html) x.innerHTML = html; if (txt) x.append(txt); e.appendChild(x); return x; };
+    const mk = (cls, txt, html, parent = e) => { const x = document.createElement('span'); x.className = cls; if (html) x.innerHTML = html; if (txt) x.append(txt); parent.appendChild(x); return x; };
     const multi = l.names.length > 1;
-    mk('gp-ic', '', SVG[l.side]);
-    mk('gp-sym', l.sym);
-    mk('gp-who', multi ? (l.names.slice(0, 2).join('、') + (l.names.length > 2 ? ' 等' : '')) : `${l.names[0]} · ${l.act}`);
-    if (multi) mk('gp-chip', String(l.names.length), SVG.ppl);
-    mk('gp-usd', fmtUsd(l.usd));
-    l.agoEl = mk('gp-ago', agoOf(l.t));
+    const meta = l.meta = mk('gp-meta');
+    const asset = mk('gp-token', null, null, meta);
+    const net = ev.it.chain;
+    const chain = mk('gp-chain', chainLabel(net), null, asset);
+    chain.dataset.net = net;
+    chain.title = net === 'robinhood' ? 'Robinhood (RBH)' : chain.textContent;
+    const slot = mk('gp-logo', Array.from(l.sym)[0], null, asset);
+    slot.setAttribute('aria-hidden', 'true');
+    paintLogo(slot, ev.row, ev.it);
+    mk('gp-sym', l.sym, null, asset).title = l.sym;
+    l.details = mk('gp-details', null, null, meta);
+    l.badge = l.cap = null;
+    syncAsset(l, ev.row, ev.it);
+
+    const who = mk('gp-who');
+    const remark = mk('gp-remark', l.names.slice(0, 2).join('、') + (l.names.length > 2 ? ' 等' : ''), null, who);
+    remark.title = l.names.join('、');
+    if (multi) mk('gp-chip', String(l.names.length), SVG.ppl, who);
+    mk('gp-act', l.side === 'buy' ? '买入' : '卖出', null, who);
+    mk('gp-usd', fmtUsd(l.usd), null, who);
     e.classList.toggle('multi', multi);
-    e.title = `${l.sym}：${l.names.join('、')}（${l.n} 笔，合计 ${fmtUsd(l.usd)}）`;
+    l.summary = `[${chain.textContent}] ${l.sym} · ${l.names.join('、')} · 最近${l.act}（${l.n} 笔，合计 ${fmtUsd(l.usd)}）`;
+    e.title = l.summary;
   }
   function layout(p) {
     const arr = [...p.lines.values()].sort((a, b) => b.t - a.t);
@@ -502,12 +807,13 @@
       l = { key, side: ev.side, sym: ev.sym, names: [], usd: 0, n: 0, el: document.createElement('div') };
       l.el.className = 'gp-line ' + ev.side;
       l.el.addEventListener('click', () => clickOrig(l.id));
+      l.el.addEventListener('mouseenter', () => { l.el.title = l.summary + ' · ' + agoOf(l.t); });
       p.lines.set(key, l);
     }
     if (!l.names.includes(ev.name)) l.names.push(ev.name);
     Object.assign(l, { usd: l.usd + ev.usd, n: l.n + 1, act: ev.act, id: ev.id, t: Date.now(), until: Date.now() + secOf(rule) * 1000 });
     p.total++;
-    renderLine(l);
+    renderLine(l, ev);
     layout(p);
     l.el.classList.remove('hit'); void l.el.offsetWidth; l.el.classList.add('hit');
   }
@@ -517,7 +823,6 @@
       if (!p.hover) for (const [k, l] of p.lines) if (now > l.until) {
         p.lines.delete(k); l.el.classList.add('out'); setTimeout(() => { l.el.remove(); layout(p); }, 260);
       }
-      p.lines.forEach((l) => { if (l.agoEl) l.agoEl.textContent = agoOf(l.t); });
       if (!p.lines.size) setTimeout(() => { if (!p.lines.size) closePanel(id); }, 280);
     }
   }, 500);
@@ -531,49 +836,162 @@
     lastSnd[rule.id] = now;
     window.__gmgnSounds.play(rule.sound, cfg.volume ?? 0.7, !!multi);
   }
+
   const nbuf = new Map();
-  function notifyLater(rule, label, text) {
+  function notifyLater(rule, label, line) {
     let b = nbuf.get(rule.id);
     if (!b) {
-      b = { items: [] }; nbuf.set(rule.id, b);
-      setTimeout(() => {
+      b = { count: 0, lines: [] };
+      nbuf.set(rule.id, b);
+      b.timer = setTimeout(() => {
         nbuf.delete(rule.id);
-        const n = b.items.length;
-        window.postMessage({ src: 'gmgn-pin', type: 'notify', title: n > 1 ? `${label} · ${n} 条` : label,
-          body: b.items.slice(0, 3).join('\n') + (n > 3 ? `\n…还有 ${n - 3} 条` : '') }, '*');
+        if (!document.hidden || !cfg.enabled || !cfg.rules.some(r => r.id === rule.id && r.on && r.notify)) return;
+        TrackerBridge.notify(rule.id, label, b.count, b.lines.join('\n') +
+          (b.count > 3 ? '\n…还有 ' + (b.count - 3) + ' 条' : ''));
       }, 1500);
     }
-    b.items.push(text);
+    b.count++;
+    if (b.lines.length < 3) b.lines.push(line.slice(0, 200));
+  }
+
+
+  // 共振独立于强提醒，使用原版的链标、市值和钱包名称读取逻辑。
+  function resonanceName(row,it){
+    // 地址缩写只在最后显示时生成，不能把它作为备注挡住随后到达的真名。
+    return it.mark||rowName(row,it)||it.remark||'';
+  }
+  function resonanceLogo(row,it){
+      return [...row.querySelectorAll('img')].find(x => {
+        const src = x.currentSrc || x.src;
+        if (!src || x.closest('[data-testid="quote-token-tag"],[data-testid*="wallet" i],[data-testid*="chain" i],[data-testid*="maker" i]')) return false;
+        if (it.logo && (src === it.logo || x.getAttribute('src') === it.logo)) return true;
+        if (isAddr(it.base_address) && it.base_address.startsWith('0x') && src.toLowerCase().includes(it.base_address.toLowerCase())) return true;
+        if (isAddr(it.base_address) && src.includes(it.base_address)) return true;
+        return (it.symbol !== '?' && x.alt.trim().toLowerCase() === it.symbol.toLowerCase()) ||
+          x.matches('[data-testid*="token-logo" i],[data-testid*="token-image" i],[data-sentry-component="TokenLogo"]');
+      });
+
+  }
+  let monitor, monitorFailed=false;
+  try{
+    if(typeof WtpMonitor!=='undefined')monitor=WtpMonitor.create({
+      fmtUsd,findLogo:resonanceLogo,themeOf,displayName:resonanceName,chainLabel,cardMarketCap,formatCap
+    });
+  }catch{monitorFailed=true;}
+  function feed(method,...args){
+    if(!monitor||monitorFailed)return;
+    try{return monitor[method](...args);}
+    catch{
+      monitorFailed=true;
+      try{monitor.reset();}catch{}
+      console.warn('共振面板暂停，请刷新追踪页');
+    }
+  }
+  function replayLoaded(first,warm){
+    if(!feed('needHistory',warm)||!TrackerBridge.readHistory)return;
+    const list=TrackerBridge.readHistory(first);
+    if(!Array.isArray(list))return;
+    for(const item of list.slice(0,3000)){
+      if(!isAddr(item?.maker)||!text(item.id)||!isAddr(item.base_address)||!['buy','sell'].includes(item.side)||
+        !Number.isFinite(item.timestamp)||!Number.isFinite(item.amount_usd))continue;
+      feed('observe',null,{maker:item.maker,id:text(item.id,220),side:item.side,base_address:item.base_address,
+        symbol:text(item.symbol,256)||'?',chain:text(item.chain,18),timestamp:item.timestamp,amount_usd:item.amount_usd,
+        mark:text(item.mark),remark:text(item.remark),
+        market_cap:Number.isFinite(item.market_cap)&&item.market_cap>0?item.market_cap:null,
+        pad:['flap','four'].includes(item.pad)?item.pad:'',is_open_or_close:item.is_open_or_close===1},false);
+    }
   }
 
   // ---------- 主循环 ----------
+  let lastWalletLabel = '', lastPath = '';
   function tick() {
-    readCfg();
-    const st = { chains: [...new Set(selChains().map((c) => (EVM.includes(c) ? 'evm' : 'sol')))], on: cfg.enabled !== false, scanOk, info: scanInfo, rows: 0, groups: pageGroups, counts: ruleCount, lost: ruleLost, total: member.size, diag };
-    if (cfg.enabled === false) { html.dataset.gmgnPinStatus = JSON.stringify(st); return; }
+    if (!cfg.enabled) return;
+    if (solSnapshot && (location.pathname !== '/follow' || !solSnapshot.section.isConnected)) {
+      solSnapshot = null;
+      lastScan = 0;
+      member.clear();
+      pageGroups = [];
+    }
+    if (diag.synced && (!syncedSol || syncedSol.expires <= Date.now())) lastScan = 0;
+    const primaryNow = document.querySelector('[data-testid="chain-switch-current"]')?.dataset.chain;
+    if (lastScan && primaryNow && primaryNow !== diag.primary && Date.now() - lastScan > 1000) lastScan = 0;
+    if (checkPanel && location.hash !== '#wtp-check') showCoverage();
+    // 浮窗切换到钱包列表时没有成交行，仍需读取名单。标题人数变化会触发补扫。
+    const walletTab = document.querySelector('[data-testid="follow-tracking-wallet-tab"]');
+    const walletLabel = walletTab?.textContent?.trim() || '';
+    if (walletLabel !== lastWalletLabel || location.pathname !== lastPath) {
+      solMissingAt=0;
+      lastPath = location.pathname;
+      lastWalletLabel = walletLabel;
+      lastScan = 0;
+    }
+    if(solMissingAt && location.pathname==='/follow' && !document.hidden){
+      const age=Date.now()-solMissingAt;
+      const delay=age<9000?1200:age<30000?2800:10000;
+      if(Date.now()-lastScan>=delay)lastScan=0;
+    }
     const rs = rows();
-    st.rows = rs.length;
+    rowCount = rs.length;
+    let winItems=null;
+    if(standby){
+      if(typeof WtpWinTracking!=='undefined'&&WtpWinTracking){
+        try{
+          const result=WtpWinTracking.scan(rs,itemOf,winScope);
+          if(result.scope.signature!==winScope?.signature)lastScan=0;
+          winScope=result.scope;
+          winItems=result.items;
+        }catch{winScope=null;}
+      }
+      const next=standby.view(location.pathname,document,rowCount);
+      if(next!==screen){
+        screen=next;lastScan=0;solMissingAt=0;
+        watchUntil=Date.now()+30000;
+      }
+      // Windows 切换追踪标签后即时读取，备用名单启用期间继续检查 GMGN。
+      if(localSol?.enabled && !document.hidden && (localSince || (watchUntil>Date.now() && !diag.walletCounts?.sol)) &&
+         Date.now()-lastScan >= (watchUntil>Date.now()||Date.now()-localSince<30000?1400:5000))lastScan=0;
+    }
+    const tradeReserve=localSol?.enabled && screen==='trade';
+    feed('begin',cfg,rowCount,!!walletTab,winScope);
     if (!rs.length) {
       listSeenAt = 0;
       // 列表还没出来时，追踪页上也慢慢扫，让设置面板的分组下拉框有东西可选
-      if (/follow/.test(location.pathname) && (!lastScan || Date.now() - lastScan > 10000)) {
-        scanGroups();
-        Object.assign(st, { scanOk, info: scanInfo, groups: pageGroups, counts: ruleCount, lost: ruleLost, total: member.size, diag });
+      if (!tradeReserve && !walletTab && location.pathname !== '/follow' && location.hash !== '#wtp-check' && (!lastScan || pageGroups.length)) {
+        pageGroups = []; member.clear(); ruleLost = {}; ruleCount = {}; diag = {}; scanOk = false;
+        lastScan = Date.now();
+        requestId++; requestScope = ''; syncedSol = null; requestedAt = 0;
+        scanInfo = '请打开追踪浮窗或钱包追踪页';
       }
-      html.dataset.gmgnPinStatus = JSON.stringify(st);
+      if ((tradeReserve || walletTab || location.pathname === '/follow' || location.hash === '#wtp-check') && (!lastScan || Date.now() - lastScan > 10000)) {
+        scanGroups();
+      }
+      feed('end',0);
       return;
     }
-    if (!listSeenAt) listSeenAt = Date.now();
-    if (!lastScan || Date.now() - lastScan > (scanOk ? 60000 : 5000)) scanGroups();
-    Object.assign(st, { scanOk, info: scanInfo, groups: pageGroups, counts: ruleCount, lost: ruleLost, total: member.size, diag });
-    html.dataset.gmgnPinStatus = JSON.stringify(st);
+    if (!listSeenAt) { listSeenAt = Date.now(); nextRefresh = WARMUP_MS; lastScan = 0; }
+    const elapsed = Date.now() - listSeenAt;
+    // 各条链的名单会分批到达。预热结束、列表出现 8 秒后各补扫一次。
+    if (elapsed >= nextRefresh) {
+      lastScan = 0;
+      nextRefresh = elapsed < 8000 ? 8000 : Infinity;
+    }
+    // 另一条链先加载成功时，不能让它把尚未到达的 SOL 名单也缓存一分钟。
+    const age = Date.now() - lastScan;
+    if (!lastScan || age > (diag.synced ? 15000 : scanOk ? 60000 : 5000) ||
+        (age > 10000 && (pageGroups.some(g => g.expected > g.count) ||
+          (!diag.walletCounts?.sol && diag.primary === 'sol' && walletTab) ||
+          (!diag.walletCounts?.sol && document.querySelector('[data-testid="follow-tracking-group-section-sol"]'))))) scanGroups();
 
-    const warm = Date.now() - listSeenAt < WARMUP_MS;
+    const warm = elapsed < WARMUP_MS;
+    const queuedSounds=[];
     const now = Date.now() / 1000;
+    for (const [token, entries] of recent) {
+      if (Date.now() - entries.at(-1).t >= MERGE_MS) recent.delete(token);
+    }
     for (const r of rs) {
-      const it = itemOf(r);
+      const it = winItems ? winItems.get(r) : itemOf(r);
       if (!it) continue;
-      const maker = String(it.maker).toLowerCase();
+      const maker = addressKey(it.maker);
       const hit = member.get(maker);
       // 列表行样式（虚拟列表复用 DOM，每次都重新判断）
       const style = hit ? hit.rule.row : 'none';
@@ -582,7 +1000,22 @@
       if (style === 'tint') r.style.setProperty('--gp-c', hit.rule.color); else r.style.removeProperty('--gp-c');
 
       const id = idOf(it);
-      if (seen.has(id)) continue;
+      // 虚拟列表可能先换合约再换成交数据。同一行的同一笔成交不重放。
+      const rowId = it.chain + ':' + it.id + ':' + maker + ':' + it.timestamp;
+      const prev = rowTrades.get(r);
+      if(prev?.rowId!==rowId || prev.id===id || prev.id.startsWith('trade:')){
+        feed('observe',r,it,!seen.has(id));
+      }
+      if (prev?.rowId === rowId && prev.id !== id) continue;
+      if (prev?.rowId !== rowId) rowTrades.set(r, {rowId, id});
+      if (seen.has(id)) {
+        // 仅更新仍对应原始成交的标签，避免延迟加载或虚拟列表复用造成串币。
+        if (hit && panels.size) {
+          const line = panels.get(hit.rule.id)?.lines.get(it.side + ':' + tokenOf(it));
+          if (line?.id === id && line.meta?.isConnected) syncAsset(line, r, it);
+        }
+        continue;
+      }
       seen.add(id);
       if (seen.size > 5000) seen.delete(seen.values().next().value);
       if (warm || !hit) continue;
@@ -594,11 +1027,10 @@
 
       const label = ruleName(rule);
       // 名字优先级：自定义名单里写的 > GMGN 备注 > 成交行上显示的名字 > 成交数据里的名字 > 分组数据里的名字 > 缩写地址
-      const mkl = String(it.maker || '').toLowerCase();
-      const cands = [['名单', rule.src === 'custom' && hit.name], ['备注', remarkN.get(mkl)], ['行', rowName(r, it)], ['成交', itemRemark(it)], ['分组', hit.name]];
+      const cands = [['名单', rule.src === 'custom' && hit.name], ['备注', it.mark], ['行', rowName(r, it)], ['成交', it.remark], ['分组', hit.name]];
       const pick = cands.find((c) => c[1]);
       const name = pick ? pick[1] : short(it.maker);
-      lastNameDiag = `${short(it.maker)} → ${name}（来源：${pick ? pick[0] : '地址'}）；行文字：${(r.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60)}`;
+      lastNameDiag = '名称来源：' + (pick ? pick[0] : '地址');
       diag.lastName = lastNameDiag;
       const tok = tokenOf(it), sym = symOf(it);
       let multi = 0;
@@ -609,13 +1041,18 @@
         multi = lst.length >= 2 ? lst.length : 0;
       }
       const act = side === 'buy' ? (Number(it.is_open_or_close) === 1 ? '建仓' : '买入') : (Number(it.is_open_or_close) === 1 ? '清仓' : '卖出');
-      const text = multi ? `${multi} 个钱包买入 ${sym}（${recent.get(tok).map((x) => x.name).join('、')}）` : `${name} ${act} ${sym} ${fmtUsd(usdOf(it))}`;
+      const message = multi ? `${multi} 个钱包买入 ${sym}（${recent.get(tok).map((x) => x.name).join('、')}）` : `${name} ${act} ${sym} ${fmtUsd(usdOf(it))}`;
 
       if (rule.pin) pinRow(r, it, rule, multi, label);
-      if (rule.popup === 'bar' || rule.popup === 'toast') popup(rule, label, { side, tok, sym, name, usd: usdOf(it), act, id });
-      sound(rule, multi);
-      if (rule.notify && document.hidden) notifyLater(rule, label, text);
+      if (rule.popup === 'bar' || rule.popup === 'toast') popup(rule, label, { side, tok, sym, name, usd: usdOf(it), act, id, it, row: r });
+      // 同笔成交优先播放用户选定的共振音。面板关闭时保持原版声音行为。
+      if(cfg.resonance && monitor && !monitorFailed)queuedSounds.push({rule,it,multi});
+      else sound(rule, multi);
+      if (rule.notify && document.hidden) notifyLater(rule, label, message);
     }
+    replayLoaded(rs[0],warm);
+    const sounded=feed('end',rowCount);
+    for(const {rule,it,multi} of queuedSounds)if(it!==sounded)sound(rule,multi);
   }
 
   let pending = false, last = 0;
@@ -631,12 +1068,88 @@
   document.addEventListener('click', (e) => {
     const t = e.target;
     if (!(t instanceof Element) || t.closest('#gmgnpin-box, #gmgnpin-top, #gmgnpin-side')) return;
-    if (!t.closest('button, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="option"], [role="checkbox"], [role="switch"], [role="tab"], input, label, li')) return;
+    const header = t.closest(solHeaderSelector);
+    if (header?.closest(solSectionSelector)) openedSections.add(header.closest(solSectionSelector));
+    if (!t.closest('[data-testid="follow-tracking-wallet-tab"], [data-testid="follow-tracking-tab"], [data-testid^="follow-tracking-group-"], button, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="option"], [role="checkbox"], [role="switch"], [role="tab"], input, label, li')) return;
     rescanTimers.forEach(clearTimeout);
     rescanTimers = [600, 2000, 5000].map((d) => setTimeout(() => { lastScan = 0; run(); }, d));
   }, true);
 
-  new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && cfg.enabled) { requestedAt = 0; lastScan = 0; run(); }
+  });
+  window.addEventListener('hashchange', () => { lastScan = 0; run(); });
+  let rowCount = 0;
+  TrackerBridge.connect((settings) => {
+    cfg = settings;
+    const prevBackup=localSol;
+    localSol=standby && cfg.enabled && !globalThis.chrome?.extension?.inIncognitoContext ? standby.validate(cfg.solBackup) : null;
+    if(!localSol?.enabled||localSol.at!==prevBackup?.at){localSince=0;sameScopeUntil=0;}
+    if(!cfg.enabled){winScope=null;feed('reset');}
+    // 仅修改金额、声音、持续时间时也要更新 member 引用。
+    lastScan = 0;
+    for (const [id, b] of nbuf) {
+      if (cfg.enabled && cfg.rules.some(r => r.id === id && r.on && r.notify)) continue;
+      clearTimeout(b.timer);
+      nbuf.delete(id);
+    }
+    if (!cfg.enabled) {
+      solMissingAt=0;
+      solSnapshot = null;
+      openedSections = new WeakSet();
+      requestId++; requestScope = ''; syncedSol = null; requestedAt = 0; lastPublish = '';
+      recent.clear(); member.clear(); seen.clear(); rowTrades = new WeakMap(); listSeenAt = 0;
+      panels.forEach(p => p.el.remove()); panels.clear();
+      document.getElementById('gmgnpin-box')?.remove();
+      for (const r of rows()) {
+        r.classList.remove('gmgnpin-dim', 'gmgnpin-tint');
+        r.style.removeProperty('--gp-c');
+      }
+      showCoverage();
+      diag = {}; lastNameDiag = ''; ruleLost = {}; ruleCount = {};
+      pageGroups = []; scanOk = false; scanInfo = ''; rowCount = 0;
+    }
+    run();
+  }, (reread=false) => {
+    if (!cfg.enabled) return { on: false };
+    if (reread===true && location.pathname==='/follow') {
+      solMissingAt=lastScan=0;
+      run();
+    }
+    if (requestScope && lastScan && location.pathname !== '/follow' && (!diag.walletCounts?.sol || diag.synced) &&
+        Date.now() - lastScan > 4000) { lastScan = 0; run(); }
+    const selected = selChains();
+    const detected = new Set();
+    for (const g of pageGroups) {
+      if (g.chain === 'multi') { detected.add('evm'); detected.add('sol'); }
+      else if (g.chain) detected.add(g.chain);
+    }
+    for (const a of member.keys()) detected.add(a.startsWith('0x') ? 'evm' : 'sol');
+    return {
+      chains: [...new Set([...selected, ...detected])].sort(), selected,
+      on: true, scanOk, info: scanInfo, rows: rowCount, groups: pageGroups.slice(0, 500),
+      counts: ruleCount, lost: ruleLost, total: member.size, diag:{...diag,resonance:monitorFailed?'请刷新追踪页':feed('info')}
+    };
+  }, () => {
+    if(!standby || !cfg.enabled)throw Error('请先启用插件');
+    if(!/^\/follow\/?$/.test(location.pathname) && !standby.tradePage(location.pathname))
+      throw Error('请进入「追踪 → 钱包」保存');
+    // 仅在用户按下保存后读取一次原页面，不能将正在使用的备用名单再次保存为实时名单。
+    return standby.live(TrackerBridge.readGroups());
+  });
+
+  // 真实侧栏用 div 展开，数据也会在没有点击的情况下分批挂载。
+  const sidebarSelector = '[data-testid="follow-tracking-group-multichain-sidebar"],[data-testid="follow-tracking-group-sidebar"]';
+  let sidebarTimer;
+  new MutationObserver(changes => {
+    if (cfg.enabled && changes.some(c => c.target.closest?.(sidebarSelector) ||
+        [...c.addedNodes].some(el => el.matches?.(sidebarSelector)))) {
+      if (!sidebarTimer) sidebarTimer = setTimeout(() => {
+        sidebarTimer = null; lastScan = 0; run();
+      }, 200);
+    }
+    run();
+  }).observe(document.body, { childList: true, subtree: true });
   setInterval(run, 1500);
   run();
 })();

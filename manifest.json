@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "WALLET TRACKER PIN",
-  "version": "2.5.6",
-  "description": "监控分组强提醒（非GMGN官方）：在 GMGN 追踪页面按分组给钱包成交加置顶、弹窗、提示音和系统通知。纯本地运行，不联网，不碰钱包。",
+  "name": "猫宁古耐 · GMGN扩展工具箱",
+  "version": "2.6.0",
+  "description": "水面之下，尽收眼底。钱包分组强提醒、共振监控和一小时本地回溯。非 GMGN 官方。",
   "icons": {
     "16": "icon16.png",
     "32": "icon32.png",
@@ -17,12 +17,13 @@
       "48": "icon48.png",
       "128": "icon128.png"
     },
-    "default_title": "WALLET TRACKER PIN · 监控分组强提醒"
+    "default_title": "猫宁古耐 · GMGN扩展工具箱"
   },
   "permissions": [
     "storage",
     "notifications",
-    "sidePanel"
+    "sidePanel",
+    "alarms"
   ],
   "background": {
     "service_worker": "background.js"
@@ -34,9 +35,21 @@
       ],
       "js": [
         "config.js",
+        "sol-backup.js",
         "bridge.js"
       ],
-      "run_at": "document_start"
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "https://gmgn.ai/*"
+      ],
+      "js": [
+        "reader.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
     },
     {
       "matches": [
@@ -44,10 +57,14 @@
       ],
       "js": [
         "sounds.js",
+        "resonance.js",
+        "win-tracking.js",
+        "resonance-settings.js",
+        "monitor.js",
         "pin.js"
       ],
       "run_at": "document_idle",
-      "world": "MAIN"
+      "world": "ISOLATED"
     }
   ],
   "side_panel": {

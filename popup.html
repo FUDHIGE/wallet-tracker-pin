@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh"><head><meta charset="utf-8">
+<html lang="zh"><head><meta charset="utf-8"><title>猫宁古耐 · GMGN扩展工具箱</title>
 <style>
 :root{--bg:#0d0f12;--card:#15181d;--bd:#22262d;--fg:#e8ecf1;--mut:#7d8693;--hov:#1c2026;--in:#1b1f25;--sh:0 1px 0 rgba(255,255,255,.03) inset,0 6px 18px rgba(0,0,0,.25);--ok:#2fd27c;--warn:#ffab40;--danger:#ff4d6a;color-scheme:dark}
 :root[data-theme=light]{--bg:#f4f5f7;--card:#fff;--bd:#e5e7ec;--fg:#14171c;--mut:#6b7380;--hov:#f1f3f6;--in:#f3f4f7;--sh:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.05);--ok:#12a85e;--warn:#d97800;color-scheme:light}
@@ -15,12 +15,15 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 .ib:disabled{opacity:.3;pointer-events:none}
 
 /* 顶栏 */
-.top{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.top{display:flex;align-items:center;gap:6px;margin-bottom:12px}
 .logo{height:38px;flex:none;display:flex;align-items:center}
 .logo img{height:26px;width:auto;display:block;image-rendering:pixelated}
 .ttl{flex:1;min-width:0}
-.ttl b{display:block;font-size:12.5px;letter-spacing:.2px;line-height:1.25;font-weight:800;white-space:nowrap}
-.ttl span{display:block;font-size:10.5px;line-height:1.3;color:var(--mut);margin-top:1px}
+.ttl b{display:block;font-size:14px;letter-spacing:.18px;line-height:1.33;font-weight:750;white-space:nowrap}
+.ttl>span{display:block;font-size:10.5px;line-height:1.45;color:var(--mut);margin-top:2px;white-space:nowrap;font-weight:450}
+.ttl i{font-style:normal;margin-right:2px}
+.top .ib{font-weight:500}
+#theme{color:var(--fg)}
 body.side #side{display:none}
 .top .ib,#diagBtn{padding:0 8px;font-size:12px;border:1px solid var(--bd);background:var(--card)}
 .top .ib{padding:0 6px;font-size:11.5px;gap:3px;height:28px}
@@ -125,25 +128,127 @@ textarea{width:100%;height:84px;padding:7px 9px;font:11.5px/1.5 ui-monospace,Men
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast svg{width:13px;height:13px}
 .empty{color:var(--mut);text-align:center;padding:18px 0;font-size:12px}
+/* 与总控共用一张卡片。 */
+.master{background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);padding:0 9px;margin-bottom:8px}
+.master .ctl{background:none;border:none;box-shadow:none;margin:0;padding:8px 0;border-radius:0}
+.monitor{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--bd)}
+.monitor .mi{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--in);color:var(--mut)}
+.monitor:has(input:checked) .mi{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.monitor .mt{display:flex;flex:1;flex-direction:column;gap:2px;cursor:pointer;min-width:0}
+.monitor b{font-size:13px;font-weight:650;line-height:1.4}
+.monitor small{font-size:11.5px;color:var(--mut);line-height:1.35}
+.monitor .tg{flex:none}
+.tg input:focus-visible+i{outline-offset:3px;outline:2px solid var(--ok)}
+@media(max-width:340px){.top{gap:5px}.monitor small{font-size:11px}}
+@media(max-width:304px){body.side .top{flex-wrap:wrap}body.side .ttl{min-width:156px}}
+/* 状态 */
+.st{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:0 4px 0 12px;min-height:38px;box-shadow:var(--sh);margin-bottom:12px;font-size:12px}
+.st .pulse{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+.st.ok .pulse{background:var(--ok);animation:pl 2s infinite}
+.st.warn .pulse{background:var(--warn)}
+@keyframes pl{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.st .tx{flex:1;min-width:0;color:var(--mut);padding:6px 0}
+.st .tx b{color:var(--fg);font-weight:600}
+.nw{white-space:nowrap}
+.st .cb{margin-right:2px}
+.st .kpi{display:inline-flex;align-items:center;gap:4px;margin-right:12px;color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.st .kpi svg{width:13px;height:13px;color:var(--mut)}
+.diag{display:none;font:10.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mut);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin:-6px 0 12px;word-break:break-all}
+.diag.on{display:block}
+#solReread{color:var(--fg);text-decoration:underline;text-underline-offset:2px}#solReread:hover{color:var(--ok)}
+#sb{--violet:#ae82ff;--c:var(--violet)}
+:root[data-theme=light] #sb{--violet:#7343c6}
+#sb[hidden],#sb [hidden]{display:none!important}
+#sb .mi{color:var(--violet);background:color-mix(in srgb,var(--violet) 14%,transparent)}
+#sb .mt{cursor:default}
+#sb .monitor{gap:7px}
+#sb .monitor small{font-size:11px;overflow-wrap:anywhere}
+#sb[data-state=active] #sbInfo{color:var(--violet)}
+#sb[data-state=warn] #sbInfo,#sbMessage{color:var(--warn)}
+#sbMessage:empty,#sbSummary:empty,#sbRows:empty{display:none}
+#sb .sbBtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--bd);background:var(--in);color:var(--fg);font-size:11.5px;font-weight:550;border-radius:7px;min-height:28px;padding:4px 9px;white-space:nowrap}
+#sb .sbBtn.primary{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 20%,transparent);background:color-mix(in srgb,var(--ok) 9%,transparent)}
+#sb .sbBtn.danger{color:var(--danger)}
+#sb .sbBtn:hover{border-color:currentColor}
+#sb .sbBtn:disabled{opacity:.5;cursor:default}
+#sbPanel{border-top:1px solid var(--bd);font-size:12px;padding:9px 1px 11px;line-height:1.5;overflow-wrap:anywhere}
+#sbPanel .sbLine{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#sbPanel strong{font-size:13px}
+#sbClose{color:var(--mut);font-size:13px;height:24px;width:24px}
+#sbClose:hover{color:var(--fg)}
+#sbPanel p{font-size:11px;color:var(--mut);margin:7px 0 0}
+#sbMeta{color:var(--mut);margin-bottom:7px}
+#sbInput{margin-top:5px}
+#sbText{margin-top:6px;display:block;height:68px}
+#sbMessage,#sbSummary{margin-top:6px}
+#sbSummary{font-weight:600}
+#sbRows{max-height:144px;overflow:auto;margin:7px 0;background:var(--in);border-radius:8px;padding:4px 8px}
+#sbRows .sbLine{min-height:26px;padding:3px 0}
+#sbRows select{max-width:57%;height:26px;font-size:11.5px;background-color:var(--card)}
+#sbRows span{min-width:0}
+#sbRows small{font-size:11px;color:var(--mut)}
+#sbConfirm .sbLine{justify-content:flex-start;margin-top:7px}
+#sbNotes{accent-color:var(--ok);margin:0}
+#sbCommit{flex:1}
+@media(max-width:330px){#sb .monitor{gap:5px}#sb .monitor .mi{display:none}#sb .sbBtn{padding-inline:6px}}
+
 </style></head><body>
 <div class="top">
-  <div class="logo"><img id="logoImg" src="logo.png" alt=""></div>
-  <div class="ttl"><b>WALLET TRACKER PIN</b><span>监控分组强提醒（非GMGN官方）</span></div>
+  <div class="logo"><img id="logoImg" src="logo.png" alt="Pinky" title="猫宁古耐 · GMGN扩展工具箱"></div>
+  <div class="ttl"><b>水面之下，尽收眼底。</b><span><i>版本号</i><span id="buildVersion">V2.6.0</span> · 非 GMGN 官方</span></div>
   <button class="ib" id="theme"></button>
   <button class="ib" id="side" title="固定到侧边栏"></button>
 </div>
+<div class="master">
 <div class="ctl">
   <label class="tg" style="--c:var(--ok)" title="总开关"><input type="checkbox" id="enabled"><i></i></label>
   <span class="lbl">启用</span>
   <div class="sep"></div>
   <div class="vol" title="音量"><span id="volIc"></span><span class="lbl">音量</span><input type="range" id="volume" min="0" max="1" step="0.05"></div>
 </div>
-<div class="st" id="st"><i class="pulse"></i><div class="tx" id="stx">等待 GMGN 页面…</div><button class="ib" id="diagBtn" title="诊断信息"></button></div>
+<div class="monitor">
+  <span class="mi" id="monitorIcon"></span>
+  <label for="resonance" class="mt"><b>共振面板</b><small id="resSummary">60 秒内，至少 2 个钱包买入同一代币</small></label>
+  <label class="tg" title="在 GMGN 追踪页显示浮窗。隐藏仍缓存 1 小时，总开关暂停采集"><input type="checkbox" id="resonance"><i></i></label>
+</div>
+<section id="sb" hidden aria-label="SOL 备用名单">
+ <div class="monitor">
+  <span class="mi"><svg viewBox="0 0 24 24"><path d="M5 3.5h12l3.5 3.6v12a1.5 1.5 0 0 1-1.5 1.4H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5Z"/><path d="M7 3.5v6h9v-6M7 20v-7h10v7"/></svg></span>
+  <div class="mt"><b>SOL 备用名单</b><small id="sbInfo">未保存 · 在钱包页保存</small></div>
+  <button class="sbBtn primary" id="sbCapture" title="从 GMGN 当前页面读取并核对 SOL 名单">保存当前</button>
+  <button class="sbBtn" id="sbMenu" aria-controls="sbPanel" aria-expanded="false">导入</button>
+ </div>
+ <div id="sbPanel" hidden>
+  <div class="sbLine"><strong id="sbTitle">管理备用名单</strong><button id="sbClose" aria-label="关闭备用名单面板">✕</button></div>
+  <div id="sbManage" hidden>
+   <div id="sbMeta"></div>
+   <div class="sbLine"><button class="sbBtn" id="sbPause">暂停使用</button><button class="sbBtn" id="sbImport">导入 JSON</button><button class="sbBtn danger" id="sbClear">删除</button></div>
+  </div>
+  <div id="sbInput" hidden>
+   <div class="sbLine"><label for="sbText">复制 GMGN 钱包导出的 JSON 数组</label><button class="sbBtn" id="sbChoose">选文件</button></div>
+   <input type="file" id="sbFile" accept=".json,.txt,application/json,text/plain" hidden>
+   <textarea id="sbText" spellcheck="false" autocomplete="off" placeholder='[{"address":"…","name":"鲸鱼","groups":["关注组"]}]'></textarea>
+  </div>
+  <div id="sbMessage" role="status"></div>
+  <div id="sbSummary"></div>
+  <div id="sbRows"></div>
+  <div id="sbConfirm" hidden>
+   <label class="sbLine"><input type="checkbox" id="sbNotes">同时在本机保存钱包备注</label>
+   <p id="sbHint"></p>
+   <div class="sbLine"><button id="sbCancel" class="sbBtn">取消</button><button id="sbCommit" class="sbBtn primary">确认保存</button></div>
+  </div>
+  <p id="sbFoot">「追踪 → 追踪」或代币页缺少 SOL 名单时启用，实时名单恢复后自动切回。仅存本机，分组变化后请重新保存，换账号前请暂停。</p>
+ </div>
+</section>
+
+</div><div class="st" id="st"><i class="pulse"></i><div class="tx" id="stx">等待 GMGN 页面…</div><button class="ib" id="diagBtn" title="诊断信息"></button></div>
 <div class="diag" id="diag">—</div>
 <div id="cards"></div>
 <button id="add"></button>
 <div class="toast" id="toast"></div>
 <script src="config.js"></script>
 <script src="sounds.js"></script>
+<script src="sol-backup.js"></script>
 <script src="popup.js"></script>
+<script src="backup-ui.js"></script>
 </body></html>
