@@ -29,7 +29,7 @@ function page(path='/follow'){
   tab.__reactFiber$t={return:parent};
   let status,request;
   const cfg={enabled:true,rules:[{id:'s',on:true,src:'gmgn',chain:'sol',gid:id(8),gname:'模拟组',row:'none',popup:'none',sound:'none',pin:false,notify:false,sides:'both'}]};
-  w.chrome={runtime:{id:'mock',onMessage:{addListener:f=>request=f}},storage:{local:{get:(k,cb)=>cb(cfg)},onChanged:{addListener(){}}}};
+  w.chrome={extension:{inIncognitoContext:false},runtime:{id:'mock',onMessage:{addListener:f=>request=f}},storage:{local:{get:(k,cb)=>cb(cfg),set:v=>Object.assign(cfg,v)},onChanged:{addListener(){}}}};
   run('config.js');run('bridge.js');run('reader.js');
   const bridge=vm.runInContext('TrackerBridge',ctx);
   return {data,head,parent,store,storeValues,tab,doc:d,read:()=>bridge.readGroups(),load:r=>storeValues.set(dep,r),

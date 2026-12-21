@@ -681,6 +681,8 @@
     }
     return pads.size === 1 ? [...pads][0] : '';
   }
+  const tokenLogo=it=>text(it.base_token?.logo||it.base_token?.logo_url||it.token?.logo||it.token?.logo_url||
+    it.token_info?.logo||it.token_info?.logo_url||it.token_logo||it.base_token_logo,512);
   function trade(row) {
     const it = itemOf(row);
     if (!it || !isAddr(it.maker)) return null;
@@ -688,7 +690,7 @@
     return {
       id: text(idOf(it), 220), maker: it.maker, side: text(it.side, 8),
       symbol: text(symOf(it), 256), ...asset, pad: padOf(it), market_cap: tradeMarketCap(it, asset),
-      logo: text(it.base_token?.logo || it.base_token?.logo_url || it.token?.logo || it.token?.logo_url || it.token_logo, 512),
+      logo: tokenLogo(it),
       amount_usd: usdOf(it), timestamp: tsOf(it), is_open_or_close: Number(it.is_open_or_close),
       remark: text(itemRemark(it)), mark: text(remarkN.get(addressKey(it.maker)))
     };
@@ -722,7 +724,7 @@
       // 非当前行只能使用成交自己的链与合约，不能沿用当前行的代币链接。
       const asset=assetOf({},it);
       batch.push({id:text(idOf(it),220),maker:it.maker,side:it.side,...asset,
-        symbol:text(symOf(it),256),timestamp:tsOf(it),amount_usd:usdOf(it),
+        symbol:text(symOf(it),256),logo:tokenLogo(it),timestamp:tsOf(it),amount_usd:usdOf(it),
         mark:text(remarkN.get(addressKey(it.maker))),remark:text(itemRemark(it)),
         market_cap:tradeMarketCap(it,asset),is_open_or_close:Number(it.is_open_or_close),pad:padOf(it)});
     }

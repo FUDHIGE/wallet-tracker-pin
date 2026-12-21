@@ -36,13 +36,13 @@ const GP = (() => {
     const v=raw||{};
     const num=(n,min,max,fallback)=>Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
     return {
-      windowSec:Math.round(num(v.windowSec,1,3600,60)),
+      windowSec:Math.round(num(v.windowSec,1,3600,900)),
       threshold:Math.round(num(v.threshold,2,50000,2)),
       minUsd:num(v.minUsd,0,1e12,0),holdSec:Math.round(num(v.holdSec,0,3600,300)),
       showClosed:v.showClosed!==false,
       groups:Array.isArray(v.groups)?[...new Set(v.groups.filter(x=>typeof x==='string'&&x.length<=180))]:null,
-      audio:v.audio!==false,tone:/^[a-z]{1,24}$/.test(v.tone||'')?v.tone:'twin',
-      more:v.more===true,exit:v.exit===true
+      audio:v.audio!==false,tone:/^[a-z]{1,24}$/.test(v.tone||'')?v.tone:'alert',
+      more:v.more!==false,exit:v.exit!==false
     };
   }
   // 宽度与筛选条件分开保存，拖边不触发历史重算或改变钱包配置。
@@ -60,10 +60,7 @@ const GP = (() => {
   function defaults() {
     return {
       v: 2, enabled: true, resonance: true, resonanceOptions: options(), volume: 0.7, theme: 'auto',   // theme：auto 跟随 GMGN 页面 / 系统，light，dark
-      rules: [
-        newRule(0, { gname: '高手', color: '#ff7a00', sound: 'chime' }),
-        newRule(1, { gname: '刮刀', color: '#39ff14', row: 'dim', pin: false, popup: 'none', sound: 'none', notify: false })
-      ]
+      rules: [newRule(0, { gname: '高手', color: '#ff7a00', sound: 'chime' })]
     };
   }
 
@@ -92,9 +89,20 @@ const GP = (() => {
     chrome.storage.local.get(null, (raw) => {
       // 自动名单不属于通用设置，不参与设置迁移、回写或弹窗重绘。
       // 旧手动备用数据仅保留在存储中供旧版回退，不进入新版设置。
-      const {rosterSol,rosterEvm,rosterEnabled,rosterCollapsed,solBackup,...prefs}=raw;
+      const {rosterSol,rosterEvm,rosterEnabled,rosterCollapsed,solBackup,pveEnabled,pveWallets,pveLayout,pveSideOrder,...prefs}=raw;
       const s = migrate(prefs);
-      if (!Array.isArray(raw.rules)) chrome.storage.local.remove(OLD_KEYS, () => chrome.storage.local.set(s));   // 迁移后写回新格式
+      if(Array.isArray(raw.rules)&&!raw.tideDefaults18){
+        const patch={tideDefaults18:true},o=raw.resonanceOptions;
+        if(o&&o.groups===null&&o.windowSec===60&&o.tone==='twin'&&o.more===false&&o.exit===false&&
+          o.threshold===2&&o.minUsd===0&&o.holdSec===300&&o.showClosed===true&&o.audio===true){
+          patch.resonanceOptions=s.resonanceOptions=options();
+        }
+        const old=[newRule(0,{gname:'高手'}),newRule(1,{gname:'刮刀',row:'dim',pin:false,popup:'none',sound:'none',notify:false})];
+        if(raw.rules.length===2&&old.every((r,i)=>Object.keys(r).every(k=>k==='id'||raw.rules[i]?.[k]===r[k])&&
+          Object.keys(raw.rules[i]).every(k=>Object.hasOwn(r,k))))patch.rules=s.rules=raw.rules.slice(0,1);
+        chrome.storage.local.set(patch);
+      }
+      if (!Array.isArray(raw.rules)) chrome.storage.local.remove(OLD_KEYS, () => chrome.storage.local.set({...s,tideDefaults18:true}));   // 迁移后写回新格式
       cb(s);
     });
   }

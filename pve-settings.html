@@ -1,0 +1,98 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>贴身盯防 · 猫宁古耐</title>
+<style>
+ :root{color-scheme:dark;--base:var(--tide-bg);--panel:var(--tide-card);--field:var(--tide-field);
+ --border:var(--tide-line);--fg:var(--tide-text);--weak:var(--tide-muted);--green:var(--tide-accent);
+ --warn:light-dark(#884b0a,#ffce8a);--danger:light-dark(#bc2543,#ff8798)}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box}body{margin:0;color:var(--fg);background:var(--base);font:14px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1130px;margin:0 auto;padding:24px}header,.row,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:6px 0 22px;border-bottom:1px solid var(--border);margin-bottom:24px}
+header img{width:43px}b{font-weight:650}.sp{flex:1}h1,h2,h3,p{margin:0}h1{font-size:19px}h2{font-size:22px}h3{font-size:16px}
+small,p{color:var(--weak);font-size:13px}a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:28px;align-items:start}
+#access{padding:23px;border-radius:17px;background:var(--panel);border:1px solid var(--border)}
+.row{margin:10px 0}.tools{margin-top:16px}button,input,textarea,select{font:inherit;border:1px solid var(--border);background:var(--field);color:var(--fg);padding:9px 12px;border-radius:9px;min-width:0}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--green)}button:disabled{opacity:.55;cursor:progress}
+input:not([type=checkbox]),textarea{width:100%}input[type=checkbox]{accent-color:var(--green);width:18px;height:18px;vertical-align:middle}textarea{font:12px/1.45 monospace;resize:vertical}
+label{display:block;font-size:13px;margin:12px 0 5px}header label{margin:0}.notice{padding:13px 15px;border-radius:10px;background:color-mix(in srgb,var(--warn) 9%,var(--panel));color:var(--warn);font-size:13px;margin:16px 0}
+.main{background:var(--green);color:var(--base);border-color:transparent}.danger,#error{color:var(--danger)}
+hr{border:none;border-top:1px solid var(--border);margin:18px 0}#ok,#status{color:var(--green)}#error,#ok{margin-top:10px;overflow-wrap:anywhere}
+details{margin-top:16px}summary{cursor:pointer}.foot{margin:20px 0}.muted{color:var(--weak);font-size:12px}
+@media(max-width:880px){main{padding:14px;max-width:600px}.grid{grid-template-columns:minmax(0,1fr);gap:18px}#access{padding:16px}}
+#access{scroll-margin:16px}
+#access .apiHead{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-bottom:5px}
+#status{font-size:12px;color:var(--weak);line-height:1.6}
+#status:before{content:"";display:inline-block;background:currentColor;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:2px}
+#status[data-on=true]{color:var(--green)}
+#steps{margin-top:19px}#steps h3{font-size:17px;margin:0 0 5px}
+#steps input,#steps textarea,#steps select{display:block;width:100%;margin-top:5px}
+#steps input:focus,#steps textarea:focus,#steps select:focus{outline:2px solid var(--green);outline-offset:2px}
+#steps button:focus-visible,#steps a:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+#steps button.main:hover{filter:brightness(1.08)}
+#steps .main{flex:1;padding:10px 14px}#steps .wide{width:100%;display:block;margin-top:17px}
+#steps .tools{gap:9px}#steps label{font-weight:550}#steps input,#steps select{font-weight:400}
+#steps .back{background:none;color:var(--weak);font-weight:500}
+#steps .hero{padding:16px;border-radius:13px;background:var(--field)}
+#steps .hero p{margin-bottom:14px}
+#steps .hero small{display:block;margin:9px 0 0;text-align:center;font-size:12px}
+#steps .flow{display:flex;align-items:center;margin:0 0 20px;list-style:none;padding:0;font-size:13px;color:var(--weak)}
+.flow li{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.flow li+li{flex:1}
+.flow li+li:before{content:"";height:1px;background:var(--border);flex:1;margin:0 6px 0 12px}
+.flow b{font-size:12px;border:1px solid var(--border);border-radius:50%;display:grid;place-items:center;height:23px;width:23px;font-variant-numeric:tabular-nums}
+.flow .active,.flow .done{color:var(--green);font-weight:600}
+.flow .active b{background:var(--green);color:var(--base);border-color:transparent}
+.flow .done b{border-color:currentColor}
+#steps .guide{padding-left:21px;margin:12px 0;color:var(--fg);font-size:13px}
+.guide li{margin-bottom:9px;padding-left:3px}.guide li::marker{font-weight:bold;color:var(--green)}
+#steps .guide p{margin-top:2px}
+#steps .sub{font-size:12px;margin:7px 0}
+#steps .copyLine{display:flex;justify-content:space-between;align-items:center;gap:9px;margin:8px 0;flex-wrap:wrap}
+#steps #public{font-size:12px;line-height:1.5;overflow-wrap:anywhere;resize:none;width:100%}
+#steps .copied{color:var(--green)}
+#steps #advanced{border-top:1px solid var(--border);padding-top:14px}
+#steps #advanced summary,#more summary{font-size:13px;color:var(--weak)}
+#steps details p,#more p{margin:9px 0}
+#steps #advanced button{font-size:13px}
+#steps .hint{margin:12px 0;padding:11px 13px;border-radius:9px;background:var(--field);font-size:13px;overflow-wrap:anywhere}
+#steps .hint b{color:var(--green)}
+#steps [hidden]{display:none!important}#steps .split{display:grid;grid-template-columns:minmax(84px,1fr) minmax(0,3fr);gap:8px}
+#steps .split label{margin-top:7px}
+#access .guard{margin:17px 0 0;font-size:12px;display:flex;align-items:center;gap:6px}
+.guard svg{flex:none;color:var(--green)}#more{margin-top:10px}
+#access #error:not(:empty),#access #ok:not(:empty){border-radius:9px;padding:10px 12px;background:var(--field);font-size:13px}
+#access #error:empty,#access #ok:empty{display:none}
+#pause{color:var(--warn);font-size:13px;margin-top:8px}
+@media(max-width:480px){
+ #steps .hero{padding:12px}#steps .flow{font-size:11px}.flow li{gap:3px}.flow li+li:before{margin:0 3px 0 5px}.flow b{width:18px;height:18px;font-size:11px}
+ #steps #public{font-size:11px}#steps .split{grid-template-columns:1fr}#steps .tools{gap:6px}
+ #steps button{font-size:13px;padding:9px}#access h2{font-size:19px}
+}
+#steps .paths{display:grid;gap:10px}
+#steps .path{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;align-items:center;border-radius:12px;padding:15px;gap:4px 12px}
+#steps .path b{font-size:15px}#steps .path small{grid-area:2/1;font-weight:400;line-height:1.5}
+#steps .path:after{content:"›";font:24px/1 system-ui;color:var(--green);grid-area:1/2/3/3}
+#steps .path:hover{background:color-mix(in srgb,var(--green) 6%,var(--field))}
+button,#steps button,#steps #advanced button{min-height:30px;padding:4px 11px;border-radius:7px;font-size:12px;font-weight:550}
+:root[data-theme=light] button.main{background:#153f34;color:#fff}
+</style><link rel="stylesheet" href="tide-palette.css"></head><body><main>
+<header><img class="brandMark" src="icon128.png" alt=""><div class="sp"><h1>贴身盯防 · PVE 看板</h1><small>水面之下，尽收眼底。</small></div></header>
+<div class="grid"><div><div id="pveMount"></div>
+<p class="foot">点钱包名称或地址打开 GMGN 详情。基础版从已打开的 GMGN 追踪列表读取买卖。添加重点钱包不会自动在 GMGN 关注该地址。</p>
+<p>主题和看板开关统一在插件弹窗设置。切换 GMGN 账号后，本机名单保持不变。</p>
+<label><input type="checkbox" id="join"> 与共振面板合并显示</label><div class="tools"><button id="reset">重置浮窗位置</button><button id="clearList" class="danger">清空重点钱包</button></div></div>
+<section id="access" aria-labelledby="apiTitle">
+<div class="apiHead"><h2 id="apiTitle">GMGN API</h2><span id="status"></span></div>
+<p>连接后，钱包卡片会显示持仓价值、总盈亏、收益率和持仓明细。</p>
+<div id="pause" role="status"></div>
+<div id="steps"></div>
+<div id="error" role="alert"></div><div id="ok" role="status"></div>
+<p class="guard"><svg width="15" height="16" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M10 1 2.8 4v5q0 6 7.2 10 7.2-4 7.2-10V4Z M6.5 10l2.4 2.4 4.6-5"/></svg>只查询数据，无需钱包私钥、助记词或交易密码。</p>
+<details id="more"><summary>连接帮助与数据安全</summary>
+<p>开通前请准备一个 GMGN 账号。没有 API 也能使用基础版的重点钱包和网页成交。</p>
+<p>本地解锁密码仅用于加密本机凭证。重启浏览器或解锁满 8 小时后需再次解锁。忘记密码时，请先到 GMGN 撤销不再使用的 API Key，再清除本机凭证并重新开通。</p>
+<p>本插件只向 openapi.gmgn.ai 查询持仓和交易。查询会提交网络、公开钱包地址、GMGN API Key 和请求签名。本地解锁密码和 GMGN API 签名私钥均不会发送。建议单独创建凭证，若有权限选项，优先选择只读。</p>
+<p>连接失败时，先确认 API Key 对应本次提交的公钥，再检查 API 权限、IP 白名单、IPv4 网络和电脑时间。</p>
+<a href="https://docs.gmgn.ai/index/gmgn-agent-api" target="_blank" rel="noopener noreferrer">GMGN 官方开通说明 ↗</a></details>
+</section></div></main>
+<script src="resonance.js"></script><script src="pve-shared.js"></script><script src="pve-panel.js"></script><script src="pve-settings.js"></script></body></html>

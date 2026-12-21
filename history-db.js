@@ -34,6 +34,7 @@
     const k=JSON.stringify([chain,ca,maker,id,side]);
     return {k,id,chain,ca,maker,side,usd,ts,ord:Number.isSafeInteger(r.ord)?r.ord:0,
       act:side==='buy'?(r.act==='建仓'?'建仓':'买入'):(r.act==='清仓'?'清仓':'卖出'),
+      logo:typeof r.logo==='string'&&r.logo.length<=1024&&/^https:\/\/(?:[\w-]+\.)*gmgn\.ai\/[^?#]+$/i.test(r.logo)?r.logo:'',
       symbol:s(r.symbol,256),cap:typeof r.cap==='string'&&/^\$[0-9,.]{1,18}[KMBT万亿]?$/.test(r.cap)?r.cap:'',pad:['flap','four'].includes(r.pad)?r.pad:'',badgeLabel:s(r.badgeLabel,64)};
   }
   async function run(msg){

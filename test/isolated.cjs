@@ -13,7 +13,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const {document}=w;
   const page=dom.getInternalVMContext();
   const secret='synthetic-unmatched-remark-712';
-  const sol='7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
+  const sol='7xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1';
   const config={
     enabled:true, volume:0, theme:'dark', v:2,
     rules:[{id:'R',on:true,src:'custom',list:sol+' Alpha\n'+'B'.repeat(40)+' '+secret,
@@ -23,7 +23,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const notices=[];
   const chrome={
     runtime:{id:'mock',onMessage:{addListener:fn=>request=fn},sendMessage:async m=>notices.push(m)},
-    storage:{local:{get:(_,cb)=>cb(structuredClone(config))},onChanged:{addListener:fn=>change=fn}}
+    storage:{local:{get:(_,cb)=>cb(structuredClone(config)),set:v=>Object.assign(config,v)},onChanged:{addListener:fn=>change=fn}}
   };
   const isolated=vm.createContext({document,chrome,window:{addEventListener:w.addEventListener.bind(w)},
     Event:w.Event,Element:w.Element,NodeFilter:w.NodeFilter,location:w.location,localStorage:w.localStorage,

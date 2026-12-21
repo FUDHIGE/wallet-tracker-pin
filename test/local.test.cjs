@@ -86,7 +86,7 @@ test('忽略错误来源、子框架、异常计数', () => {
   assert.equal(shown.length,0);
 });
 test('调试脚本只输出字段类型和计数，跳过敏感存储项', () => {
-  const raw='A'.repeat(36)+'k7n7';
+  const raw='A'.repeat(36)+'D3m9';
   const root={__reactContainer$mock:{memoizedProps:{wallet:raw,remark:'HIDDEN',session:'NEVER_SHOW'}}};
   const st={length:2,key:i=>i?'token':'cache',getItem:k=>{
     if (k==='token') throw Error('read sensitive storage');
@@ -96,7 +96,7 @@ test('调试脚本只输出字段类型和计数，跳过敏感存储项', () =>
   vm.runInNewContext(read('tools/find-remark.js'), {
     document:{querySelector:()=>root}, window:{localStorage:st,sessionStorage:{length:0}}, console:{log:v=>output=v}
   });
-  assert.doesNotMatch(output,/NEVER_SHOW|HIDDEN|k7n7|cache/);
+  assert.doesNotMatch(output,/NEVER_SHOW|HIDDEN|D3m9|cache/);
   const results=JSON.parse(output);
   assert.equal(results.localStorage,1);
   assert.deepEqual(results.matches[0].fields,['remark']);

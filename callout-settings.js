@@ -1,0 +1,128 @@
+(()=>{
+  if(!globalThis.CallDesk)return;
+  const {ask,reload}=CallDesk,$=id=>document.getElementById(id);
+  const providers={
+    deepseek:['deepseek-flash','https://platform.deepseek.com/api_keys','api.deepseek.com'],
+    openai:['gpt-5.4-nano','https://platform.openai.com/api-keys','api.openai.com'],
+    silicon:['deepseek-ai/DeepSeek-V4-Flash','https://cloud.siliconflow.cn/account/ak','api.siliconflow.cn'],
+    router:['openai/gpt-5.4-nano','https://openrouter.ai/keys','openrouter.ai'],custom:['','','']
+  };
+  let saved;
+  function action(id,status,fn){
+    $(id).onclick=async e=>{
+      if(!e.isTrusted)return;
+      $(id).disabled=true;$(status).textContent='';
+      try{$(status).textContent=await fn()||''}
+      catch(e){$(status).textContent=e.message}
+      finally{$(id).disabled=false}
+    };
+  }
+  function configAi(){
+    const [model,url]=providers[$('vendor').value];
+    $('model').value=model;$('custom').hidden=!!url;$('base').value='';
+    $('keys').hidden=!url;$('keys').href=url;$('key').value='';
+  }
+  $('base').oninput=()=>{$('key').value=''};
+  $('vendor').onchange=configAi;
+  $('styleReset').onclick=()=>{if(saved){$('prompt').value=saved.defaultStyle;$('prompt').focus()}};
+  async function state(){
+    const previous=saved;
+    saved=await ask('aiStatus');
+    if(saved.configured||previous?.configured||!$('prompt').value.trim())$('prompt').value=saved.prompt?.trim()||saved.defaultStyle;
+    $('styleInfo').hidden=!saved.open;
+    $('activeStyle').textContent=saved.open?(saved.prompt?.trim()||saved.defaultStyle):'';
+    $('styleEditor').open=true;
+    $('aiState').textContent=saved.configured?saved.model+' · '+(saved.open?'已解锁':'已锁定'):'未配置';
+    $('saved').hidden=!saved.configured;$('edit').hidden=saved.configured;
+    $('lock').hidden=$('locked').hidden=true;
+    if(saved.configured)$(saved.open?'lock':'locked').hidden=false;
+    $('pass').value=$('key').value=$('unlockPass').value='';
+    await reload();
+  }
+  async function target(){
+    const t=(await ask('state')).target;
+    $('targetInfo').textContent=t?'已绑定 Pump 标签页 '+t.id+' · 使用当前登录账号':'尚未绑定';
+    $('unbind').hidden=!t;$('tabsWrap').hidden=true;await reload();
+  }
+  action('save','cfgNote',async()=>{
+    await ask('saveConfig',{on:$('on').checked,wallet:$('wallet').value.trim().toLowerCase(),auto:$('auto').checked,picture:$('picture').checked,seconds:parseInt($('seconds').value,10)});
+    await reload();return '已保存。新安装后请刷新已打开的 GMGN 页面。';
+  });
+  action('scan','pumpNote',async()=>{
+    if(!await chrome.permissions.request({permissions:['scripting'],origins:['https://pump.fun/*']}))throw Error('未授权，仍可复制文案并手动打开币页');
+    const tabs=await ask('tabs');$('tabs').replaceChildren();
+    $('tabsWrap').hidden=!tabs.length;
+    for(const t of tabs)$('tabs').add(new Option(t.id+' · '+t.title,t.id));
+    return tabs.length?'':'未找到已加载的 Pump 页面，请打开后刷新列表。';
+  });
+  action('bind','pumpNote',async()=>{
+    $('scan').disabled=$('tabs').disabled=true;
+    try{
+      await ask('bind',{id:Number($('tabs').value)});await target();
+      return '绑定成功。在预览中确认发布或更新后，将在此标签页填写并尝试提交。';
+    }finally{$('scan').disabled=$('tabs').disabled=false}
+  });
+  action('unbind','pumpNote',async()=>{await ask('unbind');await target()});
+  $('replace').onclick=()=>{
+    $('edit').hidden=false;$('vendor').value=saved.provider;configAi();
+    $('model').value=saved.model;$('base').value=saved.base;$('prompt').value=saved.prompt?.trim()||saved.defaultStyle;$('styleEditor').open=true;$('styleInfo').hidden=true;
+  };
+  action('lock','aiNote',async()=>{await ask('aiLock');await state()});
+  action('unlock','aiNote',async()=>{await ask('aiUnlock',{pass:$('unlockPass').value});await state();return '本次解锁最长 8 小时'});
+  action('forget','aiNote',async()=>{
+    if(!confirm('仅删除本机的喊单 AI 配置和密钥？不会撤销服务商的密钥。'))return;
+    await ask('aiDelete');$('prompt').value='';configAi();await state();return '已删除本机 AI 配置';
+  });
+  for(const btn of ['test','saveAi'])action(btn,'aiNote',async()=>{
+    const provider=$('vendor').value,host=providers[provider][2],test=btn==='test';
+    const data={provider,base:$('base').value,model:$('model').value,key:$('key').value,prompt:$('prompt').value};
+    if(!test)data.pass=$('pass').value;
+    if(!data.key||!data.model)throw Error('请填写模型和密钥');
+    if(host&&!await chrome.permissions.request({origins:['https://'+host+'/*']}))throw Error('未授予该服务商的访问权限');
+    $('aiNote').textContent=test?'正在测试…':'正在加密…';
+    await ask(test?'aiTest':'aiSave',data);
+    if(!test)await state();
+    return test?'测试成功，已收到译文。':'已加密保存，翻译可用。';
+  });
+  async function loadCallSettings(){
+    const {callCfg:c}=await chrome.storage.local.get('callCfg');
+    if(!c)return;
+    for(const key of ['auto','picture','on'])$(key).checked=key==='on'?c.on!==false:!!c[key];
+    $('seconds').value=c.seconds+' 秒';$('wallet').value=c.wallet||'';
+  }
+  CallDesk.loadCallSettings=loadCallSettings;
+  async function init(){
+    configAi();
+    await loadCallSettings();
+    await state();await target();
+  }
+  globalThis.refreshDesk=page=>page==='ai'?state():target();
+  init().catch(e=>$('cfgNote').textContent=e.message);
+})();
+(()=>{
+ if(!globalThis.CallDesk)return;
+ const el=id=>document.getElementById(id);
+ if(!globalThis.Tide){
+   if(location.hash==='#ai')el('aiState').scrollIntoView();
+   return;
+ }
+ const {ask,reload,loadCallSettings}=CallDesk;
+ el('quickSwitch').onchange=async e=>{
+   const on=e.target.checked;
+   try{
+     const {callCfg:c,enabled}=await chrome.storage.local.get(['callCfg','enabled']);
+     if(!c?.wallet||enabled===false){
+       e.target.checked=false;Tide.show('pump');await loadCallSettings();el('on').checked=on;
+       if(enabled===false)toast('请先打开监测总开关');
+       return;
+     }
+     await ask('saveConfig',{...c,on});el('on').checked=on;await reload();
+   }catch(err){e.target.checked=!on;toast(err.message)}
+ };
+ globalThis.refreshCallSettings=async page=>{
+   try{
+     if(page==='pump')await loadCallSettings();
+     await globalThis.refreshDesk(page);
+   }catch(e){toast(e.message)}
+ };
+})();

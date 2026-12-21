@@ -1,20 +1,10 @@
-猫宁古耐 · GMGN extension toolkit v2.6.1
-Independent Chrome extension for GMGN wallet tracking.
+猫宁古耐 · GMGN Extension Toolkit | v2.8
 
-Install
-Extract wallet-tracker-pin-v2.6.1.zip and keep the wallet-tracker-pin folder in a permanent location. Open chrome://extensions, enable Developer mode, click Load unpacked and select the folder that contains manifest.json.
+1. Extract wallet-tracker-pin-v2.8.zip. Open chrome://extensions in desktop Chrome, enable Developer mode and click Load unpacked. Pick the wallet-tracker-pin directory containing manifest.json.
+2. If upgrading, back up the original folder and copy the new files into that same location. Reload the existing extension. Keep only one copy enabled. Refresh your GMGN tabs.
+3. Visit https://gmgn.ai/follow and expand your groups. Click the extension icon to open the side panel. Review saved group counts and alert settings.
+4. Use 强提醒设置 for group alerts and 共振面板 for distinct buyers of one contract on the same chain. The new default is two wallets in 15 minutes.
+5. In 贴身盯防, add a public address and check the network. Recent trades come from the loaded GMGN feed. Holdings require optional GMGN API credentials. You can select up to three tokens per wallet. Transfers may affect cost and P&L.
+6. PUMP喊单助手 is free to use and supports BSC. Track your own trading address in GMGN and bind the signed-in Pump tab. Check the account, contract, text, image and disclosures before confirming a public post. If a result is uncertain, check Pump first. The extension does not place trades.
 
-Update
-Back up the current folder. Copy the new files into that same folder, reload the existing extension at chrome://extensions and refresh your GMGN tabs. Keep just one copy enabled. If you are upgrading from v2.5.6, turn on 共振面板 manually.
-
-Wallet lists
-Open https://gmgn.ai/follow and expand the SOL and BSC groups. Click 核对并保存 in the extension. Use 管理 to check wallet counts and save times. Verified SOL and EVM lists are saved on this device and remain available after a restart. The 15-minute reminder applies to the SOL session list. Matching continues while the reminder is visible. Recheck after editing groups. Pause the extension and clear saved lists before changing accounts.
-
-The Windows manual SOL backup has been removed. Old backups remain available for rollback. Check your GMGN groups for any wallets that were only in a manual backup. Multi-chain tracking and session sync remain available.
-
-Multi-buyer alerts
-By default, a card appears when two different wallets buy the same token on the same chain within one minute. A buyer who later closed the position still counts within that window. Click a token name or icon to open it within GMGN, even if the original trade has left the feed. Ctrl-click or Command-click to open a new tab. Use the gear to change groups, thresholds and sounds.
-
-Keep the GMGN tracking feed open for live alerts. Local history covers up to one hour or 50,000 trades. Hiding the panel can leave recording active. Pause the extension to stop recording. The extension does not place trades.
-
-https://github.com/FUDHIGE/wallet-tracker-pin/blob/main/README.en.md
+Never provide a wallet private key or seed phrase. The GMGN API signing key is a separate API credential. Use trusted providers for optional AI translation. Optional AI providers may charge fees. See https://github.com/FUDHIGE/wallet-tracker-pin/blob/v2.8/README.en.md for data use and permissions.

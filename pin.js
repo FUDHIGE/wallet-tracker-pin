@@ -607,8 +607,8 @@
   const SVG = {
     ppl: '<svg viewBox="0 0 12 12" fill="currentColor"><circle cx="4.3" cy="4" r="2"/><circle cx="8.6" cy="4.6" r="1.6"/><path d="M.6 10.5c.3-2 1.8-3.3 3.7-3.3s3.4 1.3 3.7 3.3zM8.4 7.4c1.6 0 2.8 1.1 3 3.1H9c-.1-1.2-.5-2.3-1.2-3 .2 0 .4-.1.6-.1z"/></svg>'
   };
-  function themeOf() {
-    const t = cfg.theme || 'auto';
+  function themeOf(followPage = false) {
+    const t = followPage === true ? 'auto' : cfg.theme || 'auto';
     if (t === 'light' || t === 'dark') return t;
     const m = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) || []).map(Number);
     if (m.length < 3 || m[3] === 0) return 'dark';
@@ -915,7 +915,7 @@
       if(!isAddr(item?.maker)||!text(item.id)||!isAddr(item.base_address)||!['buy','sell'].includes(item.side)||
         !Number.isFinite(item.timestamp)||!Number.isFinite(item.amount_usd))continue;
       feed('observe',null,{maker:item.maker,id:text(item.id,220),side:item.side,base_address:item.base_address,
-        symbol:text(item.symbol,256)||'?',chain:text(item.chain,18),timestamp:item.timestamp,amount_usd:item.amount_usd,
+        symbol:text(item.symbol,256)||'?',chain:text(item.chain,18),logo:text(item.logo,512),timestamp:item.timestamp,amount_usd:item.amount_usd,
         mark:text(item.mark),remark:text(item.remark),
         market_cap:Number.isFinite(item.market_cap)&&item.market_cap>0?item.market_cap:null,
         pad:['flap','four'].includes(item.pad)?item.pad:'',is_open_or_close:item.is_open_or_close===1},false);
@@ -952,6 +952,7 @@
     }
     const rs = rows();
     rowCount = rs.length;
+    globalThis.WtpPve?.tracking(rowCount,themeOf);
     let winItems=null;
     if(typeof WtpWinTracking!=='undefined'&&WtpWinTracking){
       try{
@@ -1016,6 +1017,8 @@
       const prev = rowTrades.get(r);
       if(prev?.rowId!==rowId || prev.id===id || prev.id.startsWith('trade:')){
         feed('observe',r,it,!seen.has(id));
+        globalThis.WtpPve?.observe(it);
+        globalThis.WtpCallout?.observe(it,()=>resonanceLogo(r,it));
       }
       if (prev?.rowId === rowId && prev.id !== id) continue;
       if (prev?.rowId !== rowId) rowTrades.set(r, {rowId, id});

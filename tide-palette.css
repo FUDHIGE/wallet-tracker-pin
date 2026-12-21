@@ -1,0 +1,11 @@
+/* Shared by extension pages. The panel sets the color scheme from the user's theme. */
+:root{
+ --tide-bg:light-dark(#f4f6f5,#111716);
+ --tide-card:light-dark(#fff,#1b2221);
+ --tide-text:light-dark(#151d1c,#f2f5f4);
+ --tide-line:light-dark(#e3e8e6,#303936);
+ --tide-muted:light-dark(#62706b,#a2b0ab);
+ --tide-field:light-dark(#edf1ef,#252d2b);
+ --tide-accent:light-dark(#007a58,#64e3b2);
+}
+:root[data-theme=dark] :is(#logoImg,header img.brandMark){filter:hue-rotate(126deg) saturate(1.1) brightness(1.58)}

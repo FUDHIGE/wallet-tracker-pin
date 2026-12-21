@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>快捷喊单 · 猫宁古耐</title>
+<style>
+:root{color-scheme:dark;--bg:#101214;--card:#171a1e;--ink:#eaf0f3;--dim:#a9b3bf;--field:#101216;--soft:#242a30;--line:#30363d;--accent:#6ae1ab}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f5f4;--card:white;--ink:#182723;--dim:#58716a;--field:#f7faf9;--soft:#eef3f2;--line:#dce5e1;--accent:#137952}
+*{box-sizing:border-box}body{margin:auto;max-width:1000px;padding:38px 24px;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,"PingFang SC",sans-serif}
+header,.row,.check{display:flex;align-items:center;gap:10px}header{margin-bottom:24px}header img{border-radius:11px}h1,h2{margin:0}h1{font-size:21px}h2{font-size:16px}main{display:grid;grid-template-columns:minmax(320px,4fr) minmax(370px,5fr);gap:22px;align-items:start}
+section{padding:21px;border:1px solid var(--line);border-radius:16px;background:var(--card);margin-bottom:16px}
+.row{justify-content:space-between;flex-wrap:wrap}.row+label,label:not(.check){display:block;margin:13px 0 6px}.check{cursor:pointer;font-size:13px}
+input,button,select,textarea{font:inherit;color:inherit;accent-color:var(--accent)}input:not([type=checkbox]),select,textarea{width:100%;padding:10px 11px;background:var(--field);border-radius:9px;border:1px solid var(--line)}textarea{resize:vertical}button{border:0;border-radius:9px;background:var(--soft);padding:9px 14px;cursor:pointer;font-size:13px;font-weight:600}button:hover{filter:brightness(1.1)}button:disabled{opacity:.45}
+button.primary{background:#65dba5;color:#092a1e}#forget{color:#eb7275}summary,a{cursor:pointer;color:var(--accent);text-decoration:none}details{margin:14px 0}
+p,small{color:var(--dim);font-size:12px}p{line-height:1.75;margin:9px 0 12px}p:last-child{margin-bottom:0}.row select{width:auto;max-width:60%}.row+ .row{margin-top:14px}#wallet,#tabs,#vendor,#pass,#unlockPass{margin-bottom:12px}[role=status]{color:var(--accent);overflow-wrap:anywhere}div[role=status]:not(:empty){margin-top:10px}input[type=checkbox]{width:16px;height:16px;margin:0}
+aside{position:sticky;top:18px;min-width:0}#hint{padding:0 9px}#submitHelp{border-top:1px solid var(--line);padding-top:12px}button:focus-visible,input:focus,select:focus,textarea:focus{outline:2px solid var(--accent)}[hidden]{display:none!important}
+@media(max-width:770px){body{padding:20px 12px}main{display:block}aside{position:static;margin-bottom:18px}}
+button{min-height:30px;padding:4px 11px;font-size:12px;border-radius:7px;font-weight:550}
+:root[data-theme=light] button.primary{background:#153f34;color:white}
+#setup #styleEditor #prompt{height:auto;min-height:105px;padding:7px 9px;font:12.5px/1.55 system-ui,sans-serif;resize:vertical;field-sizing:content;max-height:245px}
+#setup #styleReset{display:block;margin:0 0 4px auto;color:var(--accent);background:transparent;font-size:12px;min-height:24px;padding:0 2px}
+#setup #activeStyle{white-space:pre-wrap;overflow-wrap:anywhere}
+</style><link rel="stylesheet" href="tide-palette.css"></head>
+<body>
+<header><img class="brandMark" width="42" height="42" src="icon48.png" alt=""><div><h1>猫宁古耐 · PUMP喊单助手</h1><small>GMGN → Pump.fun　/　BSC</small></div></header>
+<main>
+<aside>
+<div id="editor"></div>
+<div id="hint"><p>在「预览喊单」中确认发布或更新后，插件会在已绑定的 Pump 标签页后台填写并提交一次。已有喊单时自动更新。请先核对账号、合约、文案及必要的利益披露。不会进行交易。</p>
+<p>草稿按钱包和合约分开，保留至浏览器会话结束。发送时编辑框会收起。若结果未知，请先到 Pump 核对，避免重复发布。</p>
+<a href="https://gmgn.ai/follow" target="_blank" rel="noreferrer">前往 GMGN 钱包追踪 ↗</a></div>
+</aside>
+<div id="setup">
+<section>
+<div class="row"><h2>我的交易钱包</h2><label class="check"><input type="checkbox" id="on" checked>启用快捷喊单</label></div>
+<p id="walletHelp">填写你在 Pump.fun 交易的 BSC 钱包公开地址，并将它加入 GMGN 追踪列表。请保持监测总开关开启。</p>
+<input id="wallet" placeholder="在这里粘贴 Pump.fun 交易地址（0x…）" aria-label="Pump.fun 交易地址（BSC）" aria-describedby="walletHelp" autocomplete="off" spellcheck="false">
+<div class="row"><label class="check"><input type="checkbox" id="auto" checked>买入后显示浮窗</label><select id="seconds" aria-label="浮窗时长"><option>10 秒</option><option selected>15 秒</option><option>30 秒</option><option>60 秒</option></select></div>
+<div class="row"><label class="check"><input id="picture" type="checkbox" checked>有头像时默认附图</label><button class="primary" id="save">保存设置</button></div>
+<div role="status" id="cfgNote"></div>
+</section>
+<section><div class="row"><h2>Pump 发布窗口</h2><a href="https://pump.fun/?referral=FUDHIGE" target="_blank" rel="noopener noreferrer" title="打开 Pump 首页 · 邀请码 FUDHIGE">打开 Pump 首页 ↗</a></div>
+<p>打开已登录的 Pump 首页或币页，回到此处刷新列表，选择该标签页。将使用该页面当前登录的账号发布。若切换过账号，请先确认。</p>
+<div id="targetInfo" role="status"></div>
+<p id="submitHelp"><a href="https://pump.fun/docs/terms-and-conditions" target="_blank" rel="noreferrer">使用条款 ↗</a>　<a href="https://pump.fun/docs/callout-reward-terms" target="_blank" rel="noreferrer">喊单规则 ↗</a></p>
+<div class="row"><button id="scan">授权并刷新标签页</button><button id="unbind" hidden>解除绑定</button></div>
+<div id="tabsWrap" hidden><label for="tabs">选择标签页</label><select id="tabs"></select><div class="row"><button id="bind" class="primary">绑定此标签页</button></div>
+<p>关闭绑定的标签页或重启浏览器后需要重新绑定。若 Pump 提示需要购买才能喊单，插件会停止，不会交易。</p></div>
+<div role="status" id="pumpNote"></div>
+</section>
+<section><div class="row"><h2>AI 翻译润色　<small>可选</small></h2><small id="aiState"></small></div>
+<p>不配置也能发布原文。仅在主动翻译或测试时，将待翻译文字与风格要求直接发往选定服务，费用由该服务商收取。请使用独立、限额的密钥。</p>
+<div id="saved" hidden>
+<div id="styleInfo" hidden><b>翻译风格</b><p id="activeStyle"></p></div>
+<div id="locked" hidden><input type="password" id="unlockPass" placeholder="本机解锁密码" autocomplete="off"><button class="primary" id="unlock">解锁 AI</button></div>
+<div class="row"><button id="lock">立即锁定</button><button id="replace">修改配置</button><button id="forget">删除 AI 配置</button></div>
+</div>
+<div id="edit">
+<label for="vendor">服务商</label>
+<select id="vendor"><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="silicon">硅基流动</option><option value="router">OpenRouter</option><option value="custom">自定义 · Chat Completions 兼容</option></select>
+<div id="custom" hidden><label for="base">Base URL（不含 /chat/completions）</label><input id="base" placeholder="https://api.example.com/v1" autocomplete="off"><p>自定义 HTTPS 服务需要支持跨域。仅使用自己信任的服务，该地址将收到你的密钥与待翻译文字。</p></div>
+<div class="row"><label for="key">API Key</label><a id="keys" target="_blank" rel="noreferrer">获取密钥 ↗</a></div>
+<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="仅填写该服务商的 AI 密钥">
+<label for="model">模型名称</label><input id="model" autocomplete="off" spellcheck="false">
+<details open id="styleEditor"><summary>翻译风格</summary><textarea rows="5" maxlength="800" id="prompt" aria-label="翻译风格" placeholder="留空使用默认风格"></textarea><button type="button" id="styleReset">恢复默认风格</button></details>
+<label for="pass">本机加密密码</label><input id="pass" type="password" maxlength="256" autocomplete="new-password" placeholder="至少 8 位，单独设置，与 PVE 无关">
+<p>密钥在本机加密保存。浏览器重启或 8 小时后需要重新解锁。修改配置请重新输入密钥。测试会发送一句示例，可能产生少量费用。</p>
+<div class="row"><button id="test">测试连接</button><button id="saveAi" class="primary">加密保存</button></div>
+</div>
+<div role="status" id="aiNote"></div>
+</section>
+</div></main>
+<script src="callout-ui.js"></script><script src="callout-settings.js"></script>
+</body></html>

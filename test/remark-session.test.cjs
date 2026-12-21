@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const code=fs.readFileSync(path.join(__dirname,'../remark-session.js'),'utf8');
-const sol='7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
+const sol='7xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1';
 function system(){
   const data={verifiedSol:{used:true}},alarms=new Map();
   let time=1800000000000,enabled=true,receive,close,alarm,changed;

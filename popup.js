@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const version = chrome.runtime?.getManifest?.().version || '';
-if (version) $('buildVersion').textContent = 'V' + version;
+if (version) $('buildVersion').textContent = 'V' + (chrome.runtime.getManifest().version_name||version);
 const SOUNDS = window.__gmgnSounds.list;
 
 // ---------- 图标（24×24 线性图标） ----------
@@ -63,25 +63,31 @@ let lost = {};                   // 每组被上面的组占走的钱包 {ruleId
 const open = new Set();          // 展开的卡片
 
 // ---------- 主题 ----------
-const THEMES = [['auto', 'auto', '主题：跟随'], ['light', 'sun', '主题：猫宁'], ['dark', 'moon', '主题：古耐']];
 const mq = matchMedia('(prefers-color-scheme: light)');
 function applyTheme() {
-  const t = (S && S.theme) || 'auto';
-  document.documentElement.dataset.theme = t === 'auto' ? (mq.matches ? 'light' : 'dark') : t;
-  const [, icon, title] = THEMES.find((x) => x[0] === t) || THEMES[0];
-  $('theme').innerHTML = ic(icon) + `<span>${title.replace('主题：', '')}</span>`; $('theme').title = title;
+  const mode=S?.theme||'auto',light=mode==='auto'?mq.matches:mode==='light';
+  document.documentElement.dataset.theme=light?'light':'dark';
+  const b=$('theme');
+  b.innerHTML=ic(light?'sun':'moon');
+  b.title=light?'猫宁':'古耐';
+  b.setAttribute('aria-label',b.title);
+  if($('look'))$('look').value=mode;
 }
-mq.addEventListener('change', applyTheme);
-$('theme').addEventListener('click', () => {
-  const i = (THEMES.findIndex((x) => x[0] === (S.theme || 'auto')) + 1) % 3;
-  S.theme = THEMES[i][0]; applyTheme(); save(true, THEMES[i][2]);
-});
+function setLook(value){
+  if(!S)return;
+  S.theme=value;applyTheme();save(true,value==='auto'?'跟随系统':$('theme').title);
+}
+mq.addEventListener('change',applyTheme);
+$('theme').onclick=()=>setLook(document.documentElement.dataset.theme==='light'?'dark':'light');
 
 // LOGO：优先用 logo.png（tools/make-icons.py 生成），没有就用内置的 logo.svg
 $('logoImg').addEventListener('error', () => { $('logoImg').src = 'logo.svg'; }, { once: true });
 
 // ---------- 侧边栏 ----------
-if (new URLSearchParams(location.search).has('side')) document.body.classList.add('side');
+if(!chrome.extension.inIncognitoContext){
+ document.body.classList.add('side','tide');
+ if(!new URLSearchParams(location.search).has('side'))document.body.classList.add('mini');
+}
 $('side').innerHTML = ic('side') + '<span>侧边栏</span>';
 $('monitorIcon').innerHTML = ic('pulse');
 $('diagBtn').innerHTML = ic('pulse') + '<span>诊断</span>';
@@ -214,14 +220,10 @@ function render() {
   $('resonance').checked = S.resonance === true;
   const o=GP.options(S.resonanceOptions);
   $('resSummary').textContent=(o.groups===null?'全部地址':o.groups.length+' 个组')+' · '+GP.duration(o.windowSec)+' · ≥ '+o.threshold+' 钱包';
-  $('resSummary').title='在追踪页点击共振浮窗右上角的齿轮设置';
-  const tip=$('resSummary').parentElement;
-  let desc=tip.querySelector('.cache-note');
-  if(!desc){desc=document.createElement('small');desc.className='cache-note';tip.append(desc);}
-  desc.textContent=S.resonance?'追踪页 ⚙ 设置 · 本地缓存 1 小时':'隐藏仍缓存 1 小时 · 总开关可暂停';
+  $('resSummary').title=$('resSummary').textContent+' · 点击设置共振条件 · 本地缓存 1 小时';
   $('enabled').checked = S.enabled !== false;
   $('volume').value = S.volume ?? 0.7;
-  volUi();
+  volUi();globalThis.Tide?.status();
   $('cards').innerHTML = S.rules.length ? S.rules.map(card).join('') : '<div class="empty">还没有提醒组</div>';
 }
 function volUi() {
@@ -234,7 +236,7 @@ function volUi() {
 $('enabled').addEventListener('change', (e) => { S.enabled = e.target.checked; save(true, S.enabled ? '已启用' : '已暂停'); });
 $('resonance').addEventListener('change', (e) => {
   S.resonance = e.target.checked;
-  save(true, S.resonance ? (S.enabled ? '已开启追踪页共振面板' : '已开启，恢复总开关后生效') : '浮窗已隐藏，继续缓存成交');
+  save(true, S.resonance ? (S.enabled ? '已开启共振面板' : '已开启，恢复总开关后生效') : '浮窗已隐藏，继续缓存成交');
 });
 $('volume').addEventListener('input', (e) => { S.volume = Number(e.target.value); volUi(); save(); });
 $('volume').addEventListener('change', () => window.__gmgnSounds.play('ding', S.volume));
@@ -416,7 +418,8 @@ function status(reread=false) {
 
 GP.load((s) => {
   S = s;
-  if (S.rules[0]) open.add(S.rules[0].id);
+  const initial=S.rules.find(r=>r.gname==='高手')||S.rules[0];
+  if(initial)open.add(initial.id);
   applyTheme(); render(); status();
   setInterval(status, 2000);
 });
@@ -424,7 +427,7 @@ chrome.storage.onChanged.addListener((_c, area) => {
   // 另一个窗口（弹窗 / 侧边栏）改了设置时同步过来；自己正在输入时不打断
   if (area !== 'local') return;
   if(_c.walletGroupList&&!_c.walletGroupList.newValue)cache=[];
-  if(Object.keys(_c).every(k=>k.startsWith('roster')))return;
+  if(Object.keys(_c).every(k=>k.startsWith('roster')||k.startsWith('pve')||k.startsWith('tide')||k.startsWith('call')))return;
   const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (!busy) GP.load((s) => { if (JSON.stringify(s) !== JSON.stringify(S)) { S = s; applyTheme(); render(); } });
 });

@@ -14,7 +14,7 @@ test('加载和保存设置忽略旧备用数据，保留自动名单与旧数�
  const backup={enabled:true,records:[['old-address',[]]]};
  const data={v:2,resonance:false,enabled:true,volume:0.7,theme:'dark',rules:[],solBackup:backup,
   rosterSol:{records:[['saved-sol',[]]]},rosterEvm:{records:[]},rosterEnabled:true};
- const before=JSON.stringify(data);
+ const before=JSON.stringify({...data,tideDefaults18:true});
  const GP=vm.runInNewContext(read('config.js')+';GP',{chrome:{storage:{local:{
   get:(key,cb)=>cb(structuredClone(data)),set:value=>Object.assign(data,value),
   remove:()=>{throw Error('unexpected deletion')}

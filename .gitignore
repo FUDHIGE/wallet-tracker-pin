@@ -5,3 +5,16 @@ test/harness_inline.html
 test/popup_shot*.html
 test/demo_inline.html
 test/name_inline.html
+
+# Local secrets and browser profiles
+.env
+.env.*
+*.pem
+*.pk8
+*.key
+*.p12
+*.pfx
+*.jwk
+credentials.json
+node_modules/
+user-data/

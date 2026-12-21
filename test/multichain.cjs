@@ -6,14 +6,14 @@ const { JSDOM } = require('jsdom');
 const read = file => fs.readFileSync(file, 'utf8');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const address = n => '0x' + String(n).padStart(40, 'a');
-const sol = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
+const sol = '7xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1';
 
 async function popup(status, settings) {
   const dom = new JSDOM(read('popup.html'), {runScripts:'outside-only'});
   const w = dom.window;
   try {
     const storage = {...settings, groupList:[{id:'13',name:'旧收藏夹'}]};
-    w.chrome = {
+    w.chrome = {extension:{inIncognitoContext:false},
       windows:{getCurrent:fn=>fn({id:1})}, runtime:{getManifest:()=>JSON.parse(read('manifest.json'))},
       storage:{local:{get:(k,cb)=>queueMicrotask(()=>cb(k ? {[k]:storage[k]} : storage)),
         set:data=>Object.assign(storage,data)},onChanged:{addListener(){}}},
@@ -23,7 +23,7 @@ async function popup(status, settings) {
     w.__gmgnSounds = {list:[]};
     for (const file of ['config.js','popup.js']) vm.runInContext(read(file),dom.getInternalVMContext());
     await wait(20);
-    assert.ok(w.document.querySelector('.ttl span').textContent.includes(JSON.parse(read('manifest.json')).version));
+    assert.ok(w.document.querySelector('.ttl span').textContent.includes(JSON.parse(read('manifest.json')).version_name));
     const badges = [...w.document.querySelectorAll('#stx .cb')].map(el=>el.textContent);
     assert.deepEqual(badges, ['EVM','SOL']);
     const sources = w.document.querySelector('select[data-k=source]').textContent;

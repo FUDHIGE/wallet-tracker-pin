@@ -206,10 +206,13 @@ textarea{width:100%;height:84px;padding:7px 9px;font:11.5px/1.5 ui-monospace,Men
 #rosterActions a{color:var(--ok)}
 #roster #rosterClear{color:var(--danger);margin-left:auto}
 #rosterMessage{color:var(--warn)}
-</style></head><body>
+#setup #styleEditor #prompt{height:auto;min-height:105px;padding:7px 9px;font:12.5px/1.55 system-ui,sans-serif;resize:vertical;field-sizing:content;max-height:245px}
+#setup #styleReset{display:block;margin:0 0 4px auto;color:var(--accent);background:transparent;font-size:12px;min-height:24px;padding:0 2px}
+#setup #activeStyle{white-space:pre-wrap;overflow-wrap:anywhere}
+</style><link rel="stylesheet" href="sidebar.css"><link rel="stylesheet" href="tide.css"><link rel="stylesheet" href="tide-palette.css"></head><body>
 <div class="top">
   <div class="logo"><img id="logoImg" src="logo.png" alt="Pinky" title="猫宁古耐 · GMGN扩展工具箱"></div>
-  <div class="ttl"><b>水面之下，尽收眼底。</b><span><i>版本号</i><span id="buildVersion">V2.6.1</span> · 非 GMGN 官方</span></div>
+  <div class="ttl"><span id="buildInfo"><span id="buildVersion"></span> · 非 GMGN 官方</span></div>
   <button class="ib" id="theme"></button>
   <button class="ib" id="side" title="固定到侧边栏"></button>
 </div>
@@ -222,11 +225,15 @@ textarea{width:100%;height:84px;padding:7px 9px;font:11.5px/1.5 ui-monospace,Men
 </div>
 <div class="monitor">
   <span class="mi" id="monitorIcon"></span>
-  <label for="resonance" class="mt"><b>共振面板</b><small id="resSummary">60 秒内，至少 2 个钱包买入同一代币</small></label>
+  <label for="resonance" class="mt"><b>共振面板</b><small id="resSummary">全部地址 · 15 分钟 · ≥ 2 钱包</small></label>
   <label class="tg" title="在 GMGN 追踪页显示浮窗。隐藏仍缓存 1 小时，总开关暂停采集"><input type="checkbox" id="resonance"><i></i></label>
 </div>
-
-
+<div class="monitor" id="pveCtl">
+ <span class="mi"><svg viewBox="0 0 24 24"><path d="M2 10Q12 -2 22 10Q12 22 2 10Z M3 19q3 -2 6 0t6 0t6 0"/><circle cx="12" cy="10" r="2.6"/></svg></span>
+ <label for="pveEnable" class="mt"><b>贴身盯防 · PVE 看板</b><small id="pveCount">重点钱包与持仓</small></label>
+ <button class="ib" id="pvePage" style="font-size:12px;padding:0 6px;background:var(--in)">管理 / API</button>
+ <label class="tg" title="在 GMGN 显示贴身盯防浮窗"><input type="checkbox" id="pveEnable"><i></i></label>
+</div>
 </div>
 <section id="walletStatus" aria-label="钱包提醒与本机名单">
  <div class="st" id="st">
@@ -270,8 +277,73 @@ textarea{width:100%;height:84px;padding:7px 9px;font:11.5px/1.5 ui-monospace,Men
 <div id="cards"></div>
 <button id="add"></button>
 <div class="toast" id="toast" role="status"></div>
+<div id="tideShell" hidden>
+<aside id="rail"><nav id="routes" role="tablist" aria-orientation="vertical" aria-label="功能导航"></nav><div class="stretch"></div></aside>
+<div id="dashboard">
+<div id="viewport">
+<div id="deskPages">
+<section id="compose"><div class="tHead"><b>PUMP喊单助手</b><span class="chainTag">BSC</span><div class="stretch"></div><button id="composePrefs" title="喊单设置" aria-label="喊单设置"></button><label class="tg" title="启用快捷喊单"><input id="quickSwitch" type="checkbox" aria-label="启用快捷喊单"><i></i></label></div><div id="editor"></div></section>
+<section id="preferences"><div class="tHead"><button class="previous" aria-label="返回"></button><b>全局设置</b></div>
+<div class="sheet"><label class="pref">显示模式<select id="look"><option value="auto">跟随系统</option><option value="light">猫宁</option><option value="dark">古耐</option></select></label><div id="volHere"></div></div>
+<div class="sheet"><button data-page="rules">本机名单与提醒</button><button id="accessPage">持仓显示 · GMGN API</button><button data-page="pump">PUMP喊单助手</button><button data-page="ai">AI 翻译润色</button></div>
+</section>
+<div id="callSettings"><div class="tHead"><button class="previous" aria-label="返回"></button><b id="prefTitle"></b><div class="stretch"></div><button id="deskTab" title="在独立页面打开" aria-label="在独立页面打开"></button></div><div id="setup">
+<section>
+<div class="row"><h2>我的交易钱包</h2><label class="check"><input type="checkbox" id="on" checked>启用快捷喊单</label></div>
+<p id="walletHelp">填写你在 Pump.fun 交易的 BSC 钱包公开地址，并将它加入 GMGN 追踪列表。请保持监测总开关开启。</p>
+<input id="wallet" placeholder="在这里粘贴 Pump.fun 交易地址（0x…）" aria-label="Pump.fun 交易地址（BSC）" aria-describedby="walletHelp" autocomplete="off" spellcheck="false">
+<div class="row"><label class="check"><input type="checkbox" id="auto" checked>买入后显示浮窗</label><select id="seconds" aria-label="浮窗时长"><option>10 秒</option><option selected>15 秒</option><option>30 秒</option><option>60 秒</option></select></div>
+<div class="row"><label class="check"><input id="picture" type="checkbox" checked>有头像时默认附图</label><button class="primary" id="save">保存设置</button></div>
+<div role="status" id="cfgNote"></div>
+</section>
+<section><div class="row"><h2>Pump 发布窗口</h2><a href="https://pump.fun/?referral=FUDHIGE" target="_blank" rel="noopener noreferrer" title="打开 Pump 首页 · 邀请码 FUDHIGE">打开 Pump 首页 ↗</a></div>
+<p>打开已登录的 Pump 首页或币页，回到此处刷新列表，选择该标签页。将使用该页面当前登录的账号发布。若切换过账号，请先确认。</p>
+<div id="targetInfo" role="status"></div>
+<p id="submitHelp"><a href="https://pump.fun/docs/terms-and-conditions" target="_blank" rel="noreferrer">使用条款 ↗</a>　<a href="https://pump.fun/docs/callout-reward-terms" target="_blank" rel="noreferrer">喊单规则 ↗</a></p>
+<div class="row"><button id="scan">授权并刷新标签页</button><button id="unbind" hidden>解除绑定</button></div>
+<div id="tabsWrap" hidden><label for="tabs">选择标签页</label><select id="tabs"></select><div class="row"><button id="bind" class="primary">绑定此标签页</button></div>
+<p>关闭绑定的标签页或重启浏览器后需要重新绑定。若 Pump 提示需要购买才能喊单，插件会停止，不会交易。</p></div>
+<div role="status" id="pumpNote"></div>
+</section>
+<section><div class="row"><h2>AI 翻译润色　<small>可选</small></h2><small id="aiState"></small></div>
+<p>不配置也能发布原文。仅在主动翻译或测试时，将待翻译文字与风格要求直接发往选定服务，费用由该服务商收取。请使用独立、限额的密钥。</p>
+<div id="saved" hidden>
+<div id="styleInfo" hidden><b>翻译风格</b><p id="activeStyle"></p></div>
+<div id="locked" hidden><input type="password" id="unlockPass" placeholder="本机解锁密码" autocomplete="off"><button class="primary" id="unlock">解锁 AI</button></div>
+<div class="row"><button id="lock">立即锁定</button><button id="replace">修改配置</button><button id="forget">删除 AI 配置</button></div>
+</div>
+<div id="edit">
+<label for="vendor">服务商</label>
+<select id="vendor"><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="silicon">硅基流动</option><option value="router">OpenRouter</option><option value="custom">自定义 · Chat Completions 兼容</option></select>
+<div id="custom" hidden><label for="base">Base URL（不含 /chat/completions）</label><input id="base" placeholder="https://api.example.com/v1" autocomplete="off"><p>自定义 HTTPS 服务需要支持跨域。仅使用自己信任的服务，该地址将收到你的密钥与待翻译文字。</p></div>
+<div class="row"><label for="key">AI 服务商 API Key</label><a id="keys" target="_blank" rel="noreferrer">获取密钥 ↗</a></div>
+<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="仅填写该服务商的 AI 密钥">
+<label for="model">模型名称</label><input id="model" autocomplete="off" spellcheck="false">
+<details open id="styleEditor"><summary>翻译风格</summary><textarea rows="5" maxlength="800" id="prompt" aria-label="翻译风格" placeholder="留空使用默认风格"></textarea><button type="button" id="styleReset">恢复默认风格</button></details>
+<label for="pass">本机加密密码</label><input id="pass" type="password" maxlength="256" autocomplete="new-password" placeholder="至少 8 位，单独设置，与 PVE 无关">
+<p>密钥在本机加密保存。浏览器重启或 8 小时后需要重新解锁。修改配置请重新输入密钥。测试会发送一句示例，可能产生少量费用。</p>
+<div class="row"><button id="test">测试连接</button><button id="saveAi" class="primary">加密保存</button></div>
+</div>
+<div role="status" id="aiNote"></div>
+</section>
+</div></div>
+</div>
+</div><div id="volumePopup" hidden></div>
+<footer id="signature"><div class="signatureRow"><span class="credit"><a class="xhome cursor-interaction" href="https://x.com/H1G3GMGN" target="_blank" rel="noopener noreferrer" aria-label="在 X 上查看 @H1G3GMGN" title="@H1G3GMGN ↗"><svg viewBox="2 2 21 21" aria-hidden="true" fill="currentColor"><path d="M18.9 2H22l-7.01 8.02L23.23 22h-6.46l-5.06-7.35L5.28 22H2.16l8.13-9.3L2.41 2h6.61l4.58 6.54L18.9 2Zm-1.12 17.9h1.74L8.07 4.02H6.19L17.78 19.9Z"/></svg></a><a class="xhome github cursor-interaction" href="https://github.com/FUDHIGE" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看 FUDHIGE" title="GitHub · FUDHIGE ↗"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .297C5.37.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.725-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.754-1.335-1.754-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.237 1.838 1.237 1.07 1.835 2.809 1.305 3.495.998.108-.775.418-1.305.762-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.097.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a><span class="motto">水面之下，尽收眼底。</span></span><div class="stretch"></div><span id="masterText"></span></div></footer>
+</div></div>
 <script src="config.js"></script>
 <script src="sounds.js"></script>
 <script src="roster-ui.js"></script>
 <script src="popup.js"></script>
+<script src="pve-popup.js"></script>
+<script src="resonance.js"></script>
+<script src="resonance-settings.js"></script>
+<script src="monitor.js"></script>
+<script src="pve-shared.js"></script>
+<script src="sidebar-sort.js"></script>
+<script src="sidebar.js"></script>
+<script src="tide.js"></script>
+<script src="pve-panel.js"></script>
+<script src="callout-ui.js"></script>
+<script src="callout-settings.js"></script>
 </body></html>

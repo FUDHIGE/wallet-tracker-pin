@@ -110,3 +110,5 @@ chrome.storage.onChanged.addListener((changes, area) => {
 if(typeof importScripts==='function')importScripts('history-db.js');
 if(typeof importScripts==='function')importScripts('remark-session.js');
 if(typeof importScripts==='function')importScripts('roster.js','roster-worker.js');
+
+if(typeof importScripts==='function')importScripts('pve-shared.js','pve-vault.js','pve-api.js','pve-worker.js');

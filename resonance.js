@@ -148,7 +148,7 @@ const WtpResonance = (() => {
     function update(key,now){
       const bin=bins.get(key);
       if(!bin)return;
-      const windowMs=1000*(settings.windowSec??60), min=settings.threshold??2;
+      const windowMs=1000*(settings.windowSec??900), min=settings.threshold??2;
       const hold=1000*(settings.holdSec??300), old=tokens.get(key);
       const slots=new Map();
       // 按地址选出有效的最后一次买入和此后的最后一次卖出，容忍延迟到达和虚拟行复用。

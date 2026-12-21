@@ -36,7 +36,8 @@ function open(kind,other=e){
   if(process.env.WTP_TEST_PLATFORM)Object.defineProperty(w.navigator,'userAgentData',{value:{platform:process.env.WTP_TEST_PLATFORM}});
  const run=f=>vm.runInContext(read(f),ctx,{filename:f});
  let status;
- w.chrome={storage:{local,onChanged:{addListener:f=>subs.add(f)}},runtime:{id:'test',getURL,onMessage:{addListener:f=>status=f},
+ w.matchMedia??=()=>({matches:false,addEventListener(){}});
+w.chrome={extension:{inIncognitoContext:false},storage:{local,onChanged:{addListener:f=>subs.add(f)}},runtime:{onConnect:{addListener(){}},id:'test',getURL,onMessage:{addListener:f=>{const previous=status;status=(...args)=>previous?.(...args)||f(...args)}},
    sendMessage:m=>new Promise(resolve=>{
     if(!receive(structuredClone(m),{id:'test',frameId:0,tab:{id:1},url,origin:w.location.origin},resolve))resolve(null);
    })}};

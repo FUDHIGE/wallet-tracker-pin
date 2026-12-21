@@ -28,11 +28,12 @@ const selected=['bsc','sol'],control=d.querySelector('button');
 control.getClientRects=()=>[{}];
 control.__reactFiber$t={memoizedProps:{'data-sentry-element':'ChainMultiSelect',value:selected,allValues:['bsc','sol']},return:{memoizedProps:{moduleId:'walletTracking'}}};
 let receive;
-page.window.chrome={storage,runtime:{id:'test',getManifest:()=>manifest,onMessage:{addListener:f=>receive=f},sendMessage:async()=>null}};
+page.window.matchMedia??=()=>({matches:false,addEventListener(){}});
+page.window.chrome={extension:{inIncognitoContext:false},storage,runtime:{onConnect:{addListener(){}},id:'test',getManifest:()=>manifest,onMessage:{addListener:f=>{const previous=receive;receive=(...args)=>previous?.(...args)||f(...args)}},sendMessage:async()=>null}};
 const status=()=>{let result;receive({type:'status'},{id:'test'},v=>result=v);return result};
 const refresh=()=>page.window.dispatchEvent(new page.window.Event('hashchange'));
 popup.window.matchMedia=()=>({matches:false,addEventListener(){}});
-popup.window.chrome={storage,windows:{getCurrent:cb=>cb({id:1})},runtime:{id:'test',getManifest:()=>manifest},tabs:{query:(q,cb)=>cb([{id:1}]),sendMessage:(id,m,cb)=>receive(m,{id:'test'},cb)}};
+popup.window.chrome={extension:{inIncognitoContext:false},storage,windows:{getCurrent:cb=>cb({id:1})},runtime:{onConnect:{addListener(){}},id:'test',getManifest:()=>manifest},tabs:{query:(q,cb)=>cb([{id:1}]),sendMessage:(id,m,cb)=>receive(m,{id:'test'},cb)}};
 (async()=>{
  try{
   for(const entry of manifest.content_scripts)for(const file of entry.js)run(page,file);
@@ -60,7 +61,7 @@ popup.window.chrome={storage,windows:{getCurrent:cb=>cb({id:1})},runtime:{id:'te
   await wait(80);
   assert.equal(popup.window.document.getElementById('sb'),null);
   assert.ok(popup.window.document.getElementById('rosterMenu'));
-  assert.equal(popup.window.document.getElementById('buildVersion').textContent,'V'+manifest.version);
+  assert.equal(popup.window.document.getElementById('buildVersion').textContent,'V'+manifest.version_name);
   assert.equal(JSON.stringify(db.solBackup),JSON.stringify(backup),'设置更新没有改写旧备用数据');
   console.log('PASS Windows full manifest, legacy backup ignored, real SOL members, chain control, empty selection, tab switching and popup startup');
  }catch(error){console.error(error);process.exitCode=1;}finally{await wait(50);page.window.close();popup.window.close()}

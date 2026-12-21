@@ -24,12 +24,13 @@ const storage={local:{
 const getManifest=()=>manifest;
 let worker,content,retry=0;
 vm.runInNewContext(read('roster.js')+'\n'+read('roster-worker.js'),{chrome:{storage,runtime:{id:'test',onMessage:{addListener:f=>worker=f}}}});
-app.window.chrome={storage,runtime:{id:'test',getManifest,onMessage:{addListener:f=>content=f},
+app.window.matchMedia??=()=>({matches:false,addEventListener(){}});
+app.window.chrome={extension:{inIncognitoContext:false},storage,runtime:{onConnect:{addListener(){}},id:'test',getManifest,onMessage:{addListener:f=>{const previous=content;content=(...args)=>previous?.(...args)||f(...args)}},
  sendMessage:m=>new Promise(resolve=>{
   if(!worker(structuredClone(m),{id:'test',origin:'https://gmgn.ai',frameId:0,url:app.window.location.href,tab:{id:1}},resolve))resolve(null)
  })}};
 const w=popup.window;
-w.chrome={storage,runtime:{id:'test',getManifest},windows:{getCurrent:cb=>cb({id:1})},tabs:{
+w.chrome={extension:{inIncognitoContext:false},storage,runtime:{onConnect:{addListener(){}},id:'test',getManifest},windows:{getCurrent:cb=>cb({id:1})},tabs:{
  query:(q,cb)=>cb([{id:1}]),sendMessage:(id,msg,cb)=>{if(msg.reread)retry++;content(msg,{id:'test'},cb)}
 }};
 w.matchMedia=()=>({matches:false,addEventListener(){}});

@@ -10,7 +10,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     let reread=0;
     const cfg={enabled:true,resonance:true,rules:[],theme:'dark',volume:0.5};
     const reply=()=>({on:true,rows:1,total:reread?291:0,scanOk:true,chains:['sol','evm'],selected:['sol'],counts:{},groups:[],diag:{followPage:true,solWaiting:!reread,primary:'sol',solSource:reread?'counter':'',solCounters:1,walletCount:291,build:JSON.parse(read('manifest.json')).version,walletCounts:{sol:reread?291:0,evm:333}}});
-    w.chrome = {
+    w.chrome = {extension:{inIncognitoContext:false},
       windows:{getCurrent:fn=>fn({id:1})}, runtime:{getManifest:()=>JSON.parse(read('manifest.json'))},
       storage:{local:{get:(k,cb)=>queueMicrotask(()=>cb(k ? {[k]:cfg[k]} : cfg)),
         set:data=>Object.assign(cfg,data)},onChanged:{addListener(){}}},

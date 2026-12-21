@@ -1,7 +1,9 @@
 // 所有选项放在浮窗的封闭 ShadowRoot 内。只把偏好写回扩展，不将名单传给网页脚本。
 const WtpPreferences=(()=>{
   const css=`
-  .prefs{padding:0 11px 10px;max-height:min(78vh,var(--space));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;color:var(--fg);font-size:12px}
+  .prefs{display:flex;flex-direction:column;min-height:0;max-height:min(78vh,var(--space));color:var(--fg);font-size:12px}
+  .prefs .fields{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;scroll-padding:6px;padding:0 11px 8px}
+  .prefs #coverage{overflow-wrap:anywhere}
   .prefs section,.prefs details{border:1px solid var(--bd);background:var(--card);padding:10px;border-radius:11px;margin:0 0 8px}
   .prefs h4,.prefs p{margin:0}.prefs h4{font-size:12.5px;letter-spacing:.15px}.prefs .sub{color:var(--mut);font-size:11.5px}
   .prefs label,.prefs summary{cursor:pointer}
@@ -29,20 +31,24 @@ const WtpPreferences=(()=>{
   .prefs .presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:9px}
   .prefs .presets button{font-size:11.5px;padding:0}
   .prefs .gap{margin-top:10px}
-  .prefs .bar{position:sticky;bottom:-10px;padding:9px 0 10px;background:var(--bg);border-top:1px solid var(--bd);justify-content:flex-end;flex-wrap:wrap}
+  .prefs .bar{flex:none;padding:8px 11px;background:var(--bg);border-top:1px solid var(--bd);justify-content:flex-end;flex-wrap:wrap}
+  .prefs .bar button{white-space:nowrap;min-width:0}
+  .prefs .bar #error{margin:0;width:100%;overflow-wrap:anywhere}
+  @container(max-width:278px){.prefs .bar{padding:7px 2px}.prefs .bar button{padding-inline:6px}.prefs .bar .link{padding-inline:2px}}
+  @container(max-width:224px){.prefs .bar button{font-size:11px;padding-inline:3px}}
   .prefs button:hover{background:var(--hov);border-color:var(--mut)}.prefs button:disabled{opacity:.45;cursor:default}
   .prefs .primary{background:#29d586;color:#072216;border-color:transparent;font-weight:700;padding:0 13px}
   .prefs .primary:hover{background:#56e29f}
   .prefs .link{background:none;color:var(--mut);border:0;margin-right:auto}
   .prefs .warn{color:var(--danger);margin-top:4px}.prefs .warn:empty{display:none}
-  .prefs .tone{flex:1}.prefs .bar .sub{width:100%;margin-bottom:2px;overflow-wrap:anywhere}
+  .prefs .tone{flex:1}
   .prefs .faint{opacity:.62}.prefs .tiny{color:var(--mut);font-weight:500;font-size:10px}
   @container (max-width:340px){.prefs .presets{grid-template-columns:repeat(3,1fr)}.prefs .grp{grid-template-columns:1fr}.prefs .bar{gap:3px}}
   `;
   function open(root,api,close){
     let config=api.cfg(), opts=GP.options(config.resonanceOptions);
     const $=id=>root.querySelector('#'+id);
-    root.innerHTML=`<section>
+    root.innerHTML=`<div class="fields" tabindex="0" role="region" aria-label="共振设置选项"><section>
       <div class="row"><h4>监控组别</h4><label class="all"><input id="all" type="checkbox">全部地址</label></div>
       <div class="grp"></div><p id="groupNote" class="sub gap"></p>
     </section>
@@ -75,7 +81,8 @@ const WtpPreferences=(()=>{
       <label class="row gap">回看保留时间<select id="holdSec"></select></label>
       <label class="row gap">显示已清仓钱包<input type="checkbox" role="switch" id="showClosed"></label>
     </details>
-    <div class="bar"><p class="sub" id="coverage"></p><p class="warn" role="alert" id="error"></p>
+    <p class="sub" id="coverage"></p></div>
+    <div class="bar"><p class="warn" role="alert" id="error"></p>
     <button class="link" id="reset">恢复默认</button><button id="cancel">取消</button><button class="primary" id="apply">保存并回溯</button></div>`;
     const groupBox=root.querySelector('.grp');
     const groupList=api.groups().slice();
@@ -157,6 +164,12 @@ const WtpPreferences=(()=>{
       $('vol').textContent='跟随总音量 '+Math.round(100*(config.volume??.7))+'%';
       $('error').textContent='';explain();soundOptions();
     }
+    const fields=root.querySelector('.fields');
+    // 滚动选项时，避免数字输入框跟着滚轮改变金额或钱包数。
+    fields.addEventListener('wheel',e=>{
+      if(e.target.matches('input[type=number]:focus'))e.target.blur();
+    },{passive:true});
+    fields.oninput=()=>{$('error').textContent='';};
     fill(opts,api.layout());
     $('reset').onclick=()=>fill(GP.options());
     $('cancel').onclick=close;
@@ -174,7 +187,6 @@ const WtpPreferences=(()=>{
       try{await api.save(GP.options(raw),layout);close();}
       catch{error('设置未保存，请刷新重试');$('apply').disabled=false;}
     };
-    root.scrollTop=0;
     root.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};
     // 正在编辑时同步分组和人数，不重建输入框或改变尚未保存的选择。
     let lastGroups=null;

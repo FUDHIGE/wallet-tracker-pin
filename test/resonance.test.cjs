@@ -6,8 +6,8 @@ function read(name,variable,ctx={}) {
 }
 const R=read('resonance.js','WtpResonance');
 const ca='0x'+'ab'.repeat(20), ca2='0x'+'ac'.repeat(20);
-function fixture(){
-  const b=R.create();
+function fixture(windowSec){
+  const b=R.create({windowSec});
   let serial=0;
   function post(maker,ms,over={}){
     return b.push({maker,chain:'bsc',ca,symbol:'SAME',id:'tx'+(++serial),ts:ms/1000,side:'buy',act:'建仓',usd:100,...over},ms);
@@ -57,7 +57,7 @@ test('同名不同合约、跨链同地址都不相互触发，切链可移除�
   b.clear();assert.equal(b.tokens.size,0);
 });
 test('同一钱包重复买入延长窗口，重复成交不能刷新时间',()=>{
-  const {post,b}=fixture();
+  const {post,b}=fixture(60);
   post('a',0);post('a',42000,{id:'once',usd:120});
   post('a',80000,{id:'once',usd:900});
   assert.equal(b.list(80000).length,0);
@@ -68,7 +68,7 @@ test('同一钱包重复买入延长窗口，重复成交不能刷新时间',()=
   assert.equal(b.list(102000)[0].live,false);
 });
 test('60 秒边界停止计入，5 分钟无更新自动移除',()=>{
-  const {post,b}=fixture();
+  const {post,b}=fixture(60);
   post('a',0);post('b',60000);assert.equal(b.list(60000).length,0);
   post('c',119999);assert.equal(b.list(119999)[0].live,true);
   assert.equal(b.list(120000)[0].live,false);
@@ -86,7 +86,7 @@ test('陌生卖单不参与，清仓单独统计，乱序旧单不覆盖，买�
   post('b',6000);assert.equal(b.list(6000)[0].closed,0);
 });
 test('最新活跃卡优先于回看卡，手动隐藏可保留最新成交',()=>{
-  const {post,b}=fixture();
+  const {post,b}=fixture(60);
   post('a',0);post('b',1);assert.equal(b.list(1)[0].live,true);post('a',61000,{ca:ca2});post('c',62000,{ca:ca2});
   b.list(63000)[1].hidden=true;
   post('b',64000,{side:'sell',act:'卖出'});
@@ -106,7 +106,7 @@ test('超过一小时、窗口边界和历史卖单均按成交时间判定',()=
   assert.equal(b.stats(now+1000).size,2);
 });
 test('更改组别、金额与阈值用同一批缓存重算，不丢失未选组',()=>{
-  const b=R.create(), now=3600000;
+  const b=R.create({windowSec:60}), now=3600000;
   for(let i=1;i<=4;i++)b.push({chain:'bsc',ca,maker:'m'+i,id:String(i),ts:2800+i,side:'buy',usd:100*i,act:'建仓'},now);
   assert.equal(b.list(now).length,0);
   const options={windowSec:900,threshold:3,minUsd:200};
@@ -161,5 +161,12 @@ test('面板宽度与钱包列数在旧配置、手动切换及窗口收窄时�
   const pref=GP.migrate({rules:[],resonance:true,resonanceLayout:{width:510,columns:1}});
   assert.equal(pref.resonanceLayout.width,510);
   assert.equal(pref.resonanceLayout.columns,1);
-  assert.equal(pref.resonanceOptions.windowSec,60);
+  assert.equal(pref.resonanceOptions.windowSec,900);
+});
+
+test('v2.8 首次使用默认 15 分钟，2 个不同钱包才触发',()=>{
+  const {post,b}=fixture();
+  post('a',0);post('a',1000);assert.equal(b.list(1100).length,0);
+  post('b',900000);assert.equal(b.list(900000)[0].live,true);
+  assert.equal(b.list(901000)[0].live,false);
 });
