@@ -171,7 +171,7 @@ const RosterUI=(()=>{
       for(const [key,title] of [['rosterSol','SOL'],['rosterEvm','EVM']]){
         const value=raw[key],count=value?.records?.length||0;
         stored[title.toLowerCase()]=num(count);
-        if(count)dates.push((title==='EVM'&&stored.bsc?'BSC':title)+' · '+new Date(value.at).toLocaleString('zh-CN',{hour12:false}));
+        if(count)dates.push((title==='EVM'&&stored.bsc?'BSC':title)+' · '+new Date(value.at).toLocaleString(globalThis.WtpLang?.locale||'zh-CN',{hour12:false}));
       }
       paint();
       el('Times').replaceChildren(...dates.map(s=>{const d=document.createElement('div');d.textContent=s;return d;}));

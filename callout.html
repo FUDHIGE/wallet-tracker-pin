@@ -19,7 +19,7 @@ button{min-height:30px;padding:4px 11px;font-size:12px;border-radius:7px;font-we
 #setup #styleEditor #prompt{height:auto;min-height:105px;padding:7px 9px;font:12.5px/1.55 system-ui,sans-serif;resize:vertical;field-sizing:content;max-height:245px}
 #setup #styleReset{display:block;margin:0 0 4px auto;color:var(--accent);background:transparent;font-size:12px;min-height:24px;padding:0 2px}
 #setup #activeStyle{white-space:pre-wrap;overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="tide-palette.css"></head>
+</style><link rel="stylesheet" href="tide-palette.css"><link rel="stylesheet" href="i18n/layout.css"></head>
 <body>
 <header><img class="brandMark" width="42" height="42" src="icon48.png" alt=""><div><h1>猫宁古耐 · PUMP喊单助手</h1><small>GMGN → Pump.fun　/　BSC</small></div></header>
 <main>
@@ -34,7 +34,7 @@ button{min-height:30px;padding:4px 11px;font-size:12px;border-radius:7px;font-we
 <div class="row"><h2>我的交易钱包</h2><label class="check"><input type="checkbox" id="on" checked>启用快捷喊单</label></div>
 <p id="walletHelp">填写你在 Pump.fun 交易的 BSC 钱包公开地址，并将它加入 GMGN 追踪列表。请保持监测总开关开启。</p>
 <input id="wallet" placeholder="在这里粘贴 Pump.fun 交易地址（0x…）" aria-label="Pump.fun 交易地址（BSC）" aria-describedby="walletHelp" autocomplete="off" spellcheck="false">
-<div class="row"><label class="check"><input type="checkbox" id="auto" checked>买入后显示浮窗</label><select id="seconds" aria-label="浮窗时长"><option>10 秒</option><option selected>15 秒</option><option>30 秒</option><option>60 秒</option></select></div>
+<div class="row"><label class="check"><input type="checkbox" id="auto" checked>买入后显示浮窗</label><select id="seconds" aria-label="浮窗时长"><option value="10 秒">10 秒</option><option value="15 秒" selected>15 秒</option><option value="30 秒">30 秒</option><option value="60 秒">60 秒</option></select></div>
 <div class="row"><label class="check"><input id="picture" type="checkbox" checked>有头像时默认附图</label><button class="primary" id="save">保存设置</button></div>
 <div role="status" id="cfgNote"></div>
 </section>
@@ -69,5 +69,6 @@ button{min-height:30px;padding:4px 11px;font-size:12px;border-radius:7px;font-we
 <div role="status" id="aiNote"></div>
 </section>
 </div></main>
+<script src="i18n/en.js"></script><script src="i18n/lang.js"></script>
 <script src="callout-ui.js"></script><script src="callout-settings.js"></script>
 </body></html>

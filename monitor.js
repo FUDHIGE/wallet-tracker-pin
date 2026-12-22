@@ -284,6 +284,7 @@ const WtpMonitor = (() => {
   function createUI(api,fmtUsd,mount=null) {
     const host=make('div');host.id='gmgnpin-resonance';
     const shadow=host.attachShadow({mode:'closed'});
+  globalThis.WtpLang?.watch(shadow);
     const board=make('section','board');board.setAttribute('aria-label','共振面板');
     const header=make('header'),grip=make('div','move'),hint=make('span','hint'),count=make('span','count');
     const body=make('div','body');
@@ -314,7 +315,31 @@ const WtpMonitor = (() => {
     const recall=button('recall','收回到侧边栏',()=>globalThis.WtpSideHost?.recall('signals'));
     recall.hidden=true;recall.append('收回',icon('recall'));
     header.append(grip,recall,restore,gear,fold);board.append(header,prefs,body,slot);
-    shadow.append(make('style','',css+WtpPreferences.css),board);
+    shadow.append(make('style','',css+WtpPreferences.css+`  .prefs #sounds{flex-wrap:wrap;justify-content:flex-start;gap:6px 12px}
+  .prefs #sounds .sub{flex-basis:100%}
+  .prefs .bar button:not(.link){min-height:30px}
+  @container(max-width:245px){
+    .prefs .row{row-gap:6px}
+    .prefs .row h4{line-height:1.4}
+    .prefs .bar #reset{padding-inline:0}
+    .prefs .bar #apply,.prefs .bar #cancel{padding-inline:5px}
+  }
+ :host([lang=en]) .prefs #sounds .sub{flex-basis:100%}
+ :host([lang=en]) .prefs #sounds{justify-content:flex-start;column-gap:15px}
+ :host([lang=en]) .prefs .bar button{padding-inline:7px}
+ :host([lang=en]) .prefs .bar button.link{padding-inline:0}
+ :host([lang=en]) .prefs #layoutNote{line-height:1.35}
+ :host([lang=en]) .prefs .range label{min-width:0}
+ :host([lang=en]) .prefs .row h4 .sub{display:none}
+ :host([lang=en]) .prefs label.range{flex-wrap:wrap}
+ :host([lang=en]) .prefs .row .sub{font-size:11px}
+ @container(max-width:248px){
+ :host([lang=en]) .prefs .bar button{font-size:11px;padding-inline:4px}
+ :host([lang=en]) .prefs .primary{letter-spacing:-.15px}
+ :host([lang=en]) .prefs .range{max-width:100%}
+ :host([lang=en]) .prefs .width{min-width:42px}
+ }
+`),board);
     if(mount){
       mount.append(host);
       host.style.cssText='position:relative;width:100%;max-width:100%;inset:auto;z-index:auto';

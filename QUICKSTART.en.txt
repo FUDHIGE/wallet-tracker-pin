@@ -1,10 +1,12 @@
-猫宁古耐 · GMGN Extension Toolkit | v2.8
+Morning Goodnight · GMGN Extension Toolkit | v2.8.1
 
-1. Extract wallet-tracker-pin-v2.8.zip. Open chrome://extensions in desktop Chrome, enable Developer mode and click Load unpacked. Pick the wallet-tracker-pin directory containing manifest.json.
+Choose Settings → Language to switch between English, Simplified Chinese and Auto. New installations follow Chrome. Existing installations with saved settings start in Chinese. Changing the display language leaves your drafts and wallet labels intact. In English, choose GM for light mode or GN for dark mode.
+
+1. Extract wallet-tracker-pin-v2.8.1.zip. Open chrome://extensions in desktop Chrome, enable Developer mode and click Load unpacked. Pick the wallet-tracker-pin directory containing manifest.json.
 2. If upgrading, back up the original folder and copy the new files into that same location. Reload the existing extension. Keep only one copy enabled. Refresh your GMGN tabs.
 3. Visit https://gmgn.ai/follow and expand your groups. Click the extension icon to open the side panel. Review saved group counts and alert settings.
-4. Use 强提醒设置 for group alerts and 共振面板 for distinct buyers of one contract on the same chain. The new default is two wallets in 15 minutes.
-5. In 贴身盯防, add a public address and check the network. Recent trades come from the loaded GMGN feed. Holdings require optional GMGN API credentials. You can select up to three tokens per wallet. Transfers may affect cost and P&L.
-6. PUMP喊单助手 is free to use and supports BSC. Track your own trading address in GMGN and bind the signed-in Pump tab. Check the account, contract, text, image and disclosures before confirming a public post. If a result is uncertain, check Pump first. The extension does not place trades.
+4. Use Smart Alerts for group alerts and Signals for distinct buyers of one contract on the same chain. The new default is two wallets in 15 minutes.
+5. In Wallet Watch, add a public address and check the network. Recent trades come from the loaded GMGN feed. Holdings require optional GMGN API credentials. You can select up to three tokens per wallet. Transfers may affect cost and P&L.
+6. Pump Callouts is free to use and supports BSC. Track your own trading address in GMGN and bind the signed-in Pump tab. Check the account, contract, text, image and disclosures before confirming a public post. If a result is uncertain, check Pump first. The extension does not place trades.
 
-Never provide a wallet private key or seed phrase. The GMGN API signing key is a separate API credential. Use trusted providers for optional AI translation. Optional AI providers may charge fees. See https://github.com/FUDHIGE/wallet-tracker-pin/blob/v2.8/README.en.md for data use and permissions.
+Never provide a wallet private key or seed phrase. The GMGN API signing key is a separate API credential. Use trusted providers for optional AI translation. Optional AI providers may charge fees. See https://github.com/FUDHIGE/wallet-tracker-pin/blob/v2.8.1/README.en.md for data use and permissions.

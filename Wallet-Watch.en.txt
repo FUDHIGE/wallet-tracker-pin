@@ -1,0 +1,20 @@
+Morning Goodnight · GMGN Toolkit v2.8.1
+Wallet Watch
+
+Open the side panel and choose Settings → Language → English. Keep global monitoring and Wallet Watch on. If you are upgrading, follow QUICKSTART.en.txt first. Wallet Watch runs in regular Chrome windows.
+
+Add a wallet
+Choose + to paste a public address or GMGN wallet URL, or search your local list. Check the selected chain. One 0x address can appear on BSC, Ethereum and Base. Add each network separately. Keep the GMGN tracking feed open to receive trades. You can see the latest trade without connecting an API. Click a name for wallet details or a token for its chart.
+
+Optional holdings
+Open API settings to see position value, PnL and ROI. Value is the USD value held by this wallet. The default list shows the top three tokens by value. Use the token picker to choose up to three. Review filters if positions seem missing. Transfers can affect cost and returns. Refreshes target five seconds when visible. Browser sleep, additional pages and API throttling can cause delays.
+
+Set up a new connection
+1. Choose Set up GMGN API. Enter an independent local password of at least eight characters twice. Generate your public key.
+2. Copy the full public key into the API key form at https://gmgn.ai/ai and prefer read-only access where available. Return to the extension with the API key. You can resume an unfinished setup from API settings.
+3. Enter your API key and local password. Check the test network and public address. Verify the connection and allow access to https://openapi.gmgn.ai/ when prompted.
+
+Use an existing connection
+Unlock saved credentials or choose Connect existing API to import your GMGN API key and its matching GMGN API signing file. The API key alone cannot restore the signing file. Never provide a wallet private key or recovery phrase. Keep the signing file and password private. If you use the optional file lookup instructions, share only the instructions.
+
+If the list is empty, check the network, the global and panel switches, and the GMGN feed. If holdings are missing, check the API status and filters. See QUICKSTART.en.txt for installation and the other panels.

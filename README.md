@@ -1,14 +1,18 @@
-<p align="center"><a href="https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8"><img src="docs/banner.png" width="100%" alt="猫宁古耐 v2.8 · 水面之下，尽收眼底。"></a></p>
+<p align="center"><a href="https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8.1"><img src="docs/banner.png" width="100%" alt="猫宁古耐 v2.8.1 · 现已支持中英文切换"></a></p>
 
-# 猫宁古耐 · GMGN 扩展工具箱 v2.8
+# 猫宁古耐 · GMGN 扩展工具箱 v2.8.1
 
-**[下载 v2.8 · Chrome 安装包](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8/wallet-tracker-pin-v2.8.zip)**　·　[版本说明](https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8)　·　[功能长图](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8/GMGN-v2.8.png)　·　[English](README.en.md)　·　[X @H1G3GMGN](https://x.com/H1G3GMGN)
+**[下载 v2.8.1 · Chrome 安装包](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8.1/wallet-tracker-pin-v2.8.1.zip)**　·　[版本说明](https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8.1)　·　[英文海报](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8.1/GMGN-v2.8.1-English.png)　·　[English](README.en.md)　·　[X @H1G3GMGN](https://x.com/H1G3GMGN)
+
+**新版支持中英文切换。** 点击侧边栏左下角齿轮，在第一行「语言 Language」选择简体中文、English 或跟随浏览器。[查看设置位置](docs/language.png) · [English setup](docs/language-en.png)
+
+全新安装默认跟随 Chrome。中文浏览器显示简体中文，其他语言显示英文。检测到旧版配置时默认保留中文，已有语言偏好优先。更改界面语言会保留钱包备注和喊单草稿原文。英文界面中，GM 表示白天模式，GN 表示夜间模式。
 
 在 Chrome 侧边栏看 GMGN 钱包成交，选中刚买的 BSC 代币就能写 Pump 喊单。你可以直接用原文，也可以先让 AI 翻译润色。**预览不会发帖，确认后才会向 Pump 提交。**
 
 基础监测和喊单助手免费使用。查看持仓需要 GMGN API，选用 AI 时服务商可能收费。插件不会代你下单，也不需要链上钱包私钥或助记词。
 
-## v2.8 的四个面板
+## v2.8.1 的四个面板
 
 <table>
 <tr>
@@ -41,7 +45,7 @@
 
 ## 安装与升级
 
-1. 下载 `wallet-tracker-pin-v2.8.zip`，解压后找到含 `manifest.json` 的 `wallet-tracker-pin` 文件夹。
+1. 下载 `wallet-tracker-pin-v2.8.1.zip`，解压后找到含 `manifest.json` 的 `wallet-tracker-pin` 文件夹。
 2. **首次安装**时打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择该文件夹。请保留这个目录。
 3. **从旧版升级**时，备份旧目录，把解压后的文件覆盖到原加载路径，再重新加载原扩展。不要卸载旧扩展或同时运行两份。
 4. 刷新 [GMGN 追踪页](https://gmgn.ai/follow)，展开关注的链和分组，确认列表正在更新。在工具栏点击鳄鱼眼图标打开侧边栏，核对名单和提醒规则。

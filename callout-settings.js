@@ -1,4 +1,5 @@
 (()=>{
+  const askConfirm=s=>confirm(globalThis.WtpLang?.text(s)??s);
   if(!globalThis.CallDesk)return;
   const {ask,reload}=CallDesk,$=id=>document.getElementById(id);
   const providers={
@@ -8,6 +9,14 @@
     router:['openai/gpt-5.4-nano','https://openrouter.ai/keys','openrouter.ai'],custom:['','','']
   };
   let saved;
+  const defaultEN='Use natural, concise Crypto Twitter English. Keep memes, humor, uncertainty and the original tone. For a small test buy, try “dipped a toe in”. Preserve coin names, $Tickers, numbers and disclosures. Avoid forced slang, emojis or hype.';
+  const defaultDisplay=()=>globalThis.WtpLang?.en?defaultEN:saved.defaultStyle;
+  const displayPrompt=()=>saved.prompt?.trim()&&saved.prompt!==saved.defaultStyle?saved.prompt.trim():defaultDisplay();
+  globalThis.WtpLang?.listen(()=>{
+    if(!saved)return;
+    if([saved.defaultStyle,defaultEN].includes($('prompt').value))$('prompt').value=defaultDisplay();
+    if(saved.open)$('activeStyle').textContent=displayPrompt();
+  });
   function action(id,status,fn){
     $(id).onclick=async e=>{
       if(!e.isTrusted)return;
@@ -24,13 +33,13 @@
   }
   $('base').oninput=()=>{$('key').value=''};
   $('vendor').onchange=configAi;
-  $('styleReset').onclick=()=>{if(saved){$('prompt').value=saved.defaultStyle;$('prompt').focus()}};
+  $('styleReset').onclick=()=>{if(saved){$('prompt').value=defaultDisplay();$('prompt').focus()}};
   async function state(){
     const previous=saved;
     saved=await ask('aiStatus');
-    if(saved.configured||previous?.configured||!$('prompt').value.trim())$('prompt').value=saved.prompt?.trim()||saved.defaultStyle;
+    if(saved.configured||previous?.configured||!$('prompt').value.trim())$('prompt').value=displayPrompt();
     $('styleInfo').hidden=!saved.open;
-    $('activeStyle').textContent=saved.open?(saved.prompt?.trim()||saved.defaultStyle):'';
+    $('activeStyle').textContent=saved.open?(displayPrompt()):'';
     $('styleEditor').open=true;
     $('aiState').textContent=saved.configured?saved.model+' · '+(saved.open?'已解锁':'已锁定'):'未配置';
     $('saved').hidden=!saved.configured;$('edit').hidden=saved.configured;
@@ -65,17 +74,17 @@
   action('unbind','pumpNote',async()=>{await ask('unbind');await target()});
   $('replace').onclick=()=>{
     $('edit').hidden=false;$('vendor').value=saved.provider;configAi();
-    $('model').value=saved.model;$('base').value=saved.base;$('prompt').value=saved.prompt?.trim()||saved.defaultStyle;$('styleEditor').open=true;$('styleInfo').hidden=true;
+    $('model').value=saved.model;$('base').value=saved.base;$('prompt').value=displayPrompt();$('styleEditor').open=true;$('styleInfo').hidden=true;
   };
   action('lock','aiNote',async()=>{await ask('aiLock');await state()});
   action('unlock','aiNote',async()=>{await ask('aiUnlock',{pass:$('unlockPass').value});await state();return '本次解锁最长 8 小时'});
   action('forget','aiNote',async()=>{
-    if(!confirm('仅删除本机的喊单 AI 配置和密钥？不会撤销服务商的密钥。'))return;
+    if(!askConfirm('仅删除本机的喊单 AI 配置和密钥？不会撤销服务商的密钥。'))return;
     await ask('aiDelete');$('prompt').value='';configAi();await state();return '已删除本机 AI 配置';
   });
   for(const btn of ['test','saveAi'])action(btn,'aiNote',async()=>{
     const provider=$('vendor').value,host=providers[provider][2],test=btn==='test';
-    const data={provider,base:$('base').value,model:$('model').value,key:$('key').value,prompt:$('prompt').value};
+    const data={provider,base:$('base').value,model:$('model').value,key:$('key').value,prompt:$('prompt').value===defaultEN?saved.defaultStyle:$('prompt').value};
     if(!test)data.pass=$('pass').value;
     if(!data.key||!data.model)throw Error('请填写模型和密钥');
     if(host&&!await chrome.permissions.request({origins:['https://'+host+'/*']}))throw Error('未授予该服务商的访问权限');

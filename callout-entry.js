@@ -1,4 +1,5 @@
 // The original worker and all its listeners remain intact.
+importScripts('i18n/en.js','i18n/lang.js');
 importScripts('background.js');
 importScripts('callout-ai.js','callout-pump.js','callout-worker.js');
 

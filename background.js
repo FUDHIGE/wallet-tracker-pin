@@ -29,8 +29,8 @@ function flush() {
     const items = [...groups.values()];
     const total = items.reduce((sum, g) => sum + g.count, 0);
     const lines = items.slice(0, 3).map(g => g.title.slice(0, 20) + ' ×' + g.count + ' · ' + g.body.split('\n')[0].slice(0, 26));
-    if (items.length > 3) lines.push('另有 ' + (items.length - 3) + ' 个分组');
-    show(tab, '提醒汇总 · ' + items.length + ' 组 · ' + total + ' 条', lines.join('\n'), now);
+    if (items.length > 3) lines.push(globalThis.WtpLang?.en ? '+'+(items.length-3)+' more groups' : '另有 ' + (items.length - 3) + ' 个分组');
+    show(tab, globalThis.WtpLang?.en ? 'Alert summary · '+items.length+' groups · '+total+' alerts' : '提醒汇总 · ' + items.length + ' 组 · ' + total + ' 条', lines.join('\n'), now);
     pending.delete(tab);
   }
   if (Number.isFinite(next)) timer = setTimeout(flush, Math.max(0, next - Date.now()));
@@ -80,7 +80,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   flush(); // 先处理排队的提醒
   const now = Date.now();
   if (nextSlot(tab, now) <= now) {
-    show(tab, m.count > 1 ? title + ' · ' + m.count + ' 条' : title, body, now);
+    show(tab, m.count > 1 ? title + ' · ' + m.count + (globalThis.WtpLang?.en?' alerts':' 条') : title, body, now);
     return;
   }
   if (!pending.has(tab)) pending.set(tab, new Map());

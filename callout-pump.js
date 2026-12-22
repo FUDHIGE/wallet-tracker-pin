@@ -286,7 +286,7 @@ const CallPump=(()=>{
     if(ok==='posted')return {kind:'posted',msg:updating?'喊单已更新':'喊单已发布'};
     return {kind:'unknown',msg:throttled?'Pump 喊单请求受限，请稍后核对是否发布。草稿已保留，不会自动重发':'尚未收到发布确认，请先在 Pump 核对，不会自动重发'};
   }
-  function notice(ca,msg,kind){
+  function notice(ca,msg,kind,prefix){
     if(window!==top||location.origin!=='https://pump.fun'||location.pathname.toLowerCase().replace(/\/$/,'')!=='/coin/'+ca)return false;
     globalThis.__wtpCalloutNotice?.remove();
     const status=document.createElement('aside');
@@ -294,7 +294,7 @@ const CallPump=(()=>{
     status.setAttribute('role','status');
     status.style.cssText='position:fixed;z-index:2147483647;top:16px;left:50%;transform:translateX(-50%);max-width:min(90vw,520px);padding:12px 16px;border-radius:12px;background:#12211e;color:#fff;box-shadow:0 4px 20px #0006;font:500 14px/1.6 system-ui;pointer-events:none';
     status.style.border='1px solid '+(['posted','progress'].includes(kind)?'#66dea7':'#e2a95b');
-    status.textContent='快捷喊单 · '+msg;
+    status.textContent=prefix+' · '+msg;
     document.body.append(status);globalThis.__wtpCalloutNotice=status;
     setTimeout(()=>status.remove(),kind==='posted'?5500:15000);
     return true;
@@ -328,7 +328,7 @@ const CallPump=(()=>{
     if(!sender?.tab?.id||t.id===sender.tab.id)fail('请从 GMGN 或喊单面板发起');
     const run={...t,sourceId:sender.tab.id,wallet:m.wallet,nonce:crypto.randomUUID(),slot:slot(m.wallet,m.ca),until:Date.now()+75000};
     busy=run;
-    const show=r=>inject(t.id,notice,[m.ca,r.msg,r.kind]).catch(()=>null);
+    const show=r=>inject(t.id,notice,[m.ca,globalThis.WtpLang?.text(r.msg)??r.msg,r.kind,globalThis.WtpLang?.text('快捷喊单')??'快捷喊单']).catch(()=>null);
     const finish=async r=>{if(r.kind!=='posted')await show(r);return r};
     try{
       const prev=(await ses.get(run.slot))[run.slot];

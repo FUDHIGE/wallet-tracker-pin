@@ -1,4 +1,5 @@
 (()=>{
+  const askConfirm=s=>confirm(globalThis.WtpLang?.text(s)??s);
   const $=id=>document.getElementById(id),local=chrome.storage.local,{call,esc:e}=Pv;
   if(chrome.extension.inIncognitoContext){document.body.textContent='贴身盯防仅在普通窗口使用。';return}
   let info={},mode='home',busy=false,serial=0;
@@ -52,6 +53,8 @@
       </ol>
       ${actions('start','verify','已拿到 API Key，下一步','稍后继续')}`;
   }
+  const lookup=()=>globalThis.WtpLang?.en?String.raw`Check only whether the official GMGN CLI file ~/.config/gmgn/keypair.pem (Windows: %USERPROFILE%\.config\gmgn\keypair.pem) exists. If found, open its folder and report the location so I can select it myself. Report if missing or inaccessible. Do not read the file, reveal, copy or upload credentials, search for wallet keys or seed phrases, or create or change files.`:findPrompt;
+  globalThis.WtpLang?.listen(()=>{if($('findText'))$('findText').value=lookup()});
   const findPrompt=String.raw`请在我这台电脑上检查 GMGN 官方 CLI 的默认文件 ~/.config/gmgn/keypair.pem（Windows 为 %USERPROFILE%\.config\gmgn\keypair.pem）是否存在。我需要在插件里自行选择 GMGN API 签名私钥文件。只检查这个路径的文件名，找到后请打开所在文件夹并告诉我位置，未找到或无法访问请直接说明。请勿打开或读取文件内容，不要展示、复制或上传任何凭证，不要搜索钱包私钥或助记词，不要创建或修改文件。`;
   function verifyStep(rows,importing){
     const intro=importing?`<h3>连接已有 GMGN API</h3>
@@ -60,7 +63,7 @@
       <p class="sub">也支持单独的 PKCS#8 PEM 文件（Ed25519 或 RSA）。请勿选择钱包私钥。</p>
       <div class="copyLine"><b>找不到文件？</b>${btn('findKey','复制 AI 查找指令')}</div>
       <p class="sub" id="findStatus" role="status">把指令发给能访问本机的 AI，只让它定位文件夹。请勿把文件或 API Key 发给 AI。</p>
-      <div id="manualCopy" hidden><textarea id="findText" aria-label="AI 查找指令" readonly rows="5" spellcheck="false">${e(findPrompt)}</textarea></div>
+      <div id="manualCopy" hidden><textarea id="findText" aria-label="AI 查找指令" readonly rows="5" spellcheck="false">${e(lookup())}</textarea></div>
       <p class="sub">仅凭 API Key 无法恢复 GMGN API 签名私钥。文件已丢失时，可返回「首次开通 GMGN API」创建新凭证。</p>`:
       `${flow(3)}<h3>粘贴 API Key，验证连接</h3><p>填写刚才从 GMGN 官网复制的 API Key。上一步由插件生成的公钥仅用于官网创建。</p>`;
     return `${intro}
@@ -91,7 +94,7 @@
     select();
   }
   function manage(r){
-    const content=r.connected?`<div class="hint"><b>专业版已连接</b><br>${new Date(r.until).toLocaleString('zh-CN',{hour12:false})} 自动锁定</div><div class="tools">${btn('lock','立即锁定')}</div>`:
+    const content=r.connected?`<div class="hint"><b>专业版已连接</b><br>${new Date(r.until).toLocaleString(globalThis.WtpLang?.locale||'zh-CN',{hour12:false})} 自动锁定</div><div class="tools">${btn('lock','立即锁定')}</div>`:
       `<p>本机已保存 GMGN API 凭证，输入解锁密码即可继续使用。</p>${pass()}<div class="tools">${btn('unlock','解锁 API','main')}</div>`;
     return content+`<div class="tools">${btn('import','导入已有 API')}${btn('replace',r.pub?'继续更换凭证':'更换凭证')}${btn('forget','断开并清除凭证','danger')}</div>`;
   }
@@ -126,7 +129,7 @@
   $('reset').onclick=async()=>{await local.set({pveLayout:{join:$('join').checked}});message('已重置浮窗位置',true)};
   $('clearList').onclick=async()=>{
     const rows=(await local.get('pveWallets')).pveWallets||[];
-    if(rows.length&&confirm('清除全部 '+rows.length+' 个重点钱包和看板快照？此操作无法撤销。')){
+    if(rows.length&&askConfirm('清除全部 '+rows.length+' 个重点钱包和看板快照？此操作无法撤销。')){
       await call('clearWallets');
       message('已清空重点钱包',true);
     }
@@ -152,7 +155,7 @@
     if(!button||busy||!ev.isTrusted)return;
     const op=button.dataset.op;
     busy=true;button.disabled=true;message('');
-    const original=button.textContent;
+    const original=globalThis.WtpLang?.source(button.firstChild)??button.textContent;
     try{
       if(['home','start','new','import','bind','verify','replace'].includes(op)){
         await show(op);
@@ -161,7 +164,7 @@
       }
       if(op==='findKey'){
         try{
-          await navigator.clipboard.writeText(findPrompt);
+          await navigator.clipboard.writeText(lookup());
           $('manualCopy').hidden=true;
           $('findStatus').textContent='✓ 指令已复制。请粘贴给能访问本机的 AI，找到后自行选择文件。请勿发送文件或 API Key。';
         }catch{
@@ -182,7 +185,7 @@
         return;
       }
       if(op==='forget'||op==='discard'){
-        if(!confirm(op==='forget'?'断开 API 并删除本机凭证及待绑定密钥对？请另行在 GMGN 撤销 API Key。':'删除本机待绑定的 GMGN API 签名私钥？对应的 API 公钥将不能用于本机连接。'))return;
+        if(!askConfirm(op==='forget'?'断开 API 并删除本机凭证及待绑定密钥对？请另行在 GMGN 撤销 API Key。':'删除本机待绑定的 GMGN API 签名私钥？对应的 API 公钥将不能用于本机连接。'))return;
         await call(op);await show(op==='discard'?'start':'home');return;
       }
       if(op==='lock'){await call('lock');await show();return}
@@ -204,7 +207,7 @@
       }
     }catch(err){message(err.message)}
     finally{
-      if(op!=='copy')button.textContent=original;
+      if(op!=='copy'&&!button.childElementCount)button.textContent=original;
       button.disabled=false;busy=false;
     }
   });

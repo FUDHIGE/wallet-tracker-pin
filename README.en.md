@@ -1,17 +1,21 @@
-<p align="center"><a href="https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8"><img src="docs/banner.png" width="100%" alt="猫宁古耐 v2.8 · GMGN Extension Toolkit"></a></p>
+<p align="center"><a href="https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8.1"><img src="docs/banner.png" width="100%" alt="Morning Goodnight v2.8.1 · GMGN Extension Toolkit"></a></p>
 
-# 猫宁古耐 · GMGN Extension Toolkit v2.8
+# Morning Goodnight · GMGN Extension Toolkit v2.8.1
 
-**[Download v2.8 for Chrome](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8/wallet-tracker-pin-v2.8.zip)** · [Release notes](https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8) · [Feature poster](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8/GMGN-v2.8.png) · [Quick start](QUICKSTART.en.txt) · [简体中文](README.md) · [X @H1G3GMGN](https://x.com/H1G3GMGN)
+**[Download v2.8.1 for Chrome](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8.1/wallet-tracker-pin-v2.8.1.zip)** · [Release notes](https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8.1) · [English poster](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8.1/GMGN-v2.8.1-English.png) · [Quick start](QUICKSTART.en.txt) · [简体中文](README.md) · [X @H1G3GMGN](https://x.com/H1G3GMGN)
+
+**New in v2.8.1 · Switch to English.** Click the gear in the lower-left corner of the side panel. In the first row, select **Language → English**. [See the setting](docs/language-en.png) · [Wallet Watch guide](Wallet-Watch.en.txt)
+
+New installs follow Chrome. Auto selects Simplified Chinese for a Chinese browser and English otherwise. If you already have settings saved, the interface stays in Chinese until you choose a language. Look for **语言 Language**. Switching languages leaves wallet labels and drafts as written. In English, choose GM for light mode or GN for dark mode.
 
 Use the **free BSC Pump callout assistant** to select a recent trade, preview your draft and confirm a public post or update. Optional AI translation may incur provider fees.
 
-Spot several wallets buying the same token, track individual wallets and pin important trades in Chrome’s side panel. Basic monitoring needs no API. Viewing holdings requires GMGN API credentials. The interface is in Chinese.
+Spot several wallets buying the same token, track individual wallets and pin important trades in Chrome’s side panel. Basic monitoring needs no API. Viewing holdings requires GMGN API credentials.
 
 This independent extension is unaffiliated with GMGN or Pump. It never places trades or requires a wallet private key or seed phrase.
 
 <p align="center">
-<a href="docs/pump.png"><img src="docs/pump.png" width="24%" alt="Pump editor"></a> <a href="docs/popup-light.png"><img src="docs/popup-light.png" width="24%" alt="Wallet watchlist"></a> <a href="docs/popup-dark.png"><img src="docs/popup-dark.png" width="24%" alt="Multi-wallet signals"></a> <a href="docs/alerts.png"><img src="docs/alerts.png" width="24%" alt="Group alerts"></a>
+<a href="docs/pump-en.png"><img src="docs/pump-en.png" width="24%" alt="Pump editor"></a> <a href="docs/popup-light-en.png"><img src="docs/popup-light-en.png" width="24%" alt="Wallet watchlist"></a> <a href="docs/popup-dark-en.png"><img src="docs/popup-dark-en.png" width="24%" alt="Multi-wallet signals"></a> <a href="docs/alerts-en.png"><img src="docs/alerts-en.png" width="24%" alt="Group alerts"></a>
 <br><sub>Click a screenshot to enlarge it. All four panels use sample data.</sub>
 </p>
 
@@ -27,10 +31,10 @@ Open [GMGN’s wallet tracker](https://gmgn.ai/follow), expand the relevant netw
 
 | Panel | What it does |
 | --- | --- |
-| PUMP喊单助手 | Draft a BSC callout from recorded tokens. Preview, then explicitly confirm to submit a public post or update through the bound Pump tab. |
-| 贴身盯防 | Add a public address or GMGN wallet URL. Confirm the chain. Click the wallet name to view details. The basic view uses recent trades from the loaded feed. |
-| 共振面板 | By default, a second distinct wallet buying the same contract on the same chain within 15 minutes triggers a card. Repeat buys by one wallet count once. Recalculate from locally cached trades after changing filters. |
-| 强提醒设置 | Set group-specific trade direction, minimum value, highlighting, sound, pinning and desktop notifications. Drag rules to change priority. |
+| Pump Callouts | Draft a BSC callout from recorded tokens. Preview, then explicitly confirm to submit a public post or update through the bound Pump tab. |
+| Wallet Watch | Add a public address or GMGN wallet URL. Confirm the chain. Click the wallet name to view details. The basic view uses recent trades from the loaded feed. |
+| Signals | By default, a second distinct wallet buying the same contract on the same chain within 15 minutes triggers a card. Repeat buys by one wallet count once. Recalculate from locally cached trades after changing filters. |
+| Smart Alerts | Set group-specific trade direction, minimum value, highlighting, sound, pinning and desktop notifications. Drag rules to change priority. |
 
 ### Optional holdings
 

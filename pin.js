@@ -80,7 +80,7 @@
       return;
     }
     if (!checkPanel) {
-      checkPanel = document.createElement('aside');
+      checkPanel = document.createElement('aside');globalThis.WtpLang?.watch(checkPanel);
       checkPanel.setAttribute('aria-label','钱包追踪读取核对');
       checkPanel.style.cssText = 'position:fixed;z-index:2147483647;bottom:42px;left:12px;padding:12px;color:white;background:#142322;border-radius:10px;font:13px/1.6 sans-serif;pointer-events:none;white-space:pre-line';
       document.body.appendChild(checkPanel);
@@ -289,7 +289,7 @@
         const cachedGroups=saved.groups.map(g=>({...g,section:false,expected:null}));
         useRoster({groups:cachedGroups,records:saved.records},groups,walletG,walletN);
         restored.push(title);
-        rosterStatus.push(title+' 本机名单 '+saved.records.length+' 个 · '+new Date(saved.at).toLocaleString('zh-CN',{hour12:false}));
+        rosterStatus.push(title+' 本机名单 '+saved.records.length+' 个 · '+new Date(saved.at).toLocaleString(globalThis.WtpLang?.locale||'zh-CN',{hour12:false}));
       }
     }
     // 按组的先后顺序分配：一个钱包只归第一个命中的组
@@ -581,6 +581,7 @@
     c.style.transform = ''; c.style.top = ''; c.style.left = ''; c.style.right = ''; c.style.bottom = '';
     const tag = document.createElement('div');
     tag.className = 'gmgnpin-tag';
+    if(multi||!rule.label&&!rule.gid&&(!rule.gname||rule.gname==='高手'))globalThis.WtpLang?.watch(tag);
     tag.textContent = multi ? `${multi} 个钱包` : label;
     c.appendChild(tag);
     const key = rule.id + ':' + (it.side || '') + ':' + tokenOf(it);
@@ -621,7 +622,7 @@
       let alerts = document.getElementById('gmgnpin-alerts');
       if (!alerts) {
         alerts = document.createElement('div');
-        alerts.id = 'gmgnpin-alerts';
+        alerts.id = 'gmgnpin-alerts';globalThis.WtpLang?.watch(alerts);
         document.body.appendChild(alerts);
       }
       h = document.createElement('div');
@@ -655,6 +656,7 @@
       panels.set(rule.id, p);
     }
     p.el.style.setProperty('--gp-c', rule.color);
+    p.el.querySelector('.gp-name').toggleAttribute('data-user-name',!!(rule.label||rule.gid||rule.gname&&rule.gname!=='高手'));
     p.el.querySelector('.gp-name').textContent = label;
     return p;
   }
@@ -866,8 +868,8 @@
       b.timer = setTimeout(() => {
         nbuf.delete(rule.id);
         if (!document.hidden || !cfg.enabled || !cfg.rules.some(r => r.id === rule.id && r.on && r.notify)) return;
-        TrackerBridge.notify(rule.id, label, b.count, b.lines.join('\n') +
-          (b.count > 3 ? '\n…还有 ' + (b.count - 3) + ' 条' : ''));
+        TrackerBridge.notify(rule.id, globalThis.WtpLang?.en&&!rule.label&&!rule.gid&&(!rule.gname||rule.gname==='高手')?WtpLang.text(label):label, b.count, b.lines.join('\n') +
+          (b.count > 3 ? globalThis.WtpLang?.en?'\n…'+(b.count-3)+' more':'\n…还有 ' + (b.count - 3) + ' 条' : ''));
       }, 1500);
     }
     b.count++;
@@ -1055,7 +1057,7 @@
         multi = lst.length >= 2 ? lst.length : 0;
       }
       const act = side === 'buy' ? (Number(it.is_open_or_close) === 1 ? '建仓' : '买入') : (Number(it.is_open_or_close) === 1 ? '清仓' : '卖出');
-      const message = multi ? `${multi} 个钱包买入 ${sym}（${recent.get(tok).map((x) => x.name).join('、')}）` : `${name} ${act} ${sym} ${fmtUsd(usdOf(it))}`;
+      const message = globalThis.WtpLang?.en ? (multi ? multi+' wallets bought '+sym+' ('+recent.get(tok).map(x=>x.name).join(', ')+')' : name+' · '+WtpLang.text(act)+' '+sym+' '+fmtUsd(usdOf(it))) : multi ? `${multi} 个钱包买入 ${sym}（${recent.get(tok).map((x) => x.name).join('、')}）` : `${name} ${act} ${sym} ${fmtUsd(usdOf(it))}`;
 
       if (rule.pin) pinRow(r, it, rule, multi, label);
       if (rule.popup === 'bar' || rule.popup === 'toast') popup(rule, label, { side, tok, sym, name, usd: usdOf(it), act, id, it, row: r });

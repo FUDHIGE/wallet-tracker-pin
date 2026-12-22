@@ -186,7 +186,7 @@ function card(r, i) {
   <div class="hd" data-act="toggle">
     <span class="dot"></span>
     <div class="hm">
-      <div class="h1">${r.src === 'gmgn' ? chainBadge(r.chain) : ''}<span class="nm">${esc(ruleTitle(r))}</span>
+      <div class="h1">${r.src === 'gmgn' ? chainBadge(r.chain) : ''}<span class="nm" ${r.label||r.gid||(r.gname&&r.gname!=='高手')?'data-user-name':''}>${esc(ruleTitle(r))}</span>
       ${n == null ? '' : `<span class="chip" title="正在提醒的钱包数">${ic('users')}${n}</span>`}
       ${overlapChip(r)}</div>
       <div class="sum">${esc(summary(r))}</div>
@@ -293,7 +293,7 @@ $('cards').addEventListener('input', (e) => {
   const r = rule(c.dataset.id), k = e.target.dataset.k;
   if (k === 'label' || k === 'list') {
     r[k] = e.target.value; save();
-    if (k === 'label') c.querySelector('.nm').textContent = ruleTitle(r);
+    if (k === 'label') { const node=c.querySelector('.nm');node.toggleAttribute('data-user-name',!!r.label);node.textContent=ruleTitle(r); }
   }
 });
 
@@ -358,7 +358,7 @@ function status(reread=false) {
       const solGroups = groups.filter(g => g.chain === 'sol' && g.expected != null);
       const countsSol = solGroups.map(g => g.count + '/' + g.expected).join('、');
       const verifiedAt = d.synced && Number.isSafeInteger(d.solVerifiedAt) ? d.solVerifiedAt : 0;
-      const checked = verifiedAt ? new Date(verifiedAt).toLocaleString('zh-CN', {hour12:false}) : '';
+      const checked = verifiedAt ? new Date(verifiedAt).toLocaleString(globalThis.WtpLang?.locale||'zh-CN', {hour12:false}) : '';
       const solReport = (d.synced ? 'SOL 来自追踪页核实名单 · ' : '') +
         (checked ? '上次核对 ' + checked + (d.solReview ? ' · 待核对，沿用旧名单' : '') + ' · ' : '') +
         '本页钱包标签 ' + (d.walletCount ?? '—') + ' · ' + (d.retained ? 'SOL 已收起，使用上次核实名单 · ' : '') + '主链 ' + (d.primary || '—') + ' · SOL 追踪记录 ' + safeInt(d.typedSol) + ' · SOL 侧栏 ' + (countsSol || '未匹配到分组行') + ' · 候选地址 ' + safeInt(d.solCandidates)

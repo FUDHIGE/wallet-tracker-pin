@@ -66,6 +66,7 @@
     document.querySelector('#theme')?.before(b);
   }
   const host=document.createElement('div'),root=host.attachShadow({mode:'closed'});
+  globalThis.WtpLang?.watch(root);
   host.style.cssText=desk?'display:block;min-width:0':'all:initial!important;display:none!important;position:fixed!important;z-index:2147483646!important;top:78px!important;right:18px!important;width:min(365px,calc(100vw - 30px))!important';
   root.innerHTML=`<style>
     :host{--bg:#171a1e;--ink:#edf1f3;--soft:#23282e;--line:#30363d;--dim:#a9b3bf;--accent:#6ae1ab;--act:#143429;--field:#101216;color-scheme:dark}
@@ -142,16 +143,74 @@
     #confirmPicture{width:52px;border-radius:8px}
     #empty{font-size:12px;line-height:1.65}
     #empty b{display:block;font-size:14px;color:var(--ink);margin-bottom:5px}
-    #start{margin-top:12px}
-    #emptyFoot{display:flex;justify-content:space-between;margin-top:8px}
+
     button:enabled:hover,.plain:enabled:hover{filter:brightness(.95);color:var(--accent);background:var(--soft)}
     button:disabled{opacity:.52}
     :host([inline]) #receipt{padding:10px;box-shadow:none}
-  </style>
+   :host([lang=en]) #mediaRow,:host([lang=en]) .under{flex-wrap:wrap;gap:5px}
+ :host([lang=en]) #mediaRow button,:host([lang=en]) .under button{font-size:11.5px;padding-inline:2px}
+ :host([lang=en]) #ack,:host([lang=en]) #reopenDraft{height:auto;white-space:normal;padding-block:6px}
+ :host([lang=en]) #check .actions{flex-wrap:wrap}
+ :host([lang=en]) #check #send{white-space:normal;overflow-wrap:anywhere;height:auto;min-height:34px;padding:6px 8px}
+ :host([lang=en]) .coin>small{font-size:10.5px;max-width:39%}
+    article{container-type:inline-size}
+    #empty{padding:12px;line-height:1.55}
+    #empty b{line-height:20px;margin:0 0 5px}
+    #emptyHint{display:block;text-wrap:pretty}
+    #emptyFoot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+    #emptyFoot button{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;
+      font:550 12px/16px system-ui,"PingFang SC",sans-serif;
+      padding:6px 4px;min-width:0;min-height:32px;border-radius:8px;
+      color:var(--ink);background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+    #emptyFoot svg{color:var(--accent);flex:none}
+    #emptyFoot.needs-wallet #start{background:var(--primary);border-color:transparent;color:var(--on)}
+    #emptyFoot.needs-wallet #start svg{color:currentColor}
+    #emptyFoot button:hover{border-color:var(--accent);color:var(--accent);filter:none}
+    #emptyFoot.needs-wallet #start:hover{filter:brightness(.94)}
+    #emptyFoot button:active{opacity:.8}
+    #emptyFoot button:focus-visible{outline-offset:2px}
+    #check .actions{display:grid;grid-template-columns:minmax(56px,auto) minmax(0,1fr);align-items:stretch;gap:8px}
+    #check .actions #send,#check .actions #editAgain{height:auto;min-height:32px;white-space:normal;overflow-wrap:anywhere;max-width:100%;padding:6px 8px}
+    #check .actions #send{justify-self:stretch}
+    #check .actions #editAgain{min-width:max-content}
+    #check .actions #send:enabled:hover,#review:enabled:hover{background:var(--primary);color:var(--on);filter:brightness(.94)}
+    .coin span small{white-space:normal;overflow-wrap:anywhere;line-height:15px}
+    .coin>small{white-space:pre-line;overflow-wrap:anywhere}
+    @container(max-width:294px){
+      #emptyFoot button{gap:4px}
+      #emptyFoot{gap:6px}
+      #empty{padding:10px}
+      #emptyFoot svg{display:none}
+      .coin{gap:5px;padding-inline:5px}
+      .coin i{height:25px;width:25px}
+      .coin span small{font-size:10.5px}
+    }
+    @container(max-width:241px){
+      :host([lang=en]) #emptyFoot{grid-template-columns:1fr}
+      :host([lang=en]) #emptyFoot svg{display:block}
+      .coin span small{line-height:14px}
+      #aiSettings span{display:none}
+      .under #aiSettings{padding-inline:4px}
+      #check .actions{gap:6px}
+    }
+    @container(max-width:210px){
+      #emptyFoot{grid-template-columns:1fr}
+      #emptyFoot svg{display:block}
+      #check .actions{grid-template-columns:1fr}
+      .coin i{height:21px;width:21px}
+    }
+    .coin span small{text-wrap:balance}
+    .coin span small .tradeCount{white-space:nowrap}
+    @container(max-width:245px){
+      .coin span small .tradeCount{display:block}
+      .coin span small .separator{display:none}
+    }
+
+</style>
   <div id="receipt" hidden><span id="summary" role="status"></span><button class="plain" id="again" hidden>打开</button><button id="dismiss" aria-label="关闭提示">×</button></div>
   <article>
    <header><b>快捷喊单</b><small>BSC</small><button id="gear" class="plain">设置</button><button id="close" aria-label="收起并保留草稿">×</button></header>
-   <div id="empty"><b id="emptyTitle"></b><span id="emptyHint"></span><div id="emptyFoot"><button id="start">设置喊单</button><button class="plain" id="emptyAi">AI 设置</button></div></div>
+   <div id="empty"><b id="emptyTitle"></b><span id="emptyHint"></span><div id="emptyFoot"><button id="start"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg><span id="startLabel">设置喊单</span></button><button id="emptyAi"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8ZM19 2v6m-3-3h6"/></svg><span>AI 设置</span></button></div></div>
    <section hidden>
     <div id="writing">
      <div id="composeBox">
@@ -306,8 +365,13 @@
     for(const ca of order){
       const v=base.items.find(x=>x.ca===ca);if(!v)continue;
       const b=document.createElement('button'),left=document.createElement('span'),name=document.createElement('b'),small=document.createElement('small'),amount=document.createElement('small');
-      name.textContent=v.symbol;small.textContent=ca.slice(0,7)+'…'+ca.slice(-5)+'  ·  '+(v.side==='pve'?'PVE 持仓':v.count+' 笔买入')+(v.side==='sell'?' · 最近卖出':'');
-      amount.textContent=(v.usd!=null?'$'+v.usd.toFixed(2)+String.fromCharCode(10):'')+new Date(v.ts*1000).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+      name.textContent=v.symbol;small.textContent=ca.slice(0,7)+'…'+ca.slice(-5);
+      const separator=document.createElement('span'),tradeCount=document.createElement('span');
+      separator.className='separator';separator.textContent=' · ';
+      tradeCount.className='tradeCount';tradeCount.textContent=v.side==='pve'?'PVE 持仓':v.count+' 笔买入';
+      small.append(separator,tradeCount);
+      if(v.side==='sell')small.append(' · 最近卖出');
+      amount.textContent=(v.usd!=null?'$'+v.usd.toFixed(2)+String.fromCharCode(10):'')+new Date(v.ts*1000).toLocaleTimeString(globalThis.WtpLang?.locale||'zh-CN',{hour:'2-digit',minute:'2-digit'});
       const mark=document.createElement('i');drawLogo(mark,v);b.append(mark);left.append(name,small);b.className='coin';b.setAttribute('aria-pressed',String(ca===selection?.ca));b.append(left,amount);
       b.onclick=()=>{if(!lock&&ca!==selection?.ca)choose(v)};list.append(b);
     }
@@ -355,7 +419,8 @@
     $('chooser').hidden=!all.length||!!review;
     $('emptyTitle').textContent=cfg.on?'等待 BSC 成交':'设置你的喊单钱包';
     $('emptyHint').textContent=cfg.on?'保持 GMGN 钱包追踪页开启，或从贴身盯防的持仓详情选择代币。':'填写 Pump.fun 的 BSC 交易地址，开启监测后，近 24 小时买入的代币会出现在这里。';
-    $('start').textContent=cfg.on?'喊单设置':'设置喊单钱包';
+    $('emptyFoot').classList.toggle('needs-wallet',!cfg.on);
+    $('startLabel').textContent=cfg.on?'喊单设置':'设置喊单钱包';
     if(embedded)document.getElementById('quickSwitch').checked=cfg.requested!==false;
     if(!all.length){closePreview();$('ack').hidden=$('reopenDraft').hidden=true;selection=null;section.hidden=true;rows();msg('');$('target').textContent='';return}
     if(keep){

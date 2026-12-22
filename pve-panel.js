@@ -5,6 +5,7 @@
   if(sidebar&&!globalThis.WtpSide)return;
   const {esc:e,short,call}=Pv;
   const host=document.createElement('div'),root=host.attachShadow({mode:'closed'});
+  globalThis.WtpLang?.watch(root);
   const icon=(path,s=16)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
   const eye=icon('M2 10Q12 -2 22 10Q12 22 2 10Z M3 19q3 -2 6 0t6 0t6 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',35);
   const arrow=icon('M5 19L19 5M7 5H19V17',12);
@@ -181,7 +182,44 @@
   :host([data-inline]) .toast{position:fixed;bottom:12px}
   :host([data-inline]) footer{padding:0 2px}
   :host([data-float]) #tier{display:none}
-  </style>
+   :host([lang=en]) .pickbar{flex-wrap:wrap}
+ :host([lang=en]) .pickbar button{white-space:normal}
+ :host([lang=en]) .filters{overflow-wrap:anywhere}
+ :host([lang=en]) footer{flex-wrap:wrap;row-gap:2px}
+ :host([lang=en]) .history{font-size:10.5px}
+ :host([lang=en]) .labels .choose{font-size:10px;white-space:nowrap}
+ :host([lang=en]) button.save{white-space:normal}
+ @container(max-width:290px){
+ :host([lang=en]) .labels .choose{font-size:10px;padding-inline:2px}
+ :host([lang=en]) .history{grid-template-columns:1fr}
+ :host([lang=en]) .filters label{font-size:11px}
+ }
+  .empty{padding:12px;line-height:1.55;border-radius:12px}
+  .empty .strong{min-height:32px;padding:5px 12px;border-radius:8px;margin-top:12px}
+  .filters .pickbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin:6px 0;align-items:center}
+  .filters .pickbar button{min-height:24px;padding:2px 6px;background:var(--block);border:1px solid var(--line);border-radius:6px;white-space:nowrap}
+  .tokenmeta{flex-wrap:wrap}
+  .tokenmeta small{white-space:nowrap}
+  .history{font-variant-numeric:tabular-nums}
+  @container(max-width:290px){
+    .filters .pickbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .filters .pickbar span{grid-column:1/-1}
+    .history{grid-template-columns:1fr}
+    .history>span:nth-child(even){text-align:left}
+  }
+  @container(max-width:245px){
+    .positions .hold,.positions .labels{grid-template-columns:1fr 1fr 1fr;column-gap:5px;font-size:11px}
+    .positions .asset,.positions .labels .choose{grid-column:1/-1}
+    .positions .asset .thumb{display:grid}
+    .positions .hold{padding:4px 6px 6px;row-gap:2px}
+    .positions .labels{row-gap:5px;padding-inline:6px}
+    .positions .labels span:first-of-type,.hold>.value.usd{text-align:left}
+    .positions .labels span:nth-of-type(2),.hold>.value.result{text-align:center}
+    .positions .labels .choose{min-height:22px;padding:2px 6px;font-size:11px}
+    .tokenmeta button{min-height:24px}
+    .filters{margin-inline:0}
+  }
+</style>
   <section aria-label="贴身盯防 PVE 看板">
     <header><span class="drag">${grip}</span><span class="mark">${eye}</span>
       <span class="title" title="PVE 看板">贴身盯防</span><span class="count"></span><span id="tier"></span>
@@ -197,7 +235,7 @@
   let rosterNames=new Map();
   let cfg={},list=[],state={},watch=new Map(),fresh=new Map(),pending=new Map(),expanded=new Set(),menus='',editing=false,asked='',themeFn,rows=0;
   let layout={},lastMarkup='',toastTimer,queued,active=false,busy=false,dragging=false;
-  const ago=ts=>{let n=Math.max(0,Math.floor((Date.now()-ts)/1000));return n<60?n+' 秒前':n<3600?Math.floor(n/60)+' 分钟前':n<86400?Math.floor(n/3600)+' 小时前':new Date(ts).toLocaleDateString()};
+  const ago=ts=>{let n=Math.max(0,Math.floor((Date.now()-ts)/1000));return n<60?n+' 秒前':n<3600?Math.floor(n/60)+' 分钟前':n<86400?Math.floor(n/3600)+' 小时前':new Date(ts).toLocaleDateString(globalThis.WtpLang?.locale)};
   const money=(v,signed=false)=>v==null?'—':(signed&&v>0?'+':v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US',{notation:Math.abs(v)>=1e6?'compact':'standard',maximumFractionDigits:Math.abs(v)<1?5:2});
   const cls=n=>n==null||!n?'':n>0?'pos':'neg';
   const token=(w,t)=>{
@@ -338,7 +376,7 @@
             <button data-op="copy" title="复制 ${w.address}" aria-label="复制钱包地址" class="addr">${copy}</button>
             <span class="sp"></span>
             <button class="more" aria-label="更多" data-op="menu">•••</button>
-            ${s?`<button class="reveal" data-op="reveal" aria-expanded="${visible}" aria-label="${label}" title="${label} · ${e(new Date(s.at).toLocaleTimeString())} 更新">${visible?up:down}</button>`:''}
+            ${s?`<button class="reveal" data-op="reveal" aria-expanded="${visible}" aria-label="${label}" title="${label} · ${e(new Date(s.at).toLocaleTimeString(globalThis.WtpLang?.locale))} 更新">${visible?up:down}</button>`:''}
           </div>${trade}
         </div>${menu}
         ${s&&visible?`<div class="positions"><div class="labels">${picker(s,w,open,selected)}${labels}</div>${holdings(s,w,open,selected)}</div>`:''}
@@ -363,7 +401,7 @@
 
   function times(){
     for(const el of root.querySelectorAll('[data-ts]')){
-      const ts=+el.dataset.ts;el.textContent=ago(ts);el.title=new Date(ts).toLocaleString();
+      const ts=+el.dataset.ts;el.textContent=ago(ts);el.title=new Date(ts).toLocaleString(globalThis.WtpLang?.locale);
     }
   }
   let dock=null,joined=false,inSideSession=false;
