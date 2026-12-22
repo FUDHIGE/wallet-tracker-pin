@@ -2,7 +2,7 @@
 
 # 猫宁古耐 · GMGN 扩展工具箱 v2.8.1
 
-**[下载 v2.8.1 · Chrome 安装包](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8.1/wallet-tracker-pin-v2.8.1.zip)**　·　[版本说明](https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8.1)　·　[英文海报](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8.1/GMGN-v2.8.1-English.png)　·　[English](README.en.md)　·　[X @H1G3GMGN](https://x.com/H1G3GMGN)
+**[下载 v2.8.1 · Chrome 安装包](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8.1/wallet-tracker-pin-v2.8.1.zip)**　·　[版本说明](https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8.1)　·　[English](README.en.md)　·　[X @H1G3GMGN](https://x.com/H1G3GMGN)
 
 **新版支持中英文切换。** 点击侧边栏左下角齿轮，在第一行「语言 Language」选择简体中文、English 或跟随浏览器。[查看设置位置](docs/language.png) · [English setup](docs/language-en.png)
 

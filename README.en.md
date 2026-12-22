@@ -2,7 +2,7 @@
 
 # Morning Goodnight · GMGN Extension Toolkit v2.8.1
 
-**[Download v2.8.1 for Chrome](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8.1/wallet-tracker-pin-v2.8.1.zip)** · [Release notes](https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8.1) · [English poster](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8.1/GMGN-v2.8.1-English.png) · [Quick start](QUICKSTART.en.txt) · [简体中文](README.md) · [X @H1G3GMGN](https://x.com/H1G3GMGN)
+**[Download v2.8.1 for Chrome](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.8.1/wallet-tracker-pin-v2.8.1.zip)** · [Release notes](https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.8.1) · [Quick start](QUICKSTART.en.txt) · [简体中文](README.md) · [X @H1G3GMGN](https://x.com/H1G3GMGN)
 
 **New in v2.8.1 · Switch to English.** Click the gear in the lower-left corner of the side panel. In the first row, select **Language → English**. [See the setting](docs/language-en.png) · [Wallet Watch guide](Wallet-Watch.en.txt)
 
