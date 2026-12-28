@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>猫宁古耐 · v2.8.1 Settings Export</title>
+<style>
+:root{color-scheme:light dark;--bg:#f1f6f4;--sheet:#fff;--text:#14241f;--muted:#405d53;--accent:#047550;--edge:#c8ded5}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1413;--sheet:#14201e;--text:#eaf4f0;--muted:#a6c4b9;--accent:#75ebbc;--edge:#2a443b}}
+body{background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:5vh auto;padding:0 12px;max-width:620px}
+main{padding:clamp(18px,4vw,38px);background:var(--sheet);border-radius:22px;border:1px solid var(--edge)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+b{font-size:14px;color:var(--accent)}
+h1{font-size:26px;line-height:1.25;margin:24px 0 14px}
+p,li{color:var(--muted);margin:12px 0}
+button{background:none;color:var(--text);border:1px solid var(--edge);border-radius:9px;padding:8px 14px;font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+#export{background:#66dfac;color:#0a2a1f;font-weight:700;padding:12px 20px;margin:10px 0 0}
+[disabled]{opacity:.55;cursor:default}
+#status{font-weight:600;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<header><b>猫宁古耐　/　v2.8.1</b><button id="lang" hidden>English</button></header>
+<h1 id="title">导出旧版设置</h1>
+<section id="zh">
+<p>仅在此设备上导出强提醒规则、共振设置、贴身盯防名单、部分 PUMP 偏好和通用偏好。</p>
+<p>JSON 文件可能含明文地址和备注，请私下保存。密钥、登录凭证、交易记录、草稿、PUMP 钱包绑定和各功能总开关均不导出。</p>
+<p>确认文件已保存后，停用旧版，保留原目录。在新版「全局设置 → 配置备份与恢复」中选择「从文件恢复」。恢复会替换已勾选的配置。</p>
+</section>
+<section id="en" lang="en" hidden>
+<p>Export alert rules, Resonance settings, the Wallet Watch list, selected Pump preferences and general preferences on this device.</p>
+<p>Keep this JSON private. Addresses and notes are plain text. Keys, sessions, trades, drafts, Pump wallet bindings and master switches are excluded.</p>
+<p>After saving the file, disable v2.8.1 and keep its folder. In the new version, choose Settings → Backup &amp; restore → Restore from file. Selected categories will be replaced.</p>
+</section>
+<button id="export" disabled>导出 JSON</button>
+<div id="status" role="status" aria-live="polite">请从原版扩展的地址打开本页。Open this page from the original extension URL.</div>
+</main>
+<script src="../config.js"></script>
+<script src="../pve-shared.js"></script>
+<script src="export.js"></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+/* Circle panel */
+.cmCurrent .cmOpen b{color:var(--ok);font-weight:560}
+.cmCurrent+.startCard{margin-top:9px}
+#master{white-space:nowrap;cursor:pointer}
+#master.offline .dot{background:var(--gold)}
+#bar .mobile{min-width:0;white-space:nowrap;overflow:hidden}
+nav .inactive{opacity:.57}
+#bar .btn,#bar .sub{white-space:nowrap}
+.customMarket{padding:24px;max-width:800px;width:100%;margin:0 auto}
+.customMarket h1{font-size:20px}
+.break,.emptyChat,.by .name,.msg .say,.box .say{overflow-wrap:anywhere}
+#tokenForm label{display:block;margin:8px 0 4px;font-size:12px;color:var(--mut)}
+#tokenForm label:first-child{margin-top:0}
+#tokenForm p{margin:6px 0}
+#tokenForm select{width:100%;background:var(--card);color:var(--ink);border:0;font:inherit}
+#tokenForm button{min-height:36px}
+#tokenForm .red{font-size:12px}
+.startCard p,.emptyChat p{font-size:12px;color:var(--mut);line-height:1.55;margin:5px 0 8px}
+.startCard~.cmTopic .marketTags{padding-bottom:8px}
+.startCard~.cmTopic .cmOpen{display:flex;min-height:0;height:0}
+.startCard~.cmTopic .cmValue .link{justify-self:end;font-size:11px}
+.emptyChat{text-align:center;margin:8% auto 0;padding:12px;max-width:300px}
+.emptyChat h3{display:flex;align-items:center;justify-content:center;gap:5px;margin:6px 0;white-space:nowrap}
+.emptyChat>svg{color:var(--ok)}
+.sampleRank{display:grid;grid-template-columns:18px 24px minmax(0,1fr) 54px 56px;width:100%;text-align:left;gap:5px;padding:10px 6px;--size:24px;font-size:12px;background:var(--card);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-left:3px solid var(--accent);margin-bottom:7px;border-radius:10px}
+.sampleRank .rankName b,.sampleRank .rankWho{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sampleRank .right{text-align:right}
+.sampleRank small{font-size:10.5px}
+.sampleRank .net{display:none}
+.sampleRank .rankWho{margin-top:3px}
+#page .box .row .pic{width:20px;height:20px}
+#page .by .name{min-width:0;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip button:first-child,.tokenLink{min-width:0;max-width:138px;overflow:hidden;white-space:nowrap}
+.chip{min-width:0}
+.msg .coinPair{max-width:50%}
+.scopebar{flex-wrap:wrap}
+#page .top .title{white-space:nowrap}
+#page .top:has(.title) {gap:4px}
+#page .top .icon{width:24px}
+
+/* Keep chain and contract visible when a long ticker needs to shrink. */
+#currentChoice :is(.pageToken,.pageHint){gap:6px;padding:6px 7px;margin:1px 0 7px;border-radius:9px}
+#currentChoice .pageIdentity{gap:0;line-height:1.35}
+#currentChoice .pageMark{padding:2px 4px;font-size:11px}
+.sheet:has(#currentChoice) .line{padding:7px 3px;gap:6px;font-size:13px}
+.choiceIdentity,.assetFull .row{gap:5px}
+:is(.choiceIdentity,.pageIdentity,.assetIdentity) .net{flex:none}
+.sheet:has(#currentChoice,#tokenForm,.sendSnapshot,.scopebar,#findcoin)>.top{height:36px}
+:is(#currentChoice + .field,#tokenForm .field,.field:has(#query,#findcoin)){padding:6px 8px}
+.sheet .scopebar .toneBtn{height:30px;font-size:12px}
+.sheet .recipient{padding-bottom:5px}
+.sheet .sendCaption{margin-bottom:5px}
+.sheet .shareActions{padding-top:8px}
+
+/* Token detail, message search and reply previews. */
+.card.assetFull{padding:8px 9px;border-radius:10px}
+.assetFull .assetIdentity{--size:24px;font-size:14px;flex-wrap:nowrap}
+.assetFull .assetIdentity .pad{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;max-width:30%}
+.assetFull p,.assetFull .fullCap{margin:5px 0}
+.assetFull .marketTags{padding-bottom:4px}
+.assetFull+h3{margin:8px 0 5px;font-size:13px}
+.enterThread .tickerPair .chatPool{color:var(--btn);background:color-mix(in srgb,var(--btn) 11%,transparent)}
+.filters.callSearch{padding:5px 0;gap:3px}
+.messagePreview{padding:6px 8px;border-radius:8px}
+.messagePreview+.messagePreview{margin-top:5px}
+.messagePreview>.row{gap:4px;font-size:12px}
+.messagePreview>.row>b{min-width:2em}
+.messagePreview>.row>small{margin-left:auto;white-space:nowrap;font-size:11px}
+.messagePreview .coinPair{min-width:0;flex:0 1 auto}
+.messagePreview .say{font-size:13px;line-height:1.45;margin-top:2px}
+@media(max-width:380px){
+ #bar .mobile{max-width:105px}
+ #bar .btn,#bar .sub{gap:3px;padding:0 6px}
+ #page .top:has(.title) .title{font-size:14px}
+ #page .top:has(.title) .badge{font-size:10px;padding:2px 4px}
+ .sampleRank{grid-template-columns:15px 19px minmax(0,1fr) 48px 44px;gap:3px;font-size:11px;--size:19px}
+ .chip button:first-child{max-width:96px}
+ #page .top:has(.title) .icon{width:21px}
+}
+@media(max-width:300px){
+ #currentChoice .pageToken>.i{display:none}
+ .sheet:has(#currentChoice) .line{gap:4px;padding-inline:1px}
+ .choiceIdentity,.assetFull .assetIdentity{gap:3px}
+ .messagePreview>.row{gap:3px}
+}
+
+/* One-post verification choice, also used on the share preview. */
+.callIntent{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:22px;margin:0 0 3px;color:var(--mut);font-size:11px}
+.callIntent>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.callIntent button{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:23px;color:var(--mut);font-size:11.5px;white-space:nowrap}
+.callIntent button:hover,.callIntent button[aria-pressed=true]{color:var(--ok)}
+.callIntent button .check{width:14px;height:14px;flex:none;border-radius:4px}
+.callIntent button .check svg{width:11px;height:11px}
+#overlay .callIntent{margin:7px 0 10px}
+.write:has(.callIntent) .tools .primary{flex:none;white-space:nowrap;padding-inline:8px}
+@media(max-width:310px){.write:has(.callIntent) .tools .primary{padding-inline:5px;font-size:11px}.write:has(.callIntent) .tools .tokenArt{display:none}}

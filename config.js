@@ -16,7 +16,7 @@ const GP = (() => {
       on: true,
       src: 'gmgn',            // gmgn：GMGN 追踪分组；custom：自定义名单
       gid: '', gname: '',     // 选中的 GMGN 分组（id 优先，名字兜底）
-      chain: '',              // 组里钱包所在的链（sol / bsc / evm / multi），只用来显示
+      chain: '',              // 组里钱包所在的链（sol / tron / evm / multi）
       label: '',              // 自定义名单的名字
       list: '',               // 自定义名单：每行「地址 备注」
       color: PALETTE[i % PALETTE.length][0],
@@ -111,17 +111,15 @@ const GP = (() => {
   // 同 ID 分组在多链同时加载时会带网络后缀。设置页与提醒逻辑必须命中同一个组。
   function resolveGroup(groups, rule) {
     const id = String(rule.gid ?? '');
-    const exact = id && groups.find(g => g.id === id);
+    const fixed = chain => ['sol','evm','tron'].includes(chain);
+    const fits = g => !(fixed(rule.chain) && fixed(g.chain) && rule.chain !== g.chain);
+    const exact = id && groups.find(g => g.id === id && fits(g));
     if (exact) return exact;
     if (!rule.gname) return null;
     const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
     const hits = groups.filter(g => norm(g.name) === norm(rule.gname));
     // 同名默认组可能跨链。某条链暂未挂载时，不要用另一条链的同名组替代。
-    if (hits.length === 1) {
-      const family = hits[0].chain;
-      if (['sol','evm'].includes(rule.chain) && ['sol','evm'].includes(family) && rule.chain !== family) return null;
-      return hits[0];
-    }
+    if (hits.length === 1) return fits(hits[0]) ? hits[0] : null;
     const sameChain = hits.filter(g => rule.chain && g.chain === rule.chain);
     return sameChain.length === 1 ? sameChain[0] : null;
   }

@@ -1,0 +1,30 @@
+/* In-flow and keyboard accessible. Keep both choices visible even on
+   a small screen while the expanded privacy details scroll independently. */
+#usageNotice{
+  flex:none;display:flex;flex-direction:column;gap:8px;min-width:0;
+  max-height:max(88px,42dvh);margin:7px 0;padding:10px 11px;
+  color:var(--ink);background:var(--card);border:1px solid var(--line);
+  border-radius:12px;font-size:var(--d-label,12px);line-height:1.5;
+}
+#usageNotice:has(details[open]){max-height:max(112px,56dvh)}
+#usageNotice .unBody{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overflow-wrap:anywhere}
+#usageNotice .unHead{display:flex;align-items:center;gap:6px;font-size:var(--d-body,13px);line-height:1.4}
+#usageNotice .unHead svg{flex:none;color:var(--ok)}
+#usageNotice p{margin:4px 0 0;color:var(--mut)}
+#usageNotice summary{cursor:pointer;color:var(--ok);width:fit-content;padding-top:4px}
+#usageNotice summary:focus-visible{outline-offset:-2px}
+#usageNotice .unActions{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#usageNotice button{
+  min-height:var(--d-hit,30px);font-size:var(--d-label,12px);font-weight:600;
+  border-radius:8px;background:var(--hover);white-space:normal;
+  padding:4px;line-height:1.3;overflow-wrap:anywhere
+}
+#usageNotice #usageAccept{background:var(--ok);color:var(--btn)}
+#usageNotice button:hover{filter:brightness(1.08)}
+@media(max-width:300px),(max-height:490px){
+  #usageNotice{gap:6px;padding:7px 8px;margin-block:5px;max-height:max(88px,52dvh)}
+  #usageNotice .unBody{line-height:1.42}
+  #usageNotice .unBody::-webkit-scrollbar{width:4px}
+  #usageNotice .unBody::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+  #usageNotice .unActions{gap:6px}
+}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh"><head><meta charset="utf-8"><title>猫宁古耐 · GMGN扩展工具箱</title>
+<html lang="zh"><head><meta charset="utf-8"><script src="density.js"></script><title>猫宁古耐 · GMGN扩展工具箱</title>
 <style>
 :root{--bg:#0d0f12;--card:#15181d;--bd:#22262d;--fg:#e8ecf1;--mut:#7d8693;--hov:#1c2026;--in:#1b1f25;--sh:0 1px 0 rgba(255,255,255,.03) inset,0 6px 18px rgba(0,0,0,.25);--ok:#2fd27c;--warn:#ffab40;--danger:#ff4d6a;color-scheme:dark}
 :root[data-theme=light]{--bg:#f4f5f7;--card:#fff;--bd:#e5e7ec;--fg:#14171c;--mut:#6b7380;--hov:#f1f3f6;--in:#f3f4f7;--sh:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.05);--ok:#12a85e;--warn:#d97800;color-scheme:light}
@@ -209,7 +209,8 @@ textarea{width:100%;height:84px;padding:7px 9px;font:11.5px/1.5 ui-monospace,Men
 #setup #styleEditor #prompt{height:auto;min-height:105px;padding:7px 9px;font:12.5px/1.55 system-ui,sans-serif;resize:vertical;field-sizing:content;max-height:245px}
 #setup #styleReset{display:block;margin:0 0 4px auto;color:var(--accent);background:transparent;font-size:12px;min-height:24px;padding:0 2px}
 #setup #activeStyle{white-space:pre-wrap;overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="sidebar.css"><link rel="stylesheet" href="tide.css"><link rel="stylesheet" href="tide-palette.css"><link rel="stylesheet" href="i18n/layout.css"></head><body>
+</style><link rel="stylesheet" href="sidebar.css"><link rel="stylesheet" href="tide.css"><link rel="stylesheet" href="tide-palette.css"><link rel="stylesheet" href="i18n/layout.css"><link rel="stylesheet" href="circle-host.css"><link rel="stylesheet" href="backup-ui.css"><link rel="stylesheet" href="platform-settings.css">
+<link rel="stylesheet" href="density-panel.css"><link rel="stylesheet" href="density-settings.css"></head><body>
 <div class="top">
   <div class="logo"><img id="logoImg" src="logo.png" alt="Pinky" title="猫宁古耐 · GMGN扩展工具箱"></div>
   <div class="ttl"><span id="buildInfo"><span id="buildVersion"></span> · 非 GMGN 官方</span></div>
@@ -280,14 +281,43 @@ textarea{width:100%;height:84px;padding:7px 9px;font:11.5px/1.5 ui-monospace,Men
 <div id="tideShell" hidden>
 <aside id="rail"><nav id="routes" role="tablist" aria-orientation="vertical" aria-label="功能导航"></nav><div class="stretch"></div></aside>
 <div id="dashboard">
+<section id="buildNotice" data-verbatim hidden>
+  <div role="status"><strong id="buildTarget"></strong><span id="buildRunning"></span></div>
+  <button id="buildLoad" type="button" hidden></button>
+</section>
 <div id="viewport">
+<section id="circle" hidden></section>
 <div id="deskPages">
 <section id="compose"><div class="tHead"><b>PUMP喊单助手</b><span class="chainTag">BSC</span><div class="stretch"></div><button id="composePrefs" title="喊单设置" aria-label="喊单设置"></button><label class="tg" title="启用快捷喊单"><input id="quickSwitch" type="checkbox" aria-label="启用快捷喊单"><i></i></label></div><div id="editor"></div></section>
-<section id="preferences"><div class="tHead"><button class="previous" aria-label="返回"></button><b>全局设置</b></div>
-<div class="sheet"><label class="pref">语言 Language<select id="wtpLanguage" aria-label="语言 Language"><option value="auto">跟随浏览器</option><option data-verbatim value="zh-CN">简体中文</option><option value="en">English</option></select></label><label class="pref">显示模式<select id="look"><option value="auto">跟随系统</option><option value="light">猫宁</option><option value="dark">古耐</option></select></label><div id="volHere"></div></div>
-<div class="sheet"><button data-page="rules">本机名单与提醒</button><button id="accessPage">持仓显示 · GMGN API</button><button data-page="pump">PUMP喊单助手</button><button data-page="ai">AI 翻译润色</button></div>
+<section id="preferences"><div class="tHead"><button class="previous" aria-label="返回" title="返回"></button><b>全局设置</b></div>
+<div class="sheet"><label class="pref">语言 Language<select id="wtpLanguage" aria-label="语言 Language"><option value="auto">跟随浏览器</option><option data-verbatim value="zh-CN">简体中文</option><option value="en">English</option></select></label><label class="pref">显示模式<select id="look"><option value="auto">跟随系统</option><option value="light">猫宁</option><option value="dark">古耐</option></select></label><label class="pref densityPref" data-verbatim><span><span id="densityLabel">显示密度</span><small id="densityStatus" role="status"></small></span><select id="displayDensity" aria-label="显示密度" aria-describedby="densityStatus"><option value="auto">自动适配</option><option value="compact">紧凑</option><option value="comfort">舒适</option><option value="large">大字</option></select></label><div id="volHere"></div></div>
+<div class="sheet"><button data-page="rules">本机名单与提醒</button><button id="accessPage">持仓显示 · GMGN API</button><button data-page="pump">PUMP喊单助手</button><button data-page="ai">AI 翻译润色</button><button data-page="backup"><span id="backupEntry" data-verbatim>配置备份与恢复</span></button></div>
 </section>
-<div id="callSettings"><div class="tHead"><button class="previous" aria-label="返回"></button><b id="prefTitle"></b><div class="stretch"></div><button id="deskTab" title="在独立页面打开" aria-label="在独立页面打开"></button></div><div id="setup">
+<section id="backup" hidden>
+<div class="tHead"><button class="previous" aria-label="返回" title="返回"></button><b id="backupTitle" data-verbatim>配置备份与恢复</b></div>
+<div data-verbatim>
+  <div class="bkBox" id="bkActions">
+    <button id="bkExport" type="button">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <span><strong></strong><small></small></span>
+    </button>
+    <button id="bkImport" type="button">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <span><strong></strong><small></small></span>
+    </button>
+  </div>
+  <input id="bkFile" type="file" accept=".json,application/json" hidden>
+  <div role="status" aria-live="polite" id="bkStatus"></div>
+  <section class="bkBox" id="bkPreview" hidden>
+    <div class="bkInfo"><b id="bkHeading"></b><small id="bkDate"></small></div>
+    <div id="bkRows"></div>
+    <p id="bkNotice"></p>
+    <div id="bkButtons"><button id="bkCancel" type="button"></button><button id="bkApply" type="button"></button></div>
+  </section>
+  <div id="bkAbout"><b></b><p></p><p></p><p></p></div>
+</div>
+</section>
+<div id="callSettings"><div class="tHead"><button class="previous" aria-label="返回" title="返回"></button><b id="prefTitle"></b><div class="stretch"></div><button id="deskTab" title="在独立页面打开" aria-label="在独立页面打开"></button></div><div id="setup">
 <section>
 <div class="row"><h2>我的交易钱包</h2><label class="check"><input type="checkbox" id="on" checked>启用快捷喊单</label></div>
 <p id="walletHelp">填写你在 Pump.fun 交易的 BSC 钱包公开地址，并将它加入 GMGN 追踪列表。请保持监测总开关开启。</p>
@@ -329,13 +359,15 @@ textarea{width:100%;height:84px;padding:7px 9px;font:11.5px/1.5 ui-monospace,Men
 </div></div>
 </div>
 </div><div id="volumePopup" hidden></div>
-<footer id="signature"><div class="signatureRow"><span class="credit"><a class="xhome cursor-interaction" href="https://x.com/H1G3GMGN" target="_blank" rel="noopener noreferrer" aria-label="在 X 上查看 @H1G3GMGN" title="@H1G3GMGN ↗"><svg viewBox="2 2 21 21" aria-hidden="true" fill="currentColor"><path d="M18.9 2H22l-7.01 8.02L23.23 22h-6.46l-5.06-7.35L5.28 22H2.16l8.13-9.3L2.41 2h6.61l4.58 6.54L18.9 2Zm-1.12 17.9h1.74L8.07 4.02H6.19L17.78 19.9Z"/></svg></a><a class="xhome github cursor-interaction" href="https://github.com/FUDHIGE" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看 FUDHIGE" title="GitHub · FUDHIGE ↗"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .297C5.37.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.725-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.754-1.335-1.754-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.237 1.838 1.237 1.07 1.835 2.809 1.305 3.495.998.108-.775.418-1.305.762-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.097.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a><span class="motto">水面之下，尽收眼底。</span></span><div class="stretch"></div><span id="masterText"></span></div></footer>
+<footer id="signature"><div class="signatureRow"><span class="credit"><a class="xhome cursor-interaction" href="https://x.com/H1G3GMGN" target="_blank" rel="noopener noreferrer" aria-label="在 X 上查看 @H1G3GMGN" title="在 X 上查看 @H1G3GMGN"><svg viewBox="2 2 21 21" aria-hidden="true" fill="currentColor"><path d="M18.9 2H22l-7.01 8.02L23.23 22h-6.46l-5.06-7.35L5.28 22H2.16l8.13-9.3L2.41 2h6.61l4.58 6.54L18.9 2Zm-1.12 17.9h1.74L8.07 4.02H6.19L17.78 19.9Z"/></svg></a><a class="xhome github cursor-interaction" href="https://github.com/FUDHIGE" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看 FUDHIGE" title="在 GitHub 上查看 FUDHIGE"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .297C5.37.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.725-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.754-1.335-1.754-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.237 1.838 1.237 1.07 1.835 2.809 1.305 3.495.998.108-.775.418-1.305.762-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.097.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a><span class="motto">水面之下，尽收眼底。</span></span><div class="stretch"></div><span id="masterText"></span></div></footer>
 </div></div>
 <script src="i18n/en.js"></script><script src="i18n/lang.js"></script>
 <script src="config.js"></script>
 <script src="sounds.js"></script>
 <script src="roster-ui.js"></script>
+<script src="usage.js"></script>
 <script src="popup.js"></script>
+<script src="build-status.js"></script>
 <script src="pve-popup.js"></script>
 <script src="resonance.js"></script>
 <script src="resonance-settings.js"></script>
@@ -343,8 +375,13 @@ textarea{width:100%;height:84px;padding:7px 9px;font:11.5px/1.5 ui-monospace,Men
 <script src="pve-shared.js"></script>
 <script src="sidebar-sort.js"></script>
 <script src="sidebar.js"></script>
+<script src="circle/networks.js"></script>
+<script src="circle-host.js"></script>
 <script src="tide.js"></script>
 <script src="pve-panel.js"></script>
 <script src="callout-ui.js"></script>
 <script src="callout-settings.js"></script>
+<script src="settings-backup.js"></script>
+<script src="backup-ui.js"></script>
+<script src="platform-settings.js"></script>
 </body></html>

@@ -1,0 +1,12 @@
+#historySettings .card{display:flex;flex-direction:column;gap:7px}
+#historySettings .historyNote{line-height:1.55}
+#historySettings .small{font-size:11.5px}
+#historySettings .line{min-height:32px}
+.historyDays,.historyDates,.historyPager{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.historyDays .mini,.historyDates .mini{flex:auto;min-width:0;white-space:nowrap;font-size:11.5px;padding:3px 5px}
+.historyDays .active,.historyDates .active{color:var(--ok);background:var(--soft)}
+.historyDates{margin:0 0 5px;flex-shrink:0}
+.historyStep,.historyPager{color:var(--mut);font-size:12px;min-height:28px;margin:5px 0;gap:12px;width:100%;text-align:center}
+button.historyStep{color:var(--ok);background:var(--soft);border-radius:7px}
+.historyPager button:disabled{opacity:.4}
+.results .messagePreview .say{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;overflow-wrap:anywhere}

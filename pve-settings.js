@@ -69,9 +69,9 @@
     return `${intro}
       <label>GMGN API Key<input id="key" type="password" autocomplete="off" maxlength="1024" placeholder="粘贴 GMGN 官网生成的 API Key" spellcheck="false"></label>
       ${pass(importing,importing?'设置本地解锁密码':'第 1 步设置的本地解锁密码')}
-      ${rows.length?'<label>验证用的重点钱包<select id="pick">'+rows.map(w=>'<option value="'+e(w.id)+'">'+e(Pv.short(w.address))+' · '+e(w.net.toUpperCase())+'</option>').join('')+'<option value="">手动填写其他公开地址</option></select></label><div id="selected" class="hint"></div>':''}
+      ${rows.length?'<label>验证用的重点钱包<select id="pick">'+rows.map(w=>'<option value="'+e(w.id)+'">'+e(Pv.short(w.address))+' · '+Pv.label(w.net)+'</option>').join('')+'<option value="">手动填写其他公开地址</option></select></label><div id="selected" class="hint"></div>':''}
       <div id="manual" class="split" ${rows.length?'hidden':''}>
-        <label>网络<select id="net">${Pv.chains.map(n=>'<option value="'+n+'">'+n.toUpperCase()+'</option>').join('')}</select></label>
+        <label>网络<select id="net">${Pv.options()}</select></label>
         <label>公开钱包地址<input id="addr" placeholder="粘贴完整的公开地址" maxlength="64" autocomplete="off" spellcheck="false"></label>
       </div>
       <p class="sub" id="testHint"></p>
@@ -147,7 +147,7 @@
     if(pass.length<8||!pass.trim())failAt('pass','本地解锁密码至少 8 位');
     if($('repeat')&&pass!==$('repeat').value)failAt('repeat','两次本地解锁密码不一致');
     const net=$('net')?.value,address=$('addr')?.value.trim();
-    if($('addr')&&!Pv.addr(net,address))failAt($('manual').hidden?'pick':'addr','请核对网络和公开钱包地址，输入完整的 '+net.toUpperCase()+' 地址');
+    if($('addr')&&!Pv.addr(net,address))failAt($('manual').hidden?'pick':'addr','请核对网络和公开钱包地址，输入完整的 '+Pv.label(net)+' 地址');
     return {pass,file,api,net,address};
   }
   $('steps').addEventListener('click',async ev=>{

@@ -1,0 +1,31 @@
+/* Scoped to the Settings entries and their separate authenticated frame. */
+#platformControls[hidden],#platformFrame[hidden],#privacyBody[hidden],#privacyActions [hidden] {display:none!important}
+#platformFrame{display:block;width:100%;flex:1;border:0;background:var(--bg);min-height:0}
+#dashboard:has(> #platformFrame:not([hidden]))>:is(#viewport,#signature){display:none!important}
+#platformControls h3{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12px;font-weight:600;margin:15px 5px 6px}
+#platformControls h3 small{color:var(--ok);border-radius:5px;padding:2px 5px;background:color-mix(in srgb,var(--ok) 10%,transparent);letter-spacing:.05em;font:600 10px/1.2 system-ui}
+#preferences .sheet .platformItem{gap:9px;border-radius:0;text-align:left;line-height:1.4;padding:5px 0;white-space:normal}
+.platformItem span{flex:1;min-width:0}
+.platformItem svg{height:15px;width:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#platformControls .platformItem svg:first-child{color:var(--ok);width:17px;height:17px}
+#privacyEntry small{font-size:12px;font-weight:500;min-width:0;color:var(--mut)}
+#privacyEntry[aria-expanded=true] svg{transform:rotate(90deg)}
+#preferences #privacyBody{display:block;min-height:0;text-align:left;padding:9px 0 11px;white-space:normal}
+#privacyBody p{font-size:12px;line-height:1.55;font-weight:400;margin:0 0 7px;color:var(--mut);overflow-wrap:anywhere}
+#privacyActions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#privacyActions #privacyStatus{font-size:12px;line-height:1.45;color:var(--fg);font-weight:500}
+#preferences #privacyConfirm{background:var(--cta);color:var(--contrast);min-height:32px;border-radius:9px;font-weight:600;padding:6px 11px;font-size:12px}
+#preferences #privacyConfirm[data-enabled=true]{color:var(--fg);background:var(--in);border:1px solid var(--bd)}
+#preferences #privacyConfirm:disabled{opacity:.6}
+#preferences :is(.platformItem,#privacyConfirm):focus-visible{outline:2px solid var(--ok);outline-offset:-1px}
+.settingsPortal #panel{padding:0}
+.settingsPortal #overlay:has(.groupSheet){padding:0;background:var(--bg)}
+.settingsPortal #overlay .groupSheet{height:100%;border:0;box-shadow:none;border-radius:0;padding:0 var(--panel-pad,9px)}
+.settingsPortal .groupForm,.settingsPortal .groupBody{flex:1;min-height:0}
+.settingsPortal .groupForm>.groupFoot:empty{display:none}
+.settingsPortal .groupBar{min-height:44px}
+.settingsPortal .groupBar>[data-group=close]~[data-group=close]{display:none}
+@media(max-height:740px){
+  :root:not([data-density=comfort]):not([data-density=large]) #preferences .sheet .platformItem{min-height:36px}
+  #platformControls h3{margin-top:10px}
+}

@@ -1,0 +1,18 @@
+#viewport:has(> #circle:not([hidden])){padding:0;overflow:hidden}
+#circle,#circle iframe{width:100%;height:100%;border:0;min-height:0;background:var(--bg)}
+#circle iframe{display:block}
+#dashboard:has(#circle:not([hidden])) #signature{display:none}
+#tab-circle{position:relative}
+#tab-circle.has-unread:after{content:"";position:absolute;right:2px;top:1px;width:7px;height:7px;border-radius:50%;background:var(--ok);outline:2px solid var(--rail)}
+/* Use the empty rail above theme controls, keeping the room title intact. */
+#circleLatency{display:none;flex:none;gap:4px;width:46px;min-height:30px;place-content:center;justify-items:center;color:var(--mut);font:600 10px/12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.18px;white-space:nowrap;cursor:help}
+#circleLatency.shown{display:grid}
+#circleLatency .rttBars{display:flex;align-items:flex-end;gap:2px;height:11px}
+#circleLatency i{width:3px;height:3px;background:currentColor;opacity:.24;border-radius:1px}
+#circleLatency i:nth-child(2){height:6px}
+#circleLatency i:nth-child(3){height:9px}
+#circleLatency i:nth-child(4){height:12px}
+#circleLatency:is([data-quality=fast],[data-quality=normal]){color:var(--ok)}
+#circleLatency[data-quality=slow]{color:light-dark(#965608,#ffbd63)}
+#circleLatency[data-quality=poor]{color:light-dark(#b42a39,#ff8991)}
+#circleLatency[data-quality=fast] i,#circleLatency[data-quality=normal] i:nth-child(-n+3),#circleLatency[data-quality=slow] i:nth-child(-n+2),#circleLatency[data-quality=poor] i:first-child{opacity:1}

@@ -1,0 +1,40 @@
+/* Dedicated Wallet Watch / Pump settings documents only. All colors come
+   from the active theme, including the customer-selected light/dark mode. */
+:root:is([data-density=comfort],[data-density=large]){
+  --body-size:15px;--secondary-size:14px;--small-size:13px;--control:35px;--heading:18px;
+  --icon-size:18px;--gap:14px;
+}
+:root[data-density=large]{
+  --body-size:17px;--secondary-size:16px;--small-size:15px;--control:40px;--heading:20px;
+  --icon-size:20px;--gap:16px;
+}
+:root:is([data-density=comfort],[data-density=large]){
+  & body{font-size:var(--body-size);overflow-wrap:anywhere}
+  & h1{font-size:calc(var(--heading) + 4px)}
+  & h2{font-size:var(--heading)}
+  & h3{font-size:var(--body-size)}
+  & :is(p,small,.foot,.guard,#status,#pause,#error,#ok,#steps .path small,#steps .tip,#steps #advanced p,#setup #styleReset,details summary){
+    font-size:var(--small-size);line-height:1.6
+  }
+  & :is(label,.check,#access .row label,#steps label,#steps .path b){font-size:var(--secondary-size)}
+  & :is(button,#steps button,#steps #advanced button,input:not([type=checkbox]),textarea,select,#setup #styleEditor #prompt){
+    font-size:var(--secondary-size);min-height:var(--control);line-height:1.45;max-width:100%
+  }
+  & :is(.row,.tools,.check){gap:8px var(--gap);min-width:0}
+  & :is(.grid>*,main>*,.row>*,#steps .path){min-width:0}
+  & :is(input[type=checkbox],.guard svg,button svg){width:var(--icon-size);height:var(--icon-size);flex:none}
+  & button{white-space:normal}
+  & #access .apiHead{flex-wrap:wrap;gap:8px}
+  & .row select{max-width:100%}
+  @media(max-width:940px){
+    & main:not(.wrap),& .grid{display:block}
+    & aside{position:static;margin-bottom:16px}
+    & .grid>#access{margin-top:20px}
+  }
+  @media(max-width:540px){
+    & body:has(#setup),& body>main:has(.grid){padding:16px 10px}
+    & :is(section,#access){padding:14px}
+    & .row select{width:100%}
+    & header{flex-wrap:wrap}
+  }
+}

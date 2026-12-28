@@ -25,7 +25,7 @@ const names=['默认','A组','B组','C组'];
  const rules=[{id:'a',on:true,src:'gmgn',gid:makeId(1),gname:names[1],sides:'both',row:'dim',popup:'none',pin:false,sound:'none',notify:false}];
  let status;
  try {
-   run('config.js');run('bridge.js');run('reader.js');
+   run('config.js');run('resonance.js');run('bridge.js');run('reader.js');
    const bridge=vm.runInContext('TrackerBridge',ctx);
    bridge.connect=(apply,report)=>{status=report;apply({enabled:true,rules})};
    run('pin.js');

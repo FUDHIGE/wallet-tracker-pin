@@ -119,6 +119,14 @@
   :host([data-inline]) .bsc{--edge:#f0b90b;--ink:#ffd24c;--day:#805800}
   :host([data-inline]) .sol{--edge:#9945ff;--ink:#62efd0;--day:#006a59}
   :host([data-inline]) .base{--edge:#0052ff;--ink:#79b9ff;--day:#1458bd}
+  :host article.arbitrum{--edge:#28a0f0;--ink:#73c9ff;--day:#116498}
+  :host article.hyperevm{--edge:#50e3c2;--ink:#68ecd1;--day:#086755}
+  :host article.robinhood{--edge:#a4ef40;--ink:#acf966;--day:#346e08}
+  :host article.arc{--edge:#7178ff;--ink:#b5b9ff;--day:#464cb0}
+  :host article.stable{--edge:#5cd0ba;--ink:#7ae4cb;--day:#176653}
+  :host article.avalanche{--edge:#e84142;--ink:#ff9596;--day:#aa242a}
+  :host article.elysium{--edge:#ab7aff;--ink:#cda8ff;--day:#6944a7}
+  article:is(.arbitrum,.hyperevm,.robinhood,.arc,.stable,.avalanche,.elysium){--tag:light-dark(var(--day),var(--ink))}
   .summary .line{gap:5px;min-height:40px;padding:6px 8px 5px 10px;
     background:linear-gradient(90deg,color-mix(in srgb,var(--edge) 11%,transparent),transparent 77%)}
   .summary .chain{flex:none;color:var(--ink);font-size:10px;font-weight:700}
@@ -218,6 +226,62 @@
     .positions .labels .choose{min-height:22px;padding:2px 6px;font-size:11px}
     .tokenmeta button{min-height:24px}
     .filters{margin-inline:0}
+  }
+  /* The same wallet view can be floating, docked, in the sidebar or the API manager. */
+  :host([data-density]) section{--main:14px;--note:12px;--icon:18px;--target:29px;font-size:var(--main)}
+  :host([data-density=large]) section{--main:16px;--note:14px;--icon:20px;--target:32px}
+  :host([data-density]) :is(.title,.summary .name,.name){font-size:calc(var(--main) + 1px)}
+  :host([data-density]) .title{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  :host([data-density]) :is(.latest b,.latest .coin,label>input,label>select,label>textarea){font-size:var(--main)}
+  :host([data-density]) :is(.count,.addr,.chain,.summary .chain,.choose,.line .more,.history,.weak,
+    .pickbar,.pickbar button,.filters,.filters small,.tokenmeta label,.tokenmeta button,.latest .kind,.latest small,
+    small,label,.tail,footer,#tier,#dock,#api){font-size:var(--note);line-height:1.45}
+  :host([data-density]) :is(.labels .choose,.positions .labels){font-size:var(--note)}
+  :host([data-density]) :is(.hold,.positions .hold,.hold .coin,.menu){font-size:calc(var(--main) - 1px)}
+  :host([data-density]) .hold{min-height:calc(var(--target) + 2px)}
+  :host([data-density]) :is(.latest .thumb,.hold .thumb){height:var(--icon);width:var(--icon)}
+  :host([data-density]) .latest{row-gap:4px}
+  :host([data-density]) .latest .thumb{width:calc(var(--icon) + 4px);height:calc(var(--icon) + 4px)}
+  :host([data-density]) .summary .line{min-height:44px}
+  :host([data-density]) :is(header button,.addr,.summary .more,.summary .reveal,form button,.menu button,.empty button){min-height:var(--target)}
+  :host([data-density]) header :is(.mark,.add){width:var(--target);height:var(--target);flex:none}
+  :host([data-density]) :is(header button,.reveal,.detail) svg{width:var(--icon);height:var(--icon)}
+  :host([data-density]) :is(.addr,.choose) svg{width:var(--main);height:var(--main)}
+  :host([data-density]) .latest .ticker{min-width:0}
+  :host([data-density]) .history{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:5px}
+  :host([data-density]) :is(.tail,#status,.menu){overflow-wrap:anywhere}
+  :host([data-density]) .tokenmeta label{flex-wrap:wrap}
+  :host([data-density]) input[type=checkbox]{width:16px;height:16px}
+  :host([data-density]) :is(.filters .pickbar button,.tokenmeta button){min-height:27px;white-space:normal}
+  :host([data-density]) .filters .pickbar{overflow-wrap:anywhere}
+  :host([data-density]) .filters .pickbar .coin{min-width:0}
+  :host([data-density]) .labels .choose{white-space:normal;line-height:1.25}
+  :host([data-density]) .positions .labels span{overflow-wrap:anywhere}
+  :host([data-density]) :is(.positions .labels,.hold){grid-template-columns:minmax(0,1fr) 23% 24% 18%}
+  @container(max-width:410px){
+    :host([data-density]) header{padding-inline:5px;gap:2px}
+    :host([data-density]) :is(header button,#takeBack,#dock){padding-inline:3px;gap:2px;font-size:12px}
+    :host([data-density]) .drag,:host([data-density]) .addr span{display:none}
+    :host([data-density]) :is(.positions .labels,.hold){grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 5px}
+    :host([data-density]) :is(.hold .asset,.positions .labels .choose){grid-column:1/-1}
+    :host([data-density]) .positions .asset .thumb{display:grid}
+    :host([data-density]) :is(.hold>.value.usd,.positions .labels span:first-of-type){text-align:left}
+    :host([data-density]) :is(.hold>.value.result,.positions .labels span:nth-of-type(2)){text-align:center}
+    :host([data-density]) .hold{padding-block:4px 6px}
+    :host([data-density]) .hold+.hold{border-top:1px solid var(--line)}
+    :host([data-density]) .filters .pickbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+    :host([data-density]) .filters .pickbar span{grid-column:1/-1}
+    :host([data-density]) .filters .pickbar .coin{max-width:100%}
+  }
+  @container(max-width:350px){
+    :host([data-density]) header .mark{display:none}
+    :host([data-density]) header .title{font-size:14px}
+    :host([data-density]) .history{grid-template-columns:minmax(0,1fr)}
+    :host([data-density]) .history>span:nth-child(even){text-align:left}
+    :host([data-density]) .filters{margin-inline:0}
+    :host([data-density]) .latest b{max-width:45cqi}
+    :host([data-density]) .hold>.value{font-size:var(--note)}
+    :host([data-density]) .positions .labels{font-size:12px}
   }
 </style>
   <section aria-label="贴身盯防 PVE 看板">
@@ -371,11 +435,11 @@
       return `<article data-id="${w.id}" class="${w.net}">
         <div class="summary">
           <div class="line">
-            <span class="chain">${w.net.toUpperCase()}</span>
+            <span class="chain">${Pv.label(w.net)}</span>
             <a href="${wallet}" target="_blank" rel="noopener noreferrer" class="name" title="${e(name)} · 查看钱包">${e(name)}</a>
             <button data-op="copy" title="复制 ${w.address}" aria-label="复制钱包地址" class="addr">${copy}</button>
             <span class="sp"></span>
-            <button class="more" aria-label="更多" data-op="menu">•••</button>
+            <button class="more" aria-label="更多" title="更多钱包操作" data-op="menu">•••</button>
             ${s?`<button class="reveal" data-op="reveal" aria-expanded="${visible}" aria-label="${label}" title="${label} · ${e(new Date(s.at).toLocaleTimeString(globalThis.WtpLang?.locale))} 更新">${visible?up:down}</button>`:''}
           </div>${trade}
         </div>${menu}
@@ -387,11 +451,11 @@
       <div class="row">
         <div class="sp line">
           <a href="${wallet}" target="_blank" rel="noopener noreferrer" class="name" title="${e(name)} · 查看钱包">${e(name)}</a>
-          <span class="chain">${w.net.toUpperCase()}</span>
+          <span class="chain">${Pv.label(w.net)}</span>
           <button data-op="copy" title="复制 ${w.address}" aria-label="复制钱包地址" class="addr">${rosterNames.has(w.address)?'<span>'+short(w.address)+'</span>':''}${copy}</button>
         </div>
         ${s?picker(s,w,open,selected):''}
-        <button class="more" aria-label="更多" data-op="menu">•••</button>
+        <button class="more" aria-label="更多" title="更多钱包操作" data-op="menu">•••</button>
       </div>${menu}
       ${trade}
       ${s?holdings(s,w,open,selected):''}
@@ -404,11 +468,11 @@
       const ts=+el.dataset.ts;el.textContent=ago(ts);el.title=new Date(ts).toLocaleString(globalThis.WtpLang?.locale);
     }
   }
-  let dock=null,joined=false,inSideSession=false;
+  let dock=null,joined=false,canJoin=false;
   const floating='position:fixed;z-index:2147483645;left:10px;top:90px;width:332px';
   function mount(){
     if(standalone)return;
-    const attach=!!(active&&!inSideSession&&layout.join&&dock);
+    const attach=!!(active&&canJoin&&layout.join&&dock);
     if(attach!==joined||attach&&host.parentNode!==dock.slot){
       joined=attach;
       host.toggleAttribute('data-joined',joined);
@@ -416,7 +480,7 @@
       (joined?dock.slot:document.documentElement).append(host);
       dock?.place();
     }
-    $('#dock').hidden=inSideSession||(!dock&&!layout.join);
+    $('#dock').hidden=!canJoin||(!dock&&!layout.join);
     $('#dock').textContent=joined?'拆分':layout.join?'待合并':'合并';
     $('#dock').title=joined?'恢复独立浮窗':layout.join?'等待共振面板，点击取消合并':'与共振面板合并，上下同时查看';
   }
@@ -517,12 +581,18 @@
     document.getElementById('pveMount').append(host);$('.resize').hidden=true;
   }else{
     host.style.cssText=floating;
+    host.setAttribute('data-side','');
     host.hidden=true;document.documentElement.append(host);
     $('header').classList.add('grab');drag($('header'),false);drag($('.resize'),true);
     $('header').ondblclick=ev=>{if(!ev.target.closest('button')){if(joined){dock.reset();return}layout={join:layout.join};saveLayout();render()}};
     $('.resize').ondblclick=()=>{delete layout.width;saveLayout();render()};
     window.addEventListener('resize',position);
   }
+  globalThis.WtpDensity?.listen(mode=>{
+    if(mode==='comfort'||mode==='large')host.dataset.density=mode;
+    else delete host.dataset.density;
+    if(!standalone&&!host.hidden)position();
+  });
   function closeEdit(){$('#editor').replaceChildren();editing=false}
   async function addWallet(){
     if(editing){$('form [name=address]').focus();return}
@@ -531,32 +601,32 @@
       <div class="row"><b class="sp">添加重点钱包</b><button type="button" data-op="close">取消</button></div>
       <label>公开钱包地址<input name="address" placeholder="地址、GMGN 钱包链接或本机名单" maxlength="512" required autocomplete="off" spellcheck="false"></label>
       <div id="roster"></div>
-      <label>网络<select name="net"><option value="">自动识别</option>${Pv.chains.map(n=>'<option value="'+n+'">'+n.toUpperCase()+'</option>').join('')}</select></label>
+      <label>网络<select name="net"><option value="">自动识别</option>${Pv.options()}</select></label>
       <small id="detected" aria-live="polite" class="weak"></small>
       <small role="alert" class="neg"></small>
       <button type="submit" class="save">确认添加</button></form>`;
     const f=$('form'),z=f.elements,alert=f.querySelector('[role=alert]'),hint=$('#detected'),box=$('#roster');
     let records=[],current='',manual='',suggested='';
     function identify(){
-      const raw=z.address.value.trim(),link=raw.match(/^https:\/\/gmgn\.ai\/(sol|base|eth|bsc)\/address\/([a-zA-Z0-9]+)\/?(?:[?#].*)?$/i);
-      const address=link?link[2]:raw;
+      const raw=z.address.value.trim(),link=Pv.walletLink(raw);
+      const address=link?.address||raw;
       const sol=Pv.addr('sol',address),evm=Pv.addr('eth',address);
       if(current!==raw){
         if(!raw||Pv.addr('eth',current)||sol||link)manual='';
         if(evm&&manual==='sol')manual='';
-        const activeNet=standalone?globalThis.WtpSide?.network():WtpMonitor.pageNetwork();
-        suggested=evm&&['bsc','base','eth'].includes(activeNet)?activeNet:'';
+        const activeNet=Pv.network(standalone?globalThis.WtpSide?.network():WtpMonitor.pageNetwork());
+        suggested=evm&&activeNet!=='sol'?activeNet:'';
         current=raw;
       }
-      const locked=link?link[1].toLowerCase():sol?'sol':'';
+      const locked=link?.net||(sol?'sol':'');
       const net=locked||manual||suggested;
       for(const opt of z.net.options)opt.disabled=!!(locked?opt.value!==locked:evm&&opt.value==='sol');
       z.net.value=net;
       z.net.options[0].textContent=evm?'请选择 EVM 网络':'自动识别';
-      hint.textContent=locked?'已从'+(link?'钱包链接':'地址')+'识别 '+locked.toUpperCase():
-        evm?(manual?'已选择 '+manual.toUpperCase():suggested?'已按当前页面预选 '+suggested.toUpperCase()+'，请核对网络。':'0x 地址可用于多条链，请选 BSC、BASE 或 ETH。'):
+      hint.textContent=link?.unsupported?'不支持的网络或地址':locked?'已从'+(link?'钱包链接':'地址')+'识别 '+Pv.label(locked):
+        evm?(manual?'已选择 '+Pv.label(manual):suggested?'已按当前页面预选 '+Pv.label(suggested)+'，请核对网络。':'请选择 EVM 网络'):
         '粘贴 GMGN 钱包详情页链接可自动选链。';
-      return {address,net};
+      return {address,net,unsupported:link?.unsupported};
     }
     function suggest(){
       alert.textContent='';
@@ -575,8 +645,10 @@
     suggest();render();$('.list').scrollTop=0;z.address.focus({preventScroll:true});
     f.onsubmit=async ev=>{
       ev.preventDefault();
-      const {address,net}=identify();
-      if(!net&&Pv.addr('eth',address)){alert.textContent='请选择 BSC、BASE 或 ETH。';z.net.focus();return}
+      if(ev.isTrusted)globalThis.WtpUsage?.record('active');
+      const {address,net,unsupported}=identify();
+      if(unsupported){alert.textContent='不支持的网络或地址';return}
+      if(!net&&Pv.addr('eth',address)){alert.textContent='请选择 EVM 网络';z.net.focus();return}
       if(!Pv.addr(net,address)){alert.textContent='请核对公开钱包地址或 GMGN 钱包链接。';return}
       const submit=f.querySelector('[type=submit]');submit.disabled=true;
       try{
@@ -603,6 +675,7 @@
     }
     const b=ev.target.closest('button[data-op]');if(!b||!ev.isTrusted)return;
     const id=b.closest('article')?.dataset.id,w=watch.get(id),op=b.dataset.op;
+    if((op==='reveal'&&!revealed.has(id))||(op==='expand'&&!expanded.has(id)))globalThis.WtpUsage?.record('active','watch_view');
     try{
       if(['api','help','settings'].includes(op)){
         if(sidebar)await chrome.runtime.openOptionsPage();else if(standalone)document.querySelector('#access').scrollIntoView({behavior:'smooth'});else await call('settings');
@@ -671,8 +744,11 @@
     busy=true;
     try{
       applyTheme();
-      state=await call('view',{visible:!document.hidden&&!host.hidden&&!host.hasAttribute("data-side")&&(!sidebar||globalThis.WtpSide.watchVisible()),fold:layout.fold,look:!standalone&&themeFn&&cfg.enabled!==false?themeFn(true):null});
-      if(!document.hidden)render();
+      const visible=!document.hidden&&!host.hidden&&!host.hasAttribute('data-side')&&(!sidebar||globalThis.WtpSide.watchVisible());
+      // 前台 GMGN 页面继续维持原有监测队列，收回的浮窗不请求持仓明细。
+      const monitor=!standalone&&!document.hidden&&active&&cfg.enabled!==false;
+      state=await call('view',{visible,monitor,fold:layout.fold,look:!standalone&&themeFn&&cfg.enabled!==false?themeFn(true):null});
+      if(!document.hidden&&!host.hasAttribute('data-side'))render();
     }catch{if(!chrome.runtime?.id)host.remove()}
     finally{busy=false}
   }
@@ -692,10 +768,10 @@
   read();
   if(sidebar)globalThis.WtpSide.setWatch(n=>{rows=n;render()});
   if(!standalone)globalThis.WtpPve={
-    sidebar(on,floating=false,session=false){
-      const changed=session!==inSideSession||floating!==host.hasAttribute('data-float')||on!==host.hasAttribute('data-side');
-      if(!changed)return;
-      inSideSession=session;host.toggleAttribute('data-side',on);host.toggleAttribute('data-float',floating);
+    placement(floating,signals){
+      const allow=floating&&signals;
+      if(allow===canJoin&&floating===host.hasAttribute('data-float'))return;
+      canJoin=allow;host.toggleAttribute('data-side',!floating);host.toggleAttribute('data-float',floating);
       $('#takeBack').hidden=!floating;mount();if(!host.hidden)render();heartbeat();
     },
     dock(next){dock=next;mount();if(!host.hidden)render()},
@@ -723,4 +799,5 @@
       },140);
     }
   };
+  if(!standalone)globalThis.WtpSideHost?.apply();
 })();

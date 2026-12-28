@@ -7,6 +7,13 @@ const PveAPI=(()=>{
     const n=Pv.num(value);
     return Number.isSafeInteger(n)&&n>=0?n:null;
   };
+  // A single EVM address can be watched on several networks. If GMGN
+  // identifies a different wallet or chain, keep the previous snapshot.
+  function checkScope(row,w){
+    const wrongNet=[row?.chain,row?.token?.chain].some(n=>n!=null&&n!==''&&Pv.network(n)!==w.net);
+    const wrongWallet=[row?.wallet_address,row?.wallet].some(a=>typeof a==='string'&&a&&Pv.addr(w.net,a)!==w.address);
+    if(wrongNet||wrongWallet)error('data','不支持的网络或地址');
+  }
   function positionStats(x){
     const timestamp=Pv.num(x.start_holding_at);
     const ms=timestamp<1e11?timestamp*1000:timestamp;
@@ -51,14 +58,17 @@ const PveAPI=(()=>{
       error('auth','认证失败，请检查 GMGN API 凭证、访问权限、IP 白名单和系统时间');
     if(!r.ok||j?.code!==0||!j?.data)error('data','GMGN 查询失败（'+(Number(j?.code)||r.status)+'），请核对网络和账号权限');
     const data=j.data;
+    checkScope(data,w);
     if(activity){
       if(!Array.isArray(data.activities))error('data','交易格式异常');
       const list=data.activities.filter(t=>['buy','sell'].includes(t?.event_type??t?.type)).sort((a,b)=>b.timestamp-a.timestamp);
       const t=list[0];
+      if(t)checkScope(t,w);
       return t&&{id:t.tx_hash,ts:t.timestamp,usd:t.cost_usd,side:t.event_type??t.type,ca:t.token?.address,symbol:t.token?.symbol};
     }
     if(!Array.isArray(data.list))error('data','持仓格式异常');
     const items=data.list.flatMap(x=>{
+      checkScope(x,w);
       const ca=Pv.addr(w.net,x?.token?.token_address||x?.token?.address);
       const qty=Pv.num(x?.balance);
       if(qty===0)return [];

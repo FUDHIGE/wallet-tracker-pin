@@ -46,7 +46,7 @@ function page(path) {
   }
   w.chrome={runtime:{id:'test',sendMessage:m=>send(m,url)}};
   const run=name=>vm.runInContext(code(name),ctx,{filename:name});
-  run('config.js');run('reader.js');run('bridge.js');
+  run('config.js');run('resonance.js');run('reader.js');run('bridge.js');
   let status,apply;
   vm.runInContext('TrackerBridge',ctx).connect=(cb,report)=>{
     apply=cb;status=report;

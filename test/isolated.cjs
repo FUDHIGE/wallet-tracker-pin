@@ -23,7 +23,10 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const notices=[];
   const chrome={
     runtime:{id:'mock',onMessage:{addListener:fn=>request=fn},sendMessage:async m=>notices.push(m)},
-    storage:{local:{get:(_,cb)=>cb(structuredClone(config)),set:v=>Object.assign(config,v)},onChanged:{addListener:fn=>change=fn}}
+    storage:{local:{get:(keys,cb)=>{
+      const data=structuredClone(keys==null?config:Object.fromEntries([].concat(keys).map(k=>[k,config[k]])));
+      return cb?cb(data):Promise.resolve(data);
+    },set:v=>Object.assign(config,v)},onChanged:{addListener:fn=>change=fn}}
   };
   const isolated=vm.createContext({document,chrome,window:{addEventListener:w.addEventListener.bind(w)},
     Event:w.Event,Element:w.Element,NodeFilter:w.NodeFilter,location:w.location,localStorage:w.localStorage,

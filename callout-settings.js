@@ -58,7 +58,7 @@
     await reload();return '已保存。新安装后请刷新已打开的 GMGN 页面。';
   });
   action('scan','pumpNote',async()=>{
-    if(!await chrome.permissions.request({permissions:['scripting'],origins:['https://pump.fun/*']}))throw Error('未授权，仍可复制文案并手动打开币页');
+    if(!await chrome.permissions.request({origins:['https://pump.fun/*']}))throw Error('未授权，仍可复制文案并手动打开币页');
     const tabs=await ask('tabs');$('tabs').replaceChildren();
     $('tabsWrap').hidden=!tabs.length;
     for(const t of tabs)$('tabs').add(new Option(t.id+' · '+t.title,t.id));

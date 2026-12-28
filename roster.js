@@ -2,14 +2,14 @@
 const WtpRoster = (() => {
   const families = ['sol','evm'];
   const keys={sol:'rosterSol',evm:'rosterEvm'};
-  const uuid=/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:@(sol|evm|bsc|eth|base))?$/i;
+  const uuid=/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:@(sol|evm|bsc|eth|base|robinhood|xlayer|arbitrum|hyperevm|arc|stable|avalanche|elysium|megaeth|monad))?$/i;
   const groupId=/^[\w-]{1,60}(?:@[\w-]{1,18})?$/;
   const clean=(s,n)=>typeof s==='string'?s.replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,n):'';
   const family=a=>typeof a!=='string'?'':/^0x[\da-f]{40}$/i.test(a)?'evm':
-    /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)?'sol':'';
+    /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)?'tron':/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)?'sol':'';
   const ids=(groups,net)=>groups.filter(g=>g?.chain===net&&uuid.test(g.id)).map(g=>g.id).sort().join(',');
   const scopeOf=groups=>({sol:ids(groups,'sol'),evm:ids(groups,'evm')});
-  const primary=d=>!d.primary?'':d.primary==='sol'?'sol':'evm';
+  const primary=d=>!d.primary||d.primary==='tron'?'':d.primary==='sol'?'sol':'evm';
   const number=n=>Number.isSafeInteger(n)&&n>=0&&n<=10000;
   function valid(v,net){
     if(v?.source!==undefined && !(net==='evm'&&v.source==='bsc'))return false;

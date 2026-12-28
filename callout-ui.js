@@ -67,6 +67,10 @@
   }
   const host=document.createElement('div'),root=host.attachShadow({mode:'closed'});
   globalThis.WtpLang?.watch(root);
+  globalThis.WtpDensity?.listen(mode=>{
+    if(mode==='comfort'||mode==='large')host.dataset.density=mode;
+    else delete host.dataset.density;
+  });
   host.style.cssText=desk?'display:block;min-width:0':'all:initial!important;display:none!important;position:fixed!important;z-index:2147483646!important;top:78px!important;right:18px!important;width:min(365px,calc(100vw - 30px))!important';
   root.innerHTML=`<style>
     :host{--bg:#171a1e;--ink:#edf1f3;--soft:#23282e;--line:#30363d;--dim:#a9b3bf;--accent:#6ae1ab;--act:#143429;--field:#101216;color-scheme:dark}
@@ -205,11 +209,45 @@
       .coin span small .tradeCount{display:block}
       .coin span small .separator{display:none}
     }
-
+    /* Retain the draft, active selection and posting state while changing size. */
+    :host([data-density]) :is(article,#receipt){
+      --main:14px;--note:12px;--target:30px;--icon:16px;
+      font:var(--main)/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif
+    }
+    :host([data-density=large]) :is(article,#receipt){--main:16px;--note:14px;--target:33px;--icon:18px}
+    :host([data-density]) :is(header,#empty b,#symbol){font-size:calc(var(--main) + 1px);line-height:1.45}
+    :host([data-density]) :is(#receipt button,#gear,#mediaRow,.under button,#mediaRow button,#target,
+      small,#listTitle small,#count,#ca,.coin small,.coin span small){font-size:var(--note);line-height:1.45}
+    :host([data-density]) :is(#empty,#listTitle,#emptyFoot button,#ai,#ack,#result,#reopenDraft){
+      font-size:calc(var(--main) - 1px);line-height:1.5
+    }
+    :host([data-density]) :is(.coin b,textarea,#review,#check .actions button){font-size:var(--main);line-height:1.5}
+    :host([data-density]) textarea{min-height:calc(var(--main) * 6)}
+    :host([data-density]) :is(#emptyFoot button,#check .actions button,#review){
+      min-height:calc(var(--target) + 4px);white-space:normal;height:auto;padding-block:6px
+    }
+    :host([data-density]) :is(#gear,#close,#ai,#mediaRow button,.under button,#receipt button){min-height:var(--target)}
+    :host([data-density]) :is(#emptyFoot,#aiSettings) svg{width:var(--icon);height:var(--icon)}
+    :host([data-density]) #receipt #dismiss{font-size:20px}
+    :host([data-density]) .coin{min-height:calc(var(--target) + 24px)}
+    :host([data-density]) #link{font-size:var(--icon);min-width:20px;text-align:center}
+    :host([data-density]) #mediaRow{flex-wrap:wrap}
+    :host([data-density]) #mediaRow label{min-width:max-content}
+    :host([data-density]) #mediaRow input{width:16px;height:16px}
+    :host([data-density]) #target{min-width:0;flex:1;white-space:normal}
+    :host([data-density]) #review{max-width:60%}
+    :host([data-density]) .actions #send,:host([data-density]) #editAgain{overflow-wrap:anywhere}
+    :host([data-density]) #check .actions #editAgain{min-width:0}
+    @container(max-width:300px){
+      :host([data-density]) #emptyFoot{grid-template-columns:minmax(0,1fr)}
+      :host([data-density]) #emptyFoot svg{display:block}
+      :host([data-density]) #emptyFoot button{gap:6px}
+      :host([data-density]) #check .actions{grid-template-columns:minmax(0,1fr)}
+    }
 </style>
-  <div id="receipt" hidden><span id="summary" role="status"></span><button class="plain" id="again" hidden>打开</button><button id="dismiss" aria-label="关闭提示">×</button></div>
+  <div id="receipt" hidden><span id="summary" role="status"></span><button class="plain" id="again" hidden>打开</button><button id="dismiss" aria-label="关闭提示" title="关闭提示">×</button></div>
   <article>
-   <header><b>快捷喊单</b><small>BSC</small><button id="gear" class="plain">设置</button><button id="close" aria-label="收起并保留草稿">×</button></header>
+   <header><b>快捷喊单</b><small>BSC</small><button id="gear" class="plain">设置</button><button id="close" aria-label="收起并保留草稿" title="收起并保留草稿">×</button></header>
    <div id="empty"><b id="emptyTitle"></b><span id="emptyHint"></span><div id="emptyFoot"><button id="start"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg><span id="startLabel">设置喊单</span></button><button id="emptyAi"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8ZM19 2v6m-3-3h6"/></svg><span>AI 设置</span></button></div></div>
    <section hidden>
     <div id="writing">

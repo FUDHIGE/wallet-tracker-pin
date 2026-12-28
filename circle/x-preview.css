@@ -1,0 +1,90 @@
+/* One quiet row even in the narrowest panel. The original link is independent
+   of the disclosure so a slow preview never blocks navigation. */
+.xSlot:empty{display:none}
+.xSlot:not(:empty){max-height:min(36dvh,300px);overflow:auto;overscroll-behavior:contain;margin-bottom:5px}
+.linkCard{min-width:0;max-width:100%;font-size:12px;border-radius:10px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.xSlot .linkCard{background:var(--bg)}
+.linkCard+.linkCard,.msg .linkCard{margin-top:4px}
+.xRow,.xToggle,.xOriginal,.xAuthor,.xInfo,.xStatus{display:flex;align-items:center;min-width:0}
+.xRow{height:32px}
+.xToggle,.xOriginal{height:100%;border-radius:0;color:var(--mut);text-decoration:none}
+.xToggle{flex:1;padding:0 7px 0 9px;gap:4px;justify-content:flex-start}
+.xMark{flex:none;margin-right:3px;color:var(--ink)}
+.xToggle .linkName{min-width:0;flex:1;display:flex;align-items:center;gap:4px;font-size:12px;text-align:left}
+.xToggle bdi{color:var(--ink);font-weight:600}
+.xToggle>span:last-of-type{font-size:11.5px}
+.xOriginal,.attachJump{flex:none;width:32px;justify-content:center;color:var(--ok);position:relative}
+.xOriginal:before,.attachJump:before{content:"";position:absolute;left:0;width:1px;height:14px;background:var(--line)}
+.linkCard .xToggle:hover,.linkCard .xOriginal:hover,.attachJump:hover{background:var(--hover);color:var(--ok)}
+.linkCard :focus-visible{outline-offset:-2px}
+.xBody{padding:9px;border-top:1px solid var(--line);background:var(--bg)}
+.xLocal{display:flex;align-items:center;gap:8px;min-width:0}
+.xLocal a{min-width:0;flex:1;color:var(--ink);text-decoration:none}
+.xLocal a:hover{color:var(--ok);text-decoration:underline}
+.xLocal button{flex:none;font-size:11.5px}
+.xLocal+.xStatus{margin-top:5px;font-size:11px}
+.xStatus{justify-content:space-between;gap:4px;color:var(--mut);flex-wrap:wrap}
+.xRetry,.xInfo a{color:var(--ok);text-decoration:none}
+.xAuthor{gap:5px;text-decoration:none;color:var(--ink);font-weight:650;width:fit-content;max-width:100%}
+.xAuthor img{width:22px;height:22px;border-radius:50%;flex:none}
+.xAuthor span{flex:none;max-width:48%;font-weight:400;color:var(--mut);font-size:11px}
+.xAuthor:hover bdi{color:var(--ok)}
+.xText{font-size:13px;line-height:1.56;white-space:pre-wrap;overflow-wrap:anywhere;max-height:46dvh;overflow:auto;margin-top:6px;user-select:text}
+.xInfo{justify-content:space-between;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:11px}
+.xInfo time{margin:0;font-size:11px}
+.xPhotos{display:grid;border-radius:7px;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden;gap:2px;margin-top:7px}
+.xPhotos a{min-width:0;display:flex;align-items:center;justify-content:center;color:var(--ok);background:var(--card);text-decoration:none}
+.xPhotos img{width:100%;height:100%;display:block;object-fit:cover;min-height:0}
+.xPhotos[data-count="1"]{display:block}
+.xPhotos[data-count="1"] img{height:auto;max-height:min(44dvh,360px);object-fit:contain}
+.xPhotos:not([data-count="1"]){aspect-ratio:1.44;grid-auto-rows:minmax(0,1fr)}
+.xPhotos[data-count="3"] a:first-child{grid-row:span 2}
+@media(hover:hover){#stream .msg:has(.linkCard) .actions{top:0}}
+
+/* Compact summaries retain the same network and launchpad colors as the
+   expanded token or wallet. Existing detail and action controls stay intact. */
+.chatAttachment{position:relative;margin-top:4px;min-width:0;container-type:inline-size}
+.attachToggle,.foldLine,.foldIdentity,.foldStat{display:flex;align-items:center;min-width:0;gap:5px}
+.chatAttachment:has(>.attachToggle[aria-expanded=false]){display:flex;align-items:center;overflow:hidden;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line));background:var(--stripe) 0 0/3px 100% no-repeat,var(--surface)}
+.attachToggle,.attachJump{height:32px;border-radius:0;outline-offset:-2px}
+.attachToggle{flex:1;justify-content:space-between;padding:0 7px 0 9px;font-size:12px;font-weight:600;line-height:16px}
+.attachToggle:hover{background:var(--stripe) 0 0/3px 100% no-repeat,var(--hover)}
+.attachToggle>.i{color:var(--mut)}
+.foldLine{flex:1;gap:5px}
+.foldLine>.tickerPair{flex:1;text-align:left}
+.foldLine .chatSymbol{flex:0 1 auto}
+.foldIdentity{overflow:hidden}
+.foldLine .net{flex:none}
+.foldStat{flex:none;margin-left:auto;gap:3px}
+.foldStat small{font-size:10px}
+.foldLine .wsFace{font-size:0}
+.attachBody[hidden],.attachToggle[aria-expanded=true] .foldLine,.attachToggle[aria-expanded=true]+.attachJump{display:none}
+/* Keep the same keyboard target when the summary becomes a corner arrow. */
+.attachToggle[aria-expanded=true]{position:absolute;z-index:1;inset:4px 2px auto auto;width:26px;height:27px;padding:0;justify-content:center;border:none;background:transparent;border-radius:7px}
+.attachToggle[aria-expanded=true]:hover{background:var(--hover)}
+.attachToggle:is(:hover,:focus-visible)>.i{color:var(--ok)}
+.attachToggle[aria-expanded=true]>.i{transform:rotate(180deg)}
+.attachBody>.wsCard,.attachBody>.quoteCard{margin-top:0}
+.attachBody .quoteHead,.attachBody .wsHead{cursor:pointer}
+.attachBody .quoteHead{padding-inline-end:30px}
+.attachBody .wsHead{margin-inline-end:21px}
+.attachBody :is(.quoteHead,.wsHead) :is(.net,.cap,.wsIcon,span.wsSocial){cursor:default}
+@container (max-width:285px){.attachBody .quoteHead{gap:3px}}
+@container (max-width:252px){.attachBody .quoteHead .cap small{display:none}.attachBody .quoteHead .cap b{font-size:11.5px}}
+@container (max-width:278px){.foldLine{gap:3px}.foldLine .tickerPair+.foldStat small{display:none}.foldStat{font-size:11.5px}.foldLine .chatPool{max-width:min(62px,64%)}}
+@container (max-width:245px){.attachToggle[aria-expanded=false]{padding-inline:7px 4px;gap:3px}.foldLine .tickerPair{gap:2px}.foldLine .chatPool{font-size:10px;padding-inline:3px}}
+@media(hover:hover){#stream .msg:has(.chatAttachment) .actions{top:0}}
+.webPost .xToggle>.i:first-child{color:var(--ink);margin-right:3px}
+.webPath{flex:1 2 0;color:var(--dim);font-size:11px}
+.profileLabel{padding:0 4px;border-radius:4px;color:var(--mut);background:var(--hover);flex:none;font-size:10px}
+.profileStats{display:flex;flex-wrap:wrap;gap:4px 11px;margin-top:7px;color:var(--mut);font-size:11px}
+.profileStats b{color:var(--ink);margin-right:3px}
+.webTitle{display:flex;align-items:flex-start;gap:6px;overflow-wrap:anywhere;font-size:13px;font-weight:650;text-decoration:none;color:var(--ink)}
+.webTitle:hover{color:var(--ok)}
+.webTitle img{border-radius:4px;object-fit:contain;flex:none;margin-top:1px}
+.webVia{display:block;overflow-wrap:anywhere;margin-top:4px}
+.webSummary{color:var(--mut);font-size:12px;overflow-wrap:anywhere;margin-top:5px;max-height:28dvh;overflow:auto}
+.webCover{display:block;margin-top:7px}
+.webCover img{display:block;width:100%;height:auto;max-height:min(36dvh,280px);object-fit:contain;border-radius:7px;background:var(--card)}
+.chatUrl{color:var(--ok);text-decoration:none;overflow-wrap:anywhere;word-break:break-word}
+.chatUrl:hover,.chatUrl:focus-visible{text-decoration:underline;text-underline-offset:2px}

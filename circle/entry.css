@@ -1,0 +1,58 @@
+/* Scoped to the sign-in screens. A theme change never remounts a form. */
+.mc-screen .innHero {
+  width:100%;aspect-ratio:3/1;flex:none;overflow:hidden;
+  border-radius:11px;background:var(--card) url('inn-night.png') center/cover no-repeat;
+}
+html.light .mc-screen .innHero {background-image:url('inn-day.png')}
+.mc-screen .innEntry {
+  --entry-label:var(--d-label,13px);
+  margin:20px 3px 8px;line-height:1.55;font-size:var(--d-body,14px);
+}
+.innEntry .entryTitle{margin:0;color:var(--ink);font-size:calc(var(--d-heading,16px) + 5px);font-weight:680;letter-spacing:.01em;line-height:1.35;overflow-wrap:anywhere}
+.innEntry .entrySteps{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:var(--entry-label);font-weight:550;margin:17px 0}
+.innEntry .entrySteps i{display:block;flex:1;height:1px;background:var(--line)}
+.innEntry .entrySteps span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.innEntry .entrySteps b{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;width:19px;height:19px;background:var(--hover);font-size:12px;line-height:1}
+.innEntry .entrySteps .on{color:var(--ok)}
+.innEntry .entrySteps .on b{background:var(--ok);color:var(--btn)}
+.innEntry .entrySteps b svg{stroke-width:2.7}
+.innEntry .entryCode{gap:9px;min-height:45px;border-radius:10px;padding:0 12px;color:var(--mut);cursor:text}
+.innEntry .entryCode:focus-within{border-color:var(--ok);color:var(--ok)}
+.innEntry .entryCode input{color:var(--ink);min-width:0;flex:1;padding:9px 0;letter-spacing:.035em}
+.innEntry .entryCode input::placeholder{color:var(--mut);letter-spacing:0;font-weight:400}
+.innEntry .entrySubmit{min-height:44px;border-radius:10px;font-size:var(--d-main,15px);font-weight:650;gap:6px;display:flex;justify-content:center;align-items:center;margin-top:12px}
+.innEntry p.entryNote{margin:12px 0 21px;color:var(--mut);font-size:var(--d-meta,12px);text-align:center}
+.innEntry .entryMember,.innEntry .entryAlt{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center;text-align:center;color:var(--mut);font-size:var(--entry-label)}
+.innEntry .entryMember{padding-top:13px;border-top:1px solid var(--line)}
+.innEntry .entryMember button,.innEntry .entryAlt button{min-height:32px;font-size:var(--entry-label);font-weight:600;display:inline-flex;align-items:center;gap:3px}
+.innEntry .entryAlt button{color:var(--mut);font-weight:450;font-size:var(--d-meta,12px)}
+.innEntry .entryAlt button:hover{color:var(--ok)}
+.innEntry .entryRoom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+.innEntry .entryRoom strong{font-size:var(--d-heading,16px);overflow-wrap:anywhere}
+.innEntry .entryRoom small{display:inline-flex;align-items:center;gap:5px;color:var(--ok);font-size:var(--d-meta,12px)}
+.innEntry .entryHelp{font-size:var(--entry-label);margin:10px 0 16px;color:var(--mut);line-height:1.65}
+.mc-screen .innEntry .entryRemember{padding:12px 0 17px;justify-content:center;align-items:center;border:0;font-size:var(--entry-label);color:var(--mut)}
+.mc-screen .innEntry .entryRemember input{margin:0}
+.innEntry .entryAlternates{border-top:1px solid var(--line);padding:16px 0 10px;text-align:center}
+.innEntry .entryAlternates .entryNote{margin-bottom:4px}
+.mc-screen .innEntry .dv-recover{margin:0 auto}
+.innEntry .entryHistory{font-size:var(--d-meta,12px);color:var(--mut);margin:9px 0 0}
+.mc-screen .innEntry .mc-xConsent{margin-top:13px}
+.mc-screen .innEntry button:focus-visible{outline-offset:2px;outline:2px solid var(--ok)}
+.mc-screen .innEntry .mc-xProfile{min-width:0}
+@container (width < 330px) {
+  .mc-screen .innEntry{margin-inline:0}
+  .innEntry .entryTitle{font-size:calc(var(--d-heading,16px) + 3px)}
+  .innEntry .entrySteps{font-size:12px;gap:5px}
+  .innEntry .entrySteps span{gap:3px}
+  .innEntry .entryCode{padding-inline:9px;gap:6px}
+}
+@container (width < 247px) {
+  .innEntry .entrySteps{font-size:11px;gap:2px}
+  .innEntry .entrySteps b{width:16px;height:16px;font-size:10px}
+}
+@media (max-height:620px){
+  .mc-screen .innEntry{margin-top:12px}
+  .innEntry .entrySteps{margin-block:11px}
+  .innEntry .entryNote{margin-block:9px 15px}
+}

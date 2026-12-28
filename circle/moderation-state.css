@@ -1,0 +1,31 @@
+/* Only active during a moderation notice. */
+#mnWarning,.mnMute {
+  flex:none;min-width:0;padding:9px 11px;border-radius:11px;
+  border:1px solid color-mix(in srgb,var(--gold) 28%,var(--line));
+  background:color-mix(in srgb,var(--gold) 5%,var(--card));
+  font-size:var(--d-label,13px);line-height:1.5;
+}
+#mnWarning{margin-top:6px}
+#page:has(.mnMute) .actions [data-do^="reply:"]{display:none}
+.mnRestrictionHead{
+  display:flex;align-items:center;gap:6px;color:var(--gold);min-width:0;flex-wrap:wrap
+}
+.mnRestrictionHead button{
+  font-size:var(--d-meta,12px);font-weight:600;min-height:var(--d-hit,26px);padding:2px 9px;
+  background:color-mix(in srgb,var(--gold) 12%,transparent);
+}
+.mnRestrictionHead button:hover{background:color-mix(in srgb,var(--gold) 22%,transparent)}
+.mnRestrictionClock{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.mnRestrictionHead .mnRestrictionClock{margin-left:auto}
+.mnReason{
+  display:block;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.55;
+  color:var(--ink);margin-top:3px;max-height:min(14vh,115px);overflow:auto
+}
+.mnHint{font-size:var(--d-meta,12px);color:var(--mut);margin-top:3px}
+.mnBlocked{font-size:var(--d-label,13px);overflow-wrap:anywhere}
+.mnBlocked .mnReason{margin:7px 0}
+@media(max-height:500px){
+  .mnHint{display:none}
+  #mnWarning,.mnMute{padding:5px 8px}
+  .mnReason{max-height:9vh}
+}

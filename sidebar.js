@@ -33,12 +33,13 @@
   let watchOps={},signalOps={};
   const popButtons={},returns={},folds={},settings={};
   let undo;
-  function pop(id,on){
+  const popKeys={signals:'resonancePopped',watch:'pvePopped'};
+  async function pop(id,on){
     if(on&&(!connected||(id==='signals'?!source:!watchReady))){
       toast(id==='signals'?'请在当前标签打开 GMGN 钱包追踪':'请先打开 GMGN 页面并开启贴身盯防',false,2600);return;
     }
-    popped[id]=on;
-    draw();send();if(id==='watch')watchOps.refresh?.();
+    try{await storage.set({[popKeys[id]]:on})}
+    catch{toast('面板位置保存失败，请重试',false,2600)}
   }
   for(const id of defaults){
     const part=document.createElement('section');part.className='part';part.dataset.part=id;part.dataset.sortItem='';
@@ -122,7 +123,7 @@
   const api={
     cfg:()=>cfg,layout:()=>GP.panelLayout(cfg.resonanceLayout),
     groups:()=>source?.groups||[],stats:()=>source?.stats||'等待 GMGN 追踪页',
-    chainLabel:n=>n.toUpperCase(),
+    chainLabel:WtpResonance.chainLabel,
     async navigateToken(url){
       const r=await navigateToken(url);
       if(!r.ok&&r.reason!=='superseded')toast('请在当前标签页打开 GMGN，或按住 ⌘ / Ctrl 点击另开',false,2600);
@@ -160,7 +161,7 @@
     const active=cfg.enabled!==false;
     for(const id of ['signals','watch']){
       const on=id==='signals'?cfg.resonance===true:watchOn;
-      if(!on||!active)popped[id]=false;
+      popped[id]=!mini&&active&&on&&cfg[popKeys[id]]===true;
       parts[id].classList.toggle('outside',popped[id]);returns[id].hidden=!popped[id];
       contents[id].hidden=!on;
       heads[id].classList.toggle('off',!on);
@@ -176,8 +177,6 @@
   function receive(data){
     received=Date.now();source=data?.view||null;rows=data?.rows||0;network=data?.network||'';
     watchReady=!!data?.watchReady;logos=new Map(data?.logos||[]);
-    if(!source)popped.signals=false;
-    if(!watchReady)popped.watch=false;
     const previous=new Map(cards);cards.clear();
     for(const item of source?.cards||[]){
       const old=previous.get(item.key)||{};
@@ -201,7 +200,7 @@
     receive(null);
   }
   function send(){
-    try{port?.postMessage({op:'refresh',preview:mini,ready:connected,signals:cfg.resonance===true,watch:watchOn,out:{...popped}})}
+    try{port?.postMessage({op:'refresh',signals:cfg.resonance===true,watch:watchOn})}
     catch{disconnect()}
   }
   async function refresh(){
@@ -222,8 +221,7 @@
             if(data.tokenReply===pending?.id)pending.finish({ok:data.ok,reason:data.reason});
             return;
           }
-          if(['signals','watch'].includes(data?.recall)){pop(data.recall,false);return}
-          const first=!connected;connected=true;receive(data);if(first)send();
+          connected=true;receive(data);
         });
         link.onDisconnect.addListener(()=>{
           void chrome.runtime.lastError;
@@ -234,12 +232,17 @@
     }catch{disconnect()}
     finally{scanning=false}
   }
-  const keys=['resonance','enabled','resonanceLayout','resonanceOptions','volume'];
+  const keys=['resonance','enabled','resonanceLayout','resonanceOptions','volume',...Object.values(popKeys)];
+  let readId=0;
   async function read(){
-    cfg=await storage.get(keys);
+    const id=++readId,next=await storage.get(keys);
+    if(id!==readId)return;
+    const watchWasOut=popped.watch;
+    cfg=next;
     if(cfg.resonance==null)cfg.resonance=true;
     if(!cfg.resonance||cfg.enabled===false)cards.clear();
     draw();refresh();
+    if(watchWasOut!==popped.watch)watchOps.refresh?.();
   }
   chrome.storage.onChanged.addListener((c,a)=>{if(a==='local'&&keys.some(k=>c[k]))read()});
   chrome.tabs.onActivated?.addListener(refresh);

@@ -1,6 +1,10 @@
 // MAIN 只提取页面已有数据，不接收扩展设置或自定义名单。
 (() => {
   const isAddr = (s) => typeof s === 'string' && s.length >= 30 && s.length <= 70 && /^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{30,50})$/.test(s);
+  // TRON and SOL are both case-sensitive. A T-prefixed 34-character
+  // address is a TRON candidate, never a 32-byte Solana public key.
+  const addressFamily=a=>a.startsWith('0x')?'evm':/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)?'tron':'sol';
+  const networkFamily=net=>net==='sol'||net==='tron'?net:'evm';
   const addressKey = a => a.startsWith('0x') ? a.toLowerCase() : a;
   const text = (v, n = 100) => typeof v === 'string' ? v.slice(0, n) : '';
   // ---------- React fiber ----------
@@ -68,12 +72,18 @@
   };
   const aliases = new Map([
     ['1','eth'], ['ethereum','eth'], ['56','bsc'], ['bnb','bsc'], ['8453','base'], ['solana','sol'],
+    ['101','sol'],['143','monad'],['196','xlayer'],['999','hyperevm'],['43114','avalanche'],['avax','avalanche'],
+    ['x-layer','xlayer'],['x_layer','xlayer'],['trx','tron'],
+    ['hype','hyperevm'],['hyper','hyperevm'],['hyper-evm','hyperevm'],['hyper_evm','hyperevm'],
+    ['mega','megaeth'],['mega-eth','megaeth'],['mega_eth','megaeth'],
+    ['mon','monad'],['ely','elysium'],['robinhoodchain','robinhood'],
     ['rbh','robinhood'], ['robinhood-chain','robinhood'], ['robinhood_chain','robinhood'],
     ['bnbchain','bsc'], ['binance','bsc'], ['42161','arbitrum'], ['arb','arbitrum'], ['10','optimism'], ['op','optimism'], ['137','polygon']
   ]);
   const chainKey = ch => {
     let key = String(ch?.name ?? ch?.id ?? (typeof ch === 'object' ? '' : ch ?? '')).trim().toLowerCase();
     if (/^0x[0-9a-f]{1,8}$/.test(key)) key = String(Number(key));
+    if (key==='x layer')return 'xlayer';
     if (!/^[a-z0-9_-]{1,18}$/.test(key)) return '';
     return aliases.get(key) || key;
   };
@@ -105,7 +115,7 @@
         // “全部”只提供当前链的总数，不能作为可选分组。收起后不沿用之前的总数。
         if (id === 'all_group') {
           const raw = el.lastElementChild?.textContent?.trim().replace(/,/g,'');
-          if (section && (net==='sol'||net==='bsc') && /^\d{1,5}$/.test(raw)) {
+          if (section && (net==='sol'||net==='bsc'||net==='tron') && /^\d{1,5}$/.test(raw)) {
             totals[net] = totals[net]==null || totals[net]===Number(raw) ? Number(raw) : -1;
           }
           continue;
@@ -158,7 +168,7 @@
         } else if (value && typeof value === 'object' && dictionaries.size < 8) {
           // 只接受钱包地址为键的完整表。忽略令牌、备注和配置对象。
           for (const key in value) {
-            if (isAddr(key) && !key.startsWith('0x') && Array.isArray(value[key]?.group_ids)) {
+            if (isAddr(key) && addressFamily(key)==='sol' && Array.isArray(value[key]?.group_ids)) {
               try { if (store.get(atom) === value) dictionaries.add(value); } catch {}
             }
             break;
@@ -171,7 +181,7 @@
       if (!dict || typeof dict !== 'object' || Array.isArray(dict) || dict.then) return null;
       const rows=[], totals=new Map();
       for (const a of Object.keys(dict)) {
-        if (rows.length>=count || !isAddr(a) || a.startsWith('0x')) return null;
+        if (rows.length>=count || !isAddr(a) || addressFamily(a)!=='sol') return null;
         const v = dict[a];
         if (!v || typeof v!=='object' || !Array.isArray(v.group_ids) || v.group_ids.length>500 ||
             (v.following_address!=null && v.following_address!==a) || (v.address!=null && v.address!==a) ||
@@ -226,7 +236,7 @@
     const primary = network({chain:activeChain()});
     const typedSol = new Set(), solIds = new Set();
     function noteSol(row) {
-      if (row.following_address.startsWith('0x')) return;
+      if (addressFamily(row.following_address)!=='sol') return;
       typedSol.add(row.following_address);
       for (const x of row.group_ids) {
         const id = groupId(x);
@@ -388,7 +398,7 @@
       if (!isAddr(k) && tokenKey.test(k)) return;
       const group = sidebar.size ? sidebar.get(String(k)) : null;
       if (group) readMemberList(x, group.id, true, group.net, group.name);
-      const childNet = /^(eth|ethereum|base|bsc|sol|solana|evm|rbh|robinhood|arb|arbitrum|polygon|optimism|monad)$/i.test(k) ? network({chain:k}) : net;
+      const childNet = /^(eth|ethereum|base|bsc|sol|solana|evm|rbh|robinhood|arb|arbitrum|polygon|optimism|monad|mon|x[-_]?layer|hyper[-_]?evm|hype|hyper|arc|stable|avalanche|avax|elysium|ely|mega[-_]?eth|mega|tron|trx)$/i.test(k) ? network({chain:k}) : net;
       visit(x, depth + 1, trusted || walletKey.test(k), isAddr(k) ? k : '', childNet, /group/i.test(k));
     }
     // 先读实际挂载的追踪组件，再全页兜底。虚拟列表或其他模块不能先耗尽扫描预算。
@@ -500,7 +510,7 @@
     const recovery={source:'',readers:0,rejected:false};
     // 只补追踪页完全未读到 SOL 的情况，不拼接部分名单，不向交易页复用本轮的候选表。
     if(typeof location!=='undefined' && location.pathname==='/follow' && primary==='sol' &&
-       Number(walletCount)>0 && Number(walletCount)<=10000 && !typedSol.size && !links.some(x=>!x.a.startsWith('0x'))){
+       Number(walletCount)>0 && Number(walletCount)<=10000 && !typedSol.size && !links.some(x=>addressFamily(x.a)==='sol')){
       try {
         const current=followRoster(scanned,Number(walletCount),sidebar,recovery);
         if(current){
@@ -544,14 +554,14 @@
       if (!g.id || g.id === id) continue;
       for (const net of g.nets) {
         unique(byNet, id + '@' + net, g);
-        unique(byFamily, id + '@' + (net === 'sol' ? 'sol' : 'evm'), g);
+        unique(byFamily, id + '@' + networkFamily(net), g);
       }
     }
     for (const {a, ids, net, needsProof, sourceName, name} of links) for (const id of ids) {
-      const family = a.startsWith('0x') ? 'evm' : 'sol';
-      const exact = family === 'evm' && net !== 'sol' ? byNet.get(id + '@' + net) : null;
+      const family = addressFamily(a);
+      const exact = net && networkFamily(net) === family ? byNet.get(id + '@' + net) : null;
       const ui = sidebar.get(id);
-      if (ui?.net && (ui.net === 'sol') !== (family === 'sol')) continue;
+      if (ui?.net && networkFamily(ui.net)!==family) continue;
       const g = resolved.get(id) || exact || byFamily.get(id + '@' + family);
       if (!g || (needsProof && !g.trusted) || (sourceName && sourceName !== g.name)) continue;
       if (name && !walletN.has(a)) walletN.set(a, name);
@@ -567,7 +577,7 @@
         /^[a-f0-9-]{36}$/i.test(g.id)))).map(g => {
       const ui = sidebar.get(g.id);
       const chains = [...g.chains].sort();
-      if (!chains.length && ui?.net) chains.push(ui.net === 'sol' ? 'sol' : 'evm');
+      if (!chains.length && ui?.net) chains.push(networkFamily(ui.net));
       return { id: g.id, name: g.name, count: g.count, expected: ui?.expected, sidebarNet: ui?.section && !ui.collapsed ? ui.net : '', section: ui?.section === true && !ui.collapsed, chains, chain: chains.length > 1 ? 'multi' : chains[0] || '' };
     });
 
@@ -580,7 +590,7 @@
       diag: {
         walletObjs, fibers: n, scoped: scanned.size, limitReached: remaining <= 0,
         recovery, primary, totals, walletCount: walletCount ? Number(walletCount) : null, typedSol: typedSol.size, sidebarSize:sidebar.size,
-        solCandidates: new Set(links.filter(x => !x.a.startsWith('0x')).map(x => x.a)).size, keys: sampleKeys ? sampleKeys.join(',') : '',
+        solCandidates: new Set(links.filter(x => addressFamily(x.a)==='sol').map(x => x.a)).size, keys: sampleKeys ? sampleKeys.join(',') : '',
         g: sampleG || '', remarks: remarkN.size, remarkMaps, markDiag
       }
     };
@@ -635,7 +645,7 @@
   const symOf = (it) => (it.base_token && it.base_token.symbol) || (it.token && it.token.symbol) || it.symbol || it.base_symbol || '?';
   function assetOf(row, it) {
     // 同名币可以同时出现在浮窗。以这张卡片指向的代币详情链接为准。
-    const link = row.origin === 'https://gmgn.ai' && /^\/([\w-]+)\/token\/([\w]+)\/?$/.exec(row.pathname);
+    const link = row.origin === 'https://gmgn.ai' && /^\/([\w-]+)\/token\/(?:[a-z0-9-]{1,32}_)?([a-z0-9]+)\/?$/i.exec(row.pathname);
     if (link && isAddr(link[2])) {
       const chain = network({chain:link[1]});
       if (chain) return {chain, base_address:link[2]};

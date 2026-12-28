@@ -1,8 +1,38 @@
 // 页内共振面板。隔离环境内处理名单，只复用原行已经加载的媒体。
+// A page has no access to extension sessions. Only these fixed numeric
+// counters cross from the isolated script, and only with a current permit.
+if(!globalThis.WtpUsage&&globalThis.chrome?.storage?.local&&
+    !chrome.extension?.inIncognitoContext&&globalThis.location?.origin==='https://gmgn.ai'){
+  (()=>{
+    const key='tideUsageGateV1'
+    let gate='', revision=0, timer=0, counts={}
+    function reset(next){
+      clearTimeout(timer);timer=0;counts={};gate=next||''
+    }
+    chrome.storage.onChanged.addListener((c,area)=>{
+      if(area==='local'&&c[key]){revision++;reset(c[key].newValue)}
+    })
+    chrome.storage.local.get(key).then(v=>{if(!revision)reset(v[key])}).catch(()=>{})
+    function send(){
+      clearTimeout(timer);timer=0
+      if(!gate||!Object.keys(counts).length)return
+      try{chrome.runtime.sendMessage({usageV1:1,op:'count',gate,counts}).catch(()=>{})}catch{}
+      counts={}
+    }
+    globalThis.WtpUsage=Object.freeze({record(...names){
+      if(!gate)return
+      for(const name of names)counts[name]=Math.min(10000,(counts[name]||0)+1)
+      if(names.includes('active'))send()
+      else if(!timer)timer=setTimeout(send,1200)
+    }})
+    window.addEventListener('pagehide',send)
+  })()
+}
 const WtpMonitor = (() => {
   const R = WtpResonance;
   const colors = new Map(Object.entries({bsc:'#f0b90b',sol:'#9945ff',base:'#0052ff',eth:'#627eea',
-    arbitrum:'#28a0f0',optimism:'#ff4257',polygon:'#8247e5',avax:'#e84142',monad:'#967aff',
+    arbitrum:'#28a0f0',optimism:'#ff4257',polygon:'#8247e5',avalanche:'#e84142',monad:'#967aff',
+    robinhood:'#acf966',arc:'#668cff',stable:'#26bd9d',elysium:'#ca76ff',megaeth:'#79bedf',
     hyperevm:'#50e3c2',xlayer:'#b7c1cd',linea:'#62d8ed',tron:'#f3484e'}));
   function selected() {
     try {
@@ -280,9 +310,72 @@ const WtpMonitor = (() => {
     @container (max-width:373px){.line,.title,.trade,.details,.asset{gap:4px}.logo{height:18px;width:18px}.symbol{font-size:12px}.chip svg,.hint{display:none}.chip{padding-inline:5px}.ca{font-size:10px}.meta{gap:4px}.amount{font-size:11px}.badge canvas{display:none}}
     @container (max-width:315px){.move{gap:4px}.chip{font-size:10px}.meta{padding-inline:6px}.elapsed{font-size:10px}}
   `;
+  // Both the floating and docked board have a closed shadow tree. Keep the
+  // panel's saved pixel width and number of wallet columns independent of type.
+  const densityCss=`
+    :host([data-density]) .board{--main:14px;--note:12px;--icon:18px;--target:29px;font-size:var(--main)}
+    :host([data-density=large]) .board{--main:16px;--note:14px;--icon:20px;--target:32px}
+    :host([data-density]) :is(.symbol,strong){font-size:calc(var(--main) + 1px)}
+    :host([data-density]) :is(.hint,.count,.ago,.elapsed,.platform,.closed,.more,.chip,.ca,.badge,.address,.mc small){font-size:var(--note)}
+    :host([data-density]) :is(.wallet,.meta,.mc,.empty){font-size:calc(var(--main) - 1px)}
+    :host([data-density]) :is(.wallet,.more){min-height:var(--target)}
+    :host([data-density]) .amount{font-size:var(--main)}
+    :host([data-density]) .logo{width:calc(var(--target) - 4px);height:calc(var(--target) - 4px)}
+    :host([data-density]) .chain{font-size:calc(var(--note) - 1px);line-height:1.55}
+    :host([data-density]) .badge{line-height:1.35}
+    :host([data-density]) .ca{height:calc(var(--target) - 4px)}
+    :host([data-density]) .ca svg{width:var(--main);height:var(--main)}
+    :host([data-density]) .move>strong{overflow:hidden;text-overflow:ellipsis}
+    :host([data-density]) header{gap:3px}
+    :host([data-density]) :is(header button,.close){min-width:var(--target);height:var(--target);flex:none}
+    :host([data-density]) :is(header,.close) svg{width:var(--icon);height:var(--icon)}
+    :host([data-density]) .board[data-cols="2"] .trade{flex-wrap:wrap}
+    :host([data-density]) .board[data-cols="2"] .details{max-width:100%;flex-wrap:wrap}
+    :host([data-density]) .board[data-cols="2"] .details .mc{max-width:100%}
+    :host([data-density]) .board[data-cols="2"] .asset{max-width:100%}
+    :host([data-density]) .prefs{font-size:var(--main)}
+    :host([data-density]) .prefs h4{font-size:var(--main)}
+    :host([data-density]) .prefs :is(.sub,.tiny,.presets button){font-size:var(--note)}
+    :host([data-density]) .prefs .bar button{font-size:calc(var(--main) - 1px);min-height:32px}
+    :host([data-density]) .prefs input[type=checkbox]:not([role=switch]){width:16px;height:16px}
+    :host([data-density]) .prefs .fields{overflow-wrap:anywhere}
+    :host([data-density]) .prefs .range{max-width:100%;flex-wrap:wrap}
+    @container(max-width:550px){
+      :host([data-density]) .board[data-cols="2"] .wallet{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1px 4px}
+      :host([data-density]) .board[data-cols="2"] .wallet .ago{grid-column:3;grid-row:1}
+      :host([data-density]) .board[data-cols="2"] .wallet .act{grid-column:2}
+      :host([data-density]) .board[data-cols="2"] .wallet .usd{text-align:right}
+    }
+    @container(max-width:390px){
+      :host([data-density]) .hint{display:none}
+      :host([data-density]) .prefs .presets{grid-template-columns:repeat(3,minmax(0,1fr))}
+      :host([data-density]) .board .prefs .bar button{padding-inline:5px}
+      :host([data-density]) .move{gap:4px}
+      :host([data-density]) .logo{width:22px;height:22px}
+      :host([data-density]) .chip{font-size:12px;padding-inline:4px}
+      :host([data-density]) .chip svg{display:none}
+    }
+    @container(max-width:325px){
+      :host([data-density]) .move>.ic:first-child{display:none}
+      :host([data-density]) header{gap:1px;padding-inline:5px}
+      :host([data-density]) header button{padding-inline:3px}
+      :host([data-density]) .line{gap:3px}
+      :host([data-density]) .prefs .grp{grid-template-columns:minmax(0,1fr)}
+      :host([data-density]) .prefs .bar{gap:4px}
+      :host([data-density]) .wallets .wallet{gap:4px}
+    }
+    @container(max-width:275px){
+      :host([data-density]) .move>.ic:nth-child(2){display:none}
+      :host([data-density]) .board .prefs .bar button{font-size:12px}
+      :host([data-density]) .wallets .dot{display:none}
+      :host([data-density]) .details{column-gap:3px}
+      :host([data-density]) .trade .asset{min-width:0;max-width:100%}
+    }
+  `;
   let pageUI=null;
   function createUI(api,fmtUsd,mount=null) {
     const host=make('div');host.id='gmgnpin-resonance';
+    if(!mount)host.style.display='none';
     const shadow=host.attachShadow({mode:'closed'});
   globalThis.WtpLang?.watch(shadow);
     const board=make('section','board');board.setAttribute('aria-label','共振面板');
@@ -368,6 +461,7 @@ const WtpMonitor = (() => {
       globalThis.WtpSide.signalActions({gear:()=>gear.click(),undo:()=>restore.click(),fold:()=>fold.click()});
       folded=false;
     }
+    shadow.append(make('style','',densityCss));
     const size=GP.panelSize,tip=make('span','size-tip');
     tip.hidden=true;shadow.append(tip);
     let sizing=null,cols=0;
@@ -469,12 +563,13 @@ const WtpMonitor = (() => {
         if(rect.left<x+width+6 && rect.right>x-6)y=Math.max(y,rect.bottom+32);
       }
       y=Math.max(8,Math.min(y,innerHeight-(joined?Math.min(290,innerHeight-8):compact?54:Math.min(prefs.hidden?170:330,innerHeight-8))));
-      const layout=[x,y,width,innerHeight,joined,body.hidden,watchOpen].join();
+      const layout=[x,y,width,innerHeight,joined,body.hidden,watchOpen,host.dataset.density].join();
       if(layout!==previousLayout){
         previousLayout=layout;
         Object.assign(host.style,{left:x+'px',top:y+'px',right:'auto',width:width+'px'});
         // Both lists stay visible and scroll independently when docked.
-        const available=Math.max(72,innerHeight-y-55-(joined?42:0)-(watchOpen?30:0));
+        const extra=host.dataset.density==='large'?6:host.dataset.density?3:0;
+        const available=Math.max(72,innerHeight-y-55-(joined?42:0)-(watchOpen?30:0)-extra*(joined?2:1));
         const split=watchOpen&&!body.hidden;
         const reserve=split?Math.floor(available*.46):0;
         board.style.setProperty('--space',Math.max(42,available-reserve)+'px');
@@ -495,6 +590,11 @@ const WtpMonitor = (() => {
     grip.addEventListener('lostpointercapture',()=>{dragging=null;});
     grip.addEventListener('dblclick',()=>{pos=null;place();});
     window.addEventListener('resize',place);
+    const unbindDensity=globalThis.WtpDensity?.listen(mode=>{
+      if(mode==='comfort'||mode==='large')host.dataset.density=mode;
+      else delete host.dataset.density;
+      if(!mount&&host.isConnected)place();
+    });
     let opts=GP.options(), limit=30;
     function cardNode(c,now) {
       if (!c.view) {
@@ -517,8 +617,7 @@ const WtpMonitor = (() => {
         const numbers=make('div','numbers'),asset=make('div','asset'),details=make('div','details');
         const chain=make('span','chain',api.chainLabel(c.chain));
         chain.title=chain.textContent;
-        const shades={bsc:['#ffd24c','#805800'],eth:['#b5bcff','#4a4cb5'],sol:['#62efd0','#006a59'],base:['#79b9ff','#1458bd'],robinhood:['#acf966','#346e08']};
-        const [ink,day]=shades[c.chain]||['#c5cedc','#435068'];
+        const [ink,day]=R.shades(c.chain);
         chain.style.setProperty('--ink',ink);chain.style.setProperty('--day',day);
         const url=R.tokenUrl(c.chain,c.ca);
         const trade=make(url?'a':'span','trade');
@@ -527,6 +626,7 @@ const WtpMonitor = (() => {
           let navigationAttempt = 0;
           // 普通点击始终交给页面路由，历史卡片也不降级为浏览器整页导航。
           trade.addEventListener('click',async e=>{
+            if(e.isTrusted&&!e.defaultPrevented)globalThis.WtpUsage?.record('active','resonance_open');
             if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
             e.preventDefault();
             const attempt=++navigationAttempt;
@@ -598,7 +698,7 @@ const WtpMonitor = (() => {
     function render(cards,theme,msg) {
       visibleCards=cards;lastMessage=msg;lastTheme=theme;
       if(!host.isConnected)(mount||document.body).append(host);
-      if(!mount&&!attached){pageUI=exports;attached=true;globalThis.WtpPve?.dock(dock)}
+      if(!mount&&!attached){pageUI=exports;attached=true;globalThis.WtpSideHost?.apply();globalThis.WtpPve?.dock(dock)}
       board.classList.toggle('light',theme==='light');
       opts=GP.options(api.cfg().resonanceOptions);
       const list=cards.filter(c=>!c.hidden);
@@ -635,6 +735,7 @@ const WtpMonitor = (() => {
       place();
     }
     function destroy() {
+      unbindDensity?.();
       window.removeEventListener('resize',place);
       if(attached)globalThis.WtpPve?.dock(null);
       if(pageUI===exports)pageUI=null;
@@ -651,7 +752,11 @@ const WtpMonitor = (() => {
             wallets:Array.from(c.wallets,([address,{name,color,act,usd,ts}])=>[address,{name,color,act,usd,ts}])};
         })};
     }
-    const exports={render,destroy,snapshot,hide(on,out){host.style.display=on?'none':'';recall.hidden=!out}};
+    const exports={render,destroy,snapshot,hide(on,out){
+      const show=!on&&host.style.display==='none';
+      host.style.display=on?'none':'';recall.hidden=!out;
+      if(show)place();
+    }};
     return exports;
   }
 
@@ -837,6 +942,7 @@ const WtpMonitor = (() => {
           if(!r?.ok||!Array.isArray(r.rows))throw Error();
           const t=Date.now();
           for(const e of r.rows){
+            e.chain=R.network(e.chain)||e.chain;
             rememberImage(e.chain+':'+e.ca,e.logo);
             book.push(e,t);
           }
@@ -928,11 +1034,11 @@ const WtpMonitor = (() => {
     function observe(row,it,fresh){
       if(!active||it.amount_usd<0||it.timestamp*1000<=now-R.TTL||it.timestamp*1000>now+1000)return;
       const chain=R.network(it.chain);
-      if(rowChains&&row&&chain&&rowChains.size<8)rowChains.add(chain);
+      if(rowChains&&row&&chain&&rowChains.size<16)rowChains.add(chain);
       if(!chain || (scope&&!scope.has(chain)))return;
       const maker=it.maker.startsWith('0x')?it.maker.toLowerCase():it.maker;
       const hit=rosterData.get(maker);
-      if(!hit || (chain==='sol')===maker.startsWith('0x'))return;
+      if(!hit || R.family(maker)!==(chain==='sol'||chain==='tron'?chain:'evm'))return;
       const id=it.id===':'+it.maker?'time:'+it.timestamp+':'+it.amount_usd:it.id;
       const ca=R.asset(chain,[it.base_address]),shortKey=chain+':'+id+':'+maker;
       if(!ca){
@@ -1017,6 +1123,12 @@ const WtpMonitor = (() => {
           if(resolve(saved))changed.push(b);
         }
         cards=book.list(now);
+        if(ui&&!loading&&globalThis.WtpUsage){
+          for(const [key,prev] of before){
+            const next=book.tokens.get(key);
+            if(!prev?.live&&next?.live&&!next.hidden)globalThis.WtpUsage.record('resonance_hit');
+          }
+        }
         if(ui&&options.audio&&!loading){
           for(const {key,e,it} of changed){
             const was=before.get(key), c=book.tokens.get(key);
@@ -1040,7 +1152,7 @@ const WtpMonitor = (() => {
         for(const c of cards)if(!c.logoURL)c.logoURL=logos.get(c.key)||'';
         for(const c of cards.slice(0,60)){
           const src=sources.get(c.key);
-          if(src&&src.it.id===c.id&&(c.chain==='sol'?src.it.maker===c.latest:src.it.maker.toLowerCase()===c.latest))
+          if(src&&src.it.id===c.id&&((src.it.maker.startsWith('0x')?src.it.maker.toLowerCase():src.it.maker)===c.latest))
             refreshMedia(c,src.row,src.it,findLogo);
         }
         const msg=loading?'正在回溯最近 1 小时成交':!rosterData.size?'正在等待 GMGN 追踪名单':
@@ -1062,7 +1174,7 @@ const WtpMonitor = (() => {
   return {create,createUI,imageURL,sideImage,sideSnapshot:()=>pageUI?.snapshot(),hideOnPage:(on,out)=>pageUI?.hide(on,out),
     pageNetwork(){
       const net=R.network(location.pathname.split('/')[1]);
-      if(['sol','eth','base','bsc'].includes(net))return net;
+      if(R.knownNetwork(net))return net;
       const nets=selected();return nets?.size===1?[...nets][0]:'';
     }};
 })();

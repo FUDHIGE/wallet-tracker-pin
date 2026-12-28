@@ -4,6 +4,7 @@
   const {parts,heads,contents,returns,draw,gear,collapse,refreshWatch}=TideBoards;
   const shell=$('tideShell'),rail=$('rail'),nav=$('routes'),view=$('viewport'),footer=$('signature');
   const paths={
+    circle:'M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4.2-1L3 21l1.5-4.6A9 9 0 1 1 21 11.5Z M8 11.5h.1m3.9 0h.1m3.9 0h.1',
     watch:'M2 11Q12 -3 22 11Q12 25 2 11Z M15 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M5 20h14',
     compose:'M3 9h5l12-5v16L8 15H3z M5 15l2 5h3l-2-5 M8 9v6',
     rules:'M4 17h16c-5-4 1-13-8-13S9 13 4 17ZM10 20q2 3 4 0M12 4V2',
@@ -15,7 +16,7 @@
   function button(parent,title,k,fn){
     const b=document.createElement('button');b.title=title;b.setAttribute('aria-label',title);b.innerHTML=icon(k);b.onclick=fn;parent.append(b);return b;
   }
-  const ids=['rules','signals','watch','compose'],names=['强提醒设置','共振面板','贴身盯防','PUMP喊单助手'];
+  const ids=['rules','signals','watch','compose','circle'],names=['强提醒设置','共振面板','贴身盯防','PUMP喊单助手','群组'];
   let current='',trail=[],restored=false;
   const tabs=ids.map((id,i)=>{
     const b=button(nav,names[i],id==='signals'?'pulse':id,()=>show(id));
@@ -30,12 +31,15 @@
     tabs.forEach(b=>b.style.order=arr.indexOf(b.dataset.key));
   }
   order();
+  chrome.storage.onChanged.addListener((c,area)=>{
+    if(area==='local'&&c.tideTabs)order(c.tideTabs.newValue)
+  });
   WtpSort.attach(nav,{items:()=>tabs,key:n=>n.dataset.key,save:keys=>{order(keys);chrome.storage.local.set({tideTabs:keys,tideOrder18:true})}});
   nav.onkeydown=e=>{
     if(e.altKey||!['ArrowUp','ArrowDown'].includes(e.key))return;
     e.preventDefault();
     const list=tabs.slice().sort((a,b)=>a.style.order-b.style.order);
-    const b=list[(list.indexOf(e.target)+(e.key==='ArrowUp'?3:1))%4];b.focus();b.click();
+    const b=list[(list.indexOf(e.target)+(e.key==='ArrowUp'?list.length-1:1))%list.length];b.focus();b.click();
   };
   rail.prepend(document.querySelector('.logo'));$('logoImg').src='icon48.png';
   rail.append($('side'),$('theme'));$('side').setAttribute('aria-label','固定到侧边栏');
@@ -92,7 +96,7 @@
   const mini=document.body.classList.contains('mini');
   const memory=mini?'tidePopup':'tideSide';
   function show(id,goingBack=false){
-    if(!ids.includes(id)&&!['preferences','pump','ai'].includes(id))return;
+    if(!ids.includes(id)&&!['preferences','pump','ai','backup'].includes(id))return;
     restored=true;
     if(id===current)return;
     if(!goingBack){
@@ -107,6 +111,7 @@
     const selected=ids.includes(id)?id:trail.find(k=>ids.includes(k))||'rules';
     tabs.forEach(b=>{b.setAttribute('aria-selected',b.dataset.key===selected);$(b.dataset.key).hidden=b.dataset.key!==id});
     $('stack').hidden=!['signals','watch','rules'].includes(id);
+    $('backup').hidden=id!=='backup';
     $('preferences').hidden=id!=='preferences';settings.classList.toggle('picked',id==='preferences');
     $('callSettings').hidden=!['pump','ai'].includes(id);
     $('prefTitle').textContent=id==='pump'?'喊单设置':'AI 翻译润色';
@@ -114,6 +119,7 @@
     if(id==='compose')globalThis.CallDesk?.reload().catch(()=>toast('请重新打开喊单面板'));
     if(id==='pump'||id==='ai')globalThis.refreshCallSettings?.(id);
     if(ids.includes(id)&&!goingBack)chrome.storage.local.set({[memory]:id});
+    globalThis.CircleHost?.show(id==='circle');
     view.scrollTop=0;draw();status();
     if(watchChanged)refreshWatch();
   }

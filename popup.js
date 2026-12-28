@@ -2,7 +2,6 @@
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const version = chrome.runtime?.getManifest?.().version || '';
-if (version) $('buildVersion').textContent = 'V' + (chrome.runtime.getManifest().version_name||version);
 const SOUNDS = window.__gmgnSounds.list;
 
 // ---------- 图标（24×24 线性图标） ----------
@@ -44,7 +43,7 @@ const P = {
 };
 const ic = (n) => `<svg viewBox="0 0 24 24">${P[n]}</svg>`;
 
-const CHAIN = { sol: ['SOL', '#9945ff'], evm: ['EVM', '#f0b90b'], multi: ['EVM+SOL', '#b8c0cc'] };
+const CHAIN = { sol: ['SOL', '#9945ff'], evm: ['EVM', '#f0b90b'], tron: ['TRON', '#f3484e'], multi: ['MULTI', '#b8c0cc'] };
 const hasChain = (c) => typeof c === 'string' && Object.hasOwn(CHAIN, c);
 const chainName = (c) => (hasChain(c) ? CHAIN[c][0] : String(c || '').toUpperCase());
 const safeColor = (c, fb = '#ff7a00') => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : fb);
@@ -53,7 +52,7 @@ const safeNum = (v, min, max, fb) => { if (v === '' || v == null) return fb; con
 const GENERIC = ['multi', ''];
 let curChains = [];              // GMGN 上当前选中的链（可能多条）
 const offChain = (c) => curChains.length && !GENERIC.includes(c || '') && !curChains.includes(c);
-const chainBadge = (c, status = false) => c ? `<span class="cb${offChain(c) ? ' dim' : ''}" style="--k:${hasChain(c) ? CHAIN[c][1] : '#888'}" title="${c === 'multi' ? '组里既有 EVM 也有 SOL 钱包' : status ? (curChains.includes(c) ? '页面所选链' : '从钱包名单识别，未确认页面选中') : offChain(c) ? '页面未显示选中这类链' : '组里钱包是 EVM 还是 SOL'}">${esc(chainName(c))}</span>` : '';
+const chainBadge = (c, status = false) => c ? `<span class="cb${offChain(c) ? ' dim' : ''}" style="--k:${hasChain(c) ? CHAIN[c][1] : '#888'}" title="${c === 'multi' ? '混合分组' : status ? (curChains.includes(c) ? '页面所选链' : '从钱包名单识别，未确认页面选中') : offChain(c) ? '页面未显示选中这类链' : esc(chainName(c))}">${esc(chainName(c))}</span>` : '';
 let cache = [];                  // 最近一次读到的 GMGN 分组，离开 GMGN 页面时下拉框还能显示
 chrome.storage.local.get('walletGroupList', (r) => { cache = cleanGroups(r.walletGroupList); if (S) render(); });
 let S = null;                    // 当前设置
@@ -69,13 +68,13 @@ function applyTheme() {
   document.documentElement.dataset.theme=light?'light':'dark';
   const b=$('theme');
   b.innerHTML=ic(light?'sun':'moon');
-  b.title=light?'猫宁':'古耐';
+  b.title=light?'猫宁 · 切换到夜间模式':'古耐 · 切换到白天模式';
   b.setAttribute('aria-label',b.title);
   if($('look'))$('look').value=mode;
 }
 function setLook(value){
   if(!S)return;
-  S.theme=value;applyTheme();save(true,value==='auto'?'跟随系统':$('theme').title);
+  S.theme=value;applyTheme();save(true,value==='auto'?'跟随系统':value==='light'?'猫宁':'古耐');
 }
 mq.addEventListener('change',applyTheme);
 $('theme').onclick=()=>setLook(document.documentElement.dataset.theme==='light'?'dark':'light');
@@ -111,7 +110,7 @@ function toast(t, ok, duration=1400) {
 }
 function save(now, msg) {
   clearTimeout(saveT);
-  saveT = setTimeout(() => GP.save(S, () => toast(msg || '已保存', true)), now ? 0 : 350);
+  saveT = setTimeout(() => { saveT=0;GP.save(S, () => toast(msg || '已保存', true)); }, now ? 0 : 350);
 }
 const rule = (id) => S.rules.find((r) => r.id === id);
 const ruleTitle = (r) => (r.src === 'custom' ? (r.label || '自定义名单') : (r.gname || '未选分组'));
@@ -126,7 +125,7 @@ function sourceSelect(r) {
   // 按组里钱包的链分开：当前选中的链排前面，多链组、EVM、空组放后面
   const rank = (c) => (curChains.includes(c) ? 0 : c === 'multi' ? 3 : c === '' ? 4 : 1);
   const keys = [...new Set(list.map((g) => g.chain || ''))].sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
-  const label = (c) => c === 'multi' ? 'EVM + SOL 混合分组' : c === '' ? '暂未读到成员' : `${chainName(c)} 分组`;
+  const label = (c) => c === 'multi' ? '混合分组' : c === '' ? '暂未读到成员' : `${chainName(c)} 分组`;
   const chosen = r.src === 'gmgn' && GP.resolveGroup(list, r);
   const groupsHtml = keys.map((c) => `<optgroup label="${esc(label(c))}">${list.filter((g) => (g.chain || '') === c).map((g) => {
     const sel = chosen === g;
@@ -195,7 +194,7 @@ function card(r, i) {
     <button class="ib" data-act="down" title="下移" ${i === S.rules.length - 1 ? 'disabled' : ''}>${ic('down')}</button>
     <button class="ib" data-act="del" title="删除这个组">${ic('trash')}</button>
     ${tog('on', r.on, '启用这个组')}
-    <span class="chev">${ic('down')}</span>
+    <span class="chev" title="${open.has(r.id)?'收起提醒组':'展开提醒组'}">${ic('down')}</span>
   </div>
   <div class="bd">
     ${overlapHint(r)}
@@ -203,7 +202,7 @@ function card(r, i) {
     ${r.src === 'custom' ? `
     ${field('tag', '名单名字', `<input type="text" class="grow" data-k="label" value="${esc(r.label)}" placeholder="比如：老鲸鱼">`)}
     <textarea data-k="list" placeholder="每行一个地址，后面可跟备注&#10;0xabc...123 老王&#10;7xKXtg...9Ab 鲸鱼A">${esc(r.list)}</textarea>
-    <div class="hint">EVM / Solana 地址都行；同一钱包在多个组时，按靠上的组提醒。</div>` : ''}
+    <div class="hint">EVM / Solana / TRON 地址都行；同一钱包在多个组时，按靠上的组提醒。</div>` : ''}
     ${field('drop', '颜色', `<span class="sw">${GP.PALETTE.map(([c, nm]) => `<button data-act="color" data-v="${c}" title="${nm}" style="--s:${c}" class="${c === col ? 'on' : ''}"></button>`).join('')}</span>`)}
     ${field('bolt', '触发', seg('sides', r.sides, [['buy', 'buy', '买入'], ['sell', 'sell', '卖出'], ['both', 'both', '都提醒', '买入卖出都提醒']]), '这组钱包哪种成交要提醒')}
     ${field('list', '列表行', seg('row', r.row, [['tint', 'tint', '染色', '列表里这组钱包的成交染上组色'], ['dim', 'dim', '淡化', '列表里这组钱包的成交变淡（适合刮刀）'], ['none', 'ban', '不变']]), 'GMGN 列表里这组钱包的成交怎么显示')}
@@ -404,7 +403,7 @@ function status(reread=false) {
           ' · EVM ' + safeInt(d.walletCounts.evm) + (d.retained ? ' · SOL 已收起' : ''));
       }
       const dt = (v, fb = '—') => esc(String(v == null || v === '' ? fb : v).slice(0, 500));
-      $('diag').innerHTML = `${dt(r.info, '')}<br>${dt(solReport)}<br>分组：${dt(d.groups)}<br>钱包 ${dt(d.wallets)}（SOL ${dt(d.walletCounts?.sol)} / EVM ${dt(d.walletCounts?.evm)}），钱包对象 ${dt(d.walletObjs)}，扫描节点 ${dt(d.fibers)}<br>钱包字段：${dt(d.keys)}<br>分组字段样例：${dt(d.g)}<br>读到备注 ${dt(d.remarks)} 条（${dt(d.markDiag, '备注表 —')}${d.remarkMaps ? `，备注字典 ${dt(d.remarkMaps)} 个` : ''}）<br>最近一条提醒：${dt(d.lastName)}`;
+      $('diag').innerHTML = `${dt(r.info, '')}<br>${dt(solReport)}<br>分组：${dt(d.groups)}<br>钱包 ${dt(d.wallets)}（SOL ${dt(d.walletCounts?.sol)} / EVM ${dt(d.walletCounts?.evm)}${d.walletCounts?.tron ? ' / TRON ' + dt(d.walletCounts.tron) : ''}），钱包对象 ${dt(d.walletObjs)}，扫描节点 ${dt(d.fibers)}<br>钱包字段：${dt(d.keys)}<br>分组字段样例：${dt(d.g)}<br>读到备注 ${dt(d.remarks)} 条（${dt(d.markDiag, '备注表 —')}${d.remarkMaps ? `，备注字典 ${dt(d.remarkMaps)} 个` : ''}）<br>最近一条提醒：${dt(d.lastName)}`;
       if (d.followPage) {
         const source=restored.includes('SOL')?'本机名单':d.solSource==='counter'?'钱包计数对应的成员表':d.solSource==='table'?'钱包组件成员表':
           d.retained?'本页已核对名单':d.walletCounts?.sol?'页面记录':d.solConflict?'分组人数不一致':'未找到可核对的成员表';

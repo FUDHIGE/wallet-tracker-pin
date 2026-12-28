@@ -164,9 +164,9 @@
     nextSlot=now+gap;
     run(pair[0],pair[1],activity,period).catch(()=>{});wake(gap);
   }
-  function view(m,tab){
+  function view(m,tab,monitor){
     const before=interval();
-    if(m.visible&&on&&master)viewers.set(tab,{at:Date.now(),fold:!!m.fold});else viewers.delete(tab);
+    if((m.visible||monitor)&&on&&master)viewers.set(tab,{at:Date.now(),fold:!!m.fold});else viewers.delete(tab);
     const period=interval();
     if(period===5000&&before!==5000)for(const j of jobs.values())if(j.snap&&!j.err)j.due=Math.min(j.due,j.snap.at+5000);
     wake();
@@ -223,7 +223,7 @@
         pageTheme=m.look;
         await chrome.storage.session.set({pveTheme:pageTheme});
       }
-      return {...view(m,s.tab?.id??s.documentId??'options'),pageTheme};
+      return {...view(m,s.tab?.id??s.documentId??'options',s.origin==='https://gmgn.ai'&&m.monitor===true),pageTheme};
     }
     if(m.pve==='settings')return chrome.runtime.openOptionsPage();
     if(['add','move','remove','trades','tokens'].includes(m.pve))return serial(()=>update(m));
@@ -235,9 +235,22 @@
     if(!m?.pve||s.id!==chrome.runtime.id||s.tab?.incognito)return;
     const settings=s.url?.split(/[?#]/)[0]===setup;
     const sidebar=s.url===chrome.runtime.getURL('popup.html?side=1')||s.url===chrome.runtime.getURL('popup.html');
+    if(m.pve==='restoreSettings'){
+      // Only a first-party settings surface can request a validated restore.
+      if(!sidebar||(s.frameId!=null&&s.frameId!==0))return;
+      serial(async()=>{
+        const list=await WtpBackup.commit(m.backup);
+        if(list){cancel();wallets=list;wake()}
+      }).then(()=>reply({ok:true}),()=>reply({ok:false}));
+      return true;
+    }
     if(sidebar&&!['add','move','remove','view','tokens'].includes(m.pve))return;
     if(!settings&&!sidebar&&!(s.origin==='https://gmgn.ai'&&s.tab&&s.frameId===0))return;
-    dispatch(m,s,settings).then(data=>reply({ok:true,data}),e=>reply({ok:false,message:e?.public?e.message:'操作失败，请检查权限或浏览器版本'}));
+    const record=m.pve==='add'&&globalThis.WtpWorkerUsage?.();
+    dispatch(m,s,settings).then(data=>{
+      if(record&&!data?.duplicate)record('watch_add');
+      reply({ok:true,data});
+    },e=>reply({ok:false,message:e?.public?e.message:'操作失败，请检查权限或浏览器版本'}));
     return true;
   });
   chrome.storage.onChanged.addListener((c,a)=>{

@@ -1,0 +1,225 @@
+/* Independent auth and owner flows, in the same panel as chat. */
+.mc-screen {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  flex:1;
+  position:relative;
+  container-type:inline-size;
+}
+.mc-screen [hidden] {display:none!important}
+.mc-screen .top {justify-content:space-between}
+.mc-screen .top :is(.title,.back) {overflow:hidden;white-space:nowrap}
+.mc-screen .top>.link {flex:none}
+.mc-screen .joinFlow {overflow-wrap:anywhere;padding-inline:1px}
+.mc-screen .hero {background:var(--soft)}
+.mc-screen .field:has(input:invalid:not(:placeholder-shown)):not(:focus-within) {border-color:var(--red)}
+.mc-screen .field input {min-height:21px;font-size:14px}
+.mc-screen .field>.icon {height:21px}
+.mc-screen .mc-label {display:block;margin:14px 0 5px;font-weight:550}
+.mc-screen .mc-label:first-child {margin-top:0}
+.mc-screen .mc-check {
+  display:flex;align-items:flex-start;gap:7px;
+  border-top:1px solid var(--line);padding:10px 1px 0;
+  font-size:12px;line-height:1.55;cursor:pointer;
+}
+.mc-screen input[type=checkbox] {
+  appearance:auto;flex:none;cursor:pointer;accent-color:var(--ok);
+  width:16px;height:16px;margin:1px 0 0;
+}
+.mc-screen input[type=checkbox]:focus-visible {outline:2px solid var(--ok)}
+.mc-screen .mc-code {letter-spacing:.12em;font-variant-numeric:tabular-nums;font-weight:650}
+.mc-screen .field .mc-code {font-size:16px}
+.mc-screen .mc-error {
+  color:var(--red);font-size:12px;line-height:1.5;
+  max-height:74px;overflow:auto;overflow-wrap:anywhere;
+  padding:8px 1px 2px;
+}
+.mc-screen .mc-error:empty {display:none}
+.mc-screen .mc-address {display:block;font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;user-select:all;margin:5px 0}
+.mc-screen .mc-walletLimit {margin:4px 0 9px;color:var(--mut);line-height:1.55}
+.mc-screen .mc-change {margin:7px 0 3px;padding:9px 10px;border-radius:9px;background:var(--soft)}
+.mc-screen .mc-change .mc-address {margin:3px 0}
+.mc-screen .mc-changeReview>.row {margin-bottom:8px}
+.mc-screen .mc-changeReview .mc-address {white-space:normal;overflow-wrap:anywhere}
+.mc-screen .mc-changeQuery {gap:6px;margin-top:6px;flex-wrap:wrap}
+.mc-screen .mc-changeQuery select {appearance:auto;flex:1;min-width:70px;max-width:150px;background:var(--card);border-radius:6px;padding:3px;font-size:12px}
+.mc-screen .mc-changeQuery button {margin-left:auto;color:var(--ok);font-weight:600}
+.mc-screen .mc-wallet[aria-pressed=true] .check {background:var(--ok);color:var(--btn);border-color:var(--ok)}
+.mc-screen .walletChoice:has([aria-pressed=true]) {border-color:var(--ok)}
+.mc-screen .mc-wallet {display:flex;justify-content:start}
+.mc-screen .mc-wallet small {margin-left:auto}
+.mc-screen .mc-tabs {margin-bottom:8px}
+.mc-screen .mc-tabs button[aria-current=page] {color:var(--ok);border-bottom:2px solid var(--ok);border-radius:0}
+.mc-screen .mc-callToggle {min-height:26px;gap:5px;text-align:left;white-space:normal}
+.mc-screen .mc-callPrefs .note,.mc-screen .mc-rulesCard .note {margin:5px 0;line-height:1.55}
+.mc-screen .mc-ruleInput {margin:8px 0}
+.mc-screen .mc-ruleInput .field {background:var(--bg);padding:6px 9px}
+.mc-screen .mc-ruleInput b {color:var(--mut)}
+.mc-screen .mc-ruleInput input {font-variant-numeric:tabular-nums}
+.mc-screen .mc-list {display:grid;gap:8px}
+.mc-screen .mc-list>.card {margin:0}
+.mc-screen .mc-list .row {flex-wrap:wrap}
+.mc-screen .mc-actions {display:flex;gap:7px;margin-top:10px}
+.mc-screen .mc-actions button {flex:1;height:32px;font-size:12px}
+.mc-screen .mc-danger {color:var(--red)}
+.mc-screen .mc-meta {font-size:11.5px;color:var(--mut)}
+.mc-screen .mc-status {color:var(--ok)}
+.mc-screen .mc-key {user-select:all;display:block;font-size:15px;line-height:1.5}
+.mc-screen .mc-hero {background:var(--soft);border-color:color-mix(in srgb,var(--ok) 28%,var(--line))}
+.mc-screen .mc-form {display:flex;flex-direction:column;min-width:0;min-height:0;flex:1}
+.mc-screen .mc-form[aria-busy=true] {opacity:.72;pointer-events:none}
+/* X login and account linking share the existing shell and theme. */
+.mc-screen .mc-xWelcome {max-width:365px;margin:clamp(16px,4vh,32px) auto 0;text-align:center}
+.mc-screen .mc-xWelcome h2 {font-size:clamp(17px,6cqw,21px);line-height:1.4;margin:0;font-weight:650}
+.mc-screen .mc-xWelcome p {color:var(--mut);font-size:13px;margin:6px 0 22px}
+.mc-screen :is(.mc-xLogin,.mc-xReturn) {width:100%;height:42px;gap:8px;font-size:14px;font-weight:600;border-radius:10px}
+.mc-screen .mc-xLogin {background:var(--ink);color:var(--bg)}
+.mc-screen .mc-xLogin:enabled:hover {background:color-mix(in srgb,var(--ink) 90%,var(--bg));color:var(--bg)}
+.mc-screen .mc-xLogin:disabled {background:var(--soft);color:var(--mut);opacity:1}
+.mc-screen .mc-passwordLogin {height:42px}
+.mc-screen .mc-xSetup {margin-bottom:10px}
+.mc-screen .mc-xSetup>.mc-address {font-size:11.5px;color:var(--ink)}
+.mc-screen .mc-xSetup .note {margin-bottom:0}
+.mc-screen .mc-xReview {margin-top:10px;padding:10px;border:1px solid var(--line);background:var(--soft);border-radius:12px}
+.mc-screen .mc-xReview button {height:36px}
+.mc-screen :is(.mc-xProfile,.mc-userHead) .grow {overflow-wrap:anywhere}
+.mc-screen :is(.mc-xProfile,.mc-userHead) .xHandle {display:inline-block;vertical-align:middle;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.mc-screen .mc-xProfile .xHandle {font-size:12px;color:var(--ok)}
+.mc-screen .mc-userHead {--size:30px}
+.mc-screen .mc-xWelcome .mc-check {justify-content:center;align-items:center;border:0;padding-top:14px}
+.mc-screen .mc-xWelcome input {margin:0}
+.mc-screen p.mc-xNote {margin:6px 0;color:var(--mut);font-size:11.5px;line-height:1.6}
+.mc-screen .mc-xAlternate {border-top:1px solid var(--line);margin-top:20px;padding-top:20px}
+.mc-screen .mc-xReturn {border:1px solid var(--line);background:var(--card)}
+.mc-screen .mc-xReturn:hover {background:var(--hover)}
+.mc-screen .mc-xInvite {margin-top:8px;height:34px;color:var(--ok);font-weight:550;padding:0 9px}
+.mc-screen .mc-xProfile {--size:36px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;gap:10px}
+.mc-screen .mc-xOptions {margin:14px 0}
+.mc-screen .mc-xOptions label[for] {font-weight:600}
+.mc-screen .mc-xOptions .field {margin-top:4px}
+.mc-screen .mc-xOptions .mc-check {margin-top:14px}
+.mc-screen .mc-xOptions .primary {margin-top:5px}
+.mc-screen .mc-xSync {margin-top:14px;text-align:center}
+.mc-screen .mc-xOptions+.mc-xSync {border-top:1px solid var(--line);padding-top:14px}
+.mc-screen .mc-xOptions+.mc-xSync .mc-xLogin {height:34px;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.mc-screen .mc-xOptions+.mc-xSync .mc-xLogin:enabled:hover {background:var(--hover);color:var(--ink)}
+.mc-screen .mc-xConfirmActions .primary {flex:1.55;min-width:max-content}
+.mc-screen .mc-xHint {margin-top:5px}
+.mc-screen .mc-xConsent {margin-top:18px;color:var(--mut)}
+@container (width < 285px) {
+  .mc-screen .mc-actions button {padding-inline:6px}
+  .mc-screen .mc-check {font-size:11.5px}
+  #page .mc-screen .mc-tabs button {font-size:11px}
+  .mc-screen .joinSteps span {font-size:10px}
+}
+@media(max-height:600px){
+  .mc-screen .mc-xWelcome {margin-top:12px}
+  .mc-screen .mc-xWelcome h2+p {margin:4px 0 12px}
+  .mc-screen .mc-xAlternate {margin-top:12px;padding-top:12px}
+  .mc-screen .mc-label {margin-top:9px}
+  .mc-screen .mc-check {padding-top:6px}
+  .mc-screen .mc-error {max-height:52px}
+}
+@media(max-height:460px){
+  .mc-screen .mc-xWelcome h2+p {display:none}
+  .mc-screen .mc-xLogin {margin-top:10px}
+  .mc-screen .mc-xWelcome .mc-check {padding-top:8px}
+}
+
+/* Keep the active group visible wherever an invitation or review is scoped. */
+.mc-screen .mc-scope {display:flex;align-items:center;gap:6px;font-weight:600;font-size:12px;line-height:1.5;color:var(--ok);overflow-wrap:anywhere}
+.mc-screen .mc-scope:not(:first-child) {margin-top:6px}
+.mc-screen .mc-rooms {width:100%;padding:8px 9px;gap:7px;border:1px solid var(--line);background:var(--card);margin:0 0 8px;border-radius:9px}
+.mc-screen .mc-rooms:hover {background:var(--hover)}
+.mc-screen .mc-rooms .ell {text-align:left;font-weight:600}
+.mc-screen .mc-rooms .i:first-child {color:var(--ok)}
+.mc-screen .mc-rooms .mc-info {color:var(--mut);display:inline-flex;align-items:center;gap:2px;font-size:12px}
+.mc-screen .mc-topGroup {font-weight:500;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.mc-screen .mc-adminTitle {min-width:0;overflow:hidden;display:flex;align-items:center;gap:6px}
+.mc-screen .joinEyebrow {overflow-wrap:anywhere}
+
+.mc-screen .mc-entry {display:grid;gap:8px;margin:12px 0}
+.mc-screen .mc-entry+.sub {margin-bottom:8px}
+.mc-screen .mc-info {flex:none}
+.mc-screen .mc-history .small {margin-top:3px}
+.mc-screen .mc-history {padding:9px 11px}
+.mc-screen .mc-danger.link {color:var(--red)}
+.mc-screen .mc-danger.link:hover {color:var(--red)}
+.mc-screen .mc-list .sub {font-size:12px}
+
+/* Invite controls stay inside the scrolling panel, even at narrow widths. */
+.mc-screen .mc-issue {padding:10px;margin-bottom:10px}
+.mc-screen .mc-issue label {font-weight:600}
+.mc-screen .mc-qty {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:8px 0}
+.mc-screen .mc-qty button {
+  height:28px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;
+  background:var(--bg);color:var(--mut);border:1px solid var(--line)
+}
+.mc-screen .mc-qty button:hover {color:var(--ink);border-color:var(--mut)}
+.mc-screen .mc-qty button[aria-pressed=true] {
+  color:var(--ok);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card))
+}
+.mc-screen .mc-generate {display:grid;grid-template-columns:minmax(63px,30%) 1fr;gap:7px}
+.mc-screen .mc-generate .primary {font-size:13px;gap:4px;padding-inline:5px}
+.mc-screen .mc-qtyInput {
+  display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);
+  border-radius:8px;gap:3px;padding:0 8px;cursor:text
+}
+.mc-screen .mc-qtyInput:focus-within {border-color:var(--ok)}
+.mc-screen .mc-qtyInput:has(input[aria-invalid=true]) {border-color:var(--red)}
+.mc-screen .mc-qtyInput input {font-size:14px;width:100%;text-align:center}
+.mc-screen .mc-qtyInput span {color:var(--mut);font-size:12px;font-weight:400}
+.mc-screen .mc-issue>small {display:block;margin-top:7px}
+.mc-screen .mc-issued {margin:12px 1px 6px}
+.mc-screen .mc-batch {
+  border-radius:11px;border:1px solid var(--line);background:var(--card);
+  margin-bottom:8px;overflow:hidden
+}
+.mc-screen .mc-batchHead,.mc-screen .mc-inviteRow,.mc-screen .mc-codeActions {
+  display:flex;align-items:center;gap:6px;min-width:0
+}
+.mc-screen .mc-batchHead {
+  min-height:34px;padding:5px 9px;font-size:12px;background:var(--rail);border-bottom:1px solid var(--line)
+}
+.mc-screen .mc-batchHead .grow {display:flex;column-gap:7px;align-items:center;flex-wrap:wrap}
+.mc-screen .mc-batchHead b {font-weight:550;white-space:nowrap}
+.mc-screen .mc-batchHead :is(small,time) {white-space:nowrap;font-size:11px}
+.mc-screen .mc-batchHead time {color:var(--dim)}
+.mc-screen .mc-copyBatch {
+  flex:none;height:27px;font-weight:600;font-size:12px;padding-inline:7px;
+  color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))
+}
+.mc-screen .mc-copyBatch:hover {color:var(--ok);background:color-mix(in srgb,var(--ok) 19%,var(--card))}
+.mc-screen .mc-inviteRow {padding:7px 0;margin-inline:9px}
+.mc-screen .mc-inviteRow+.mc-inviteRow {border-top:1px solid var(--line)}
+.mc-screen .mc-inviteRow .mc-code {
+  display:block;letter-spacing:.045em;line-height:18px;font-size:13px;font-weight:600;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace
+}
+.mc-screen .mc-inviteRow small {display:block;line-height:16px;font-size:11px}
+.mc-screen .mc-codeActions {flex:none;gap:2px}
+.mc-screen .mc-codeActions button {height:29px;font-size:12px;gap:4px;padding-inline:5px}
+.mc-screen .mc-codeActions .mut:hover {color:var(--ink)}
+.mc-screen .mc-codeActions .ok:hover {color:var(--ok)}
+.mc-screen .mc-batch .link {height:30px;border-top:1px solid var(--line);border-radius:0}
+.mc-screen .mc-copyFallback {
+  flex:none;height:72px;resize:none;user-select:all;border:1px solid var(--ok);
+  background:var(--card);border-radius:8px;padding:6px 9px;font:12px/18px ui-monospace,monospace
+}
+@container (width < 260px) {
+  .mc-screen .mc-issue {padding:8px}
+  .mc-screen .mc-qty {gap:3px}
+  .mc-screen .mc-inviteRow .mc-code {font-size:12px;letter-spacing:0}
+  .mc-screen .mc-codeActions button {padding-inline:3px;gap:2px}
+  .mc-screen .mc-batchHead time {width:100%}
+}
+@container (width < 215px) {
+  .mc-screen .mc-inviteRow {flex-wrap:wrap}
+  .mc-screen .mc-inviteRow .grow {min-width:100px}
+  .mc-screen .mc-generate .primary .i {display:none}
+}
+
+.mc-screen .mc-capStatus {font-size:12px;margin:10px 1px}
+.mc-screen .mc-capStatus span {font-weight:600}
+.mc-screen .capSummary+.note {margin-top:3px}

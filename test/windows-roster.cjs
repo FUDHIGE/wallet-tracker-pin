@@ -18,7 +18,7 @@ const storage={local:{
 function win(dom){Object.defineProperty(dom.window.navigator,'userAgentData',{value:{platform:'Windows'}})}
 const page=new JSDOM('<div id="__next"></div><span data-testid="chain-switch-current" data-chain="bsc"></span><div role="tab" aria-selected="false"><span data-testid="follow-tracking-wallet-tab">钱包 1</span></div><div role="tab" aria-selected="true"><span data-testid="follow-tracking-tab">追踪</span></div><button data-testid="chain-multi-select-trigger"></button>',
  {url:'https://gmgn.ai/follow',pretendToBeVisual:true,runScripts:'outside-only'});
-const popup=new JSDOM(read('popup.html'),{url:'chrome-extension://test/popup.html',runScripts:'outside-only'});
+const popup=new JSDOM(read('popup.html'),{url:'chrome-extension://test/popup.html',pretendToBeVisual:true,runScripts:'outside-only'});
 win(page);win(popup);
 const run=(dom,file)=>vm.runInContext(read(file),dom.getInternalVMContext(),{filename:file});
 const d=page.window.document;

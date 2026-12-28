@@ -1,0 +1,190 @@
+/* The popup and the side panel share this document. Compact uses the original
+   cascade. Keep the 48/43 px rail and the scroll boundaries at every size. */
+html[data-density="comfort"] {
+  --dp-icon:19px; --dp-hit:32px; --dp-action:18px;
+  --dp-title:17px; --dp-body:14px; --dp-label:13px; --dp-meta:12px;
+  --dp-control:34px; --dp-row:40px; --dp-head:53px;
+}
+html[data-density="large"] {
+  --dp-icon:21px; --dp-hit:34px; --dp-action:20px;
+  --dp-title:19px; --dp-body:16px; --dp-label:15px; --dp-meta:14px;
+  --dp-control:38px; --dp-row:44px; --dp-head:56px;
+}
+
+html:is([data-density="comfort"],[data-density="large"]) {
+  & body.tide {font-size:var(--dp-body)}
+  & #rail button {width:var(--dp-hit);height:var(--dp-hit);border-radius:9px}
+  & #rail button svg {width:var(--dp-icon);height:var(--dp-icon);stroke-width:2}
+  & #rail :is(.logo,#routes) {flex:none}
+  & #circleLatency {width:100%;font-size:11px;line-height:14px}
+  & #circleLatency .rttBars {height:13px}
+  & #buildNotice, & .toast {overflow-wrap:anywhere;white-space:normal;font-size:var(--dp-label)}
+  & :is(#buildRunning,#buildTarget,#buildLoad) {font-size:var(--dp-label)}
+  & #buildLoad {min-height:var(--dp-hit)}
+
+  /* Keep hidden/off/popped boards under the control of the original rules.
+     The group frame also reads the header metrics from the Callouts page. */
+  & .tide #stack .partHead, & .tide .tHead {min-height:var(--dp-head)}
+  & .tide :is(.partHead,.partHead .handle,.tHead,#compose .tHead)>b {
+    font-size:var(--dp-title);line-height:1.35;min-width:0;white-space:normal;overflow-wrap:anywhere
+  }
+  & .tide #stack .partHead .handle b {flex-shrink:1;font-size:var(--dp-title)}
+  & .tide :is(.partHead small,.chainTag) {font-size:var(--dp-meta);line-height:20px;flex:none}
+  & .tide #stack .action, & .tide #add, & .tide .tHead button {
+    width:var(--dp-hit);height:var(--dp-hit)
+  }
+  & .tide #stack .action svg, & .tide .tHead svg, & .tide .returnBoard svg,
+  & .tide .sheet svg, & .tide .morePrefs svg, & .tide .vol svg {
+    width:var(--dp-action);height:var(--dp-action)
+  }
+  & .tide #stack .action.plus svg, & .tide #add svg {width:22px;height:22px}
+  & .tide #stack .action.out span {display:none}
+  & .tide :is(.returnBoard,.disabledBoard .offNote) {font-size:var(--dp-body);overflow-wrap:anywhere}
+  & .tide .subLine, & .tide .subLine button, & .tide #resSummary {
+    font-size:var(--dp-label);line-height:1.4;white-space:normal
+  }
+  & .tide .subLine button {min-height:var(--dp-hit)}
+  & .tide .subLine button svg {width:var(--dp-action);height:var(--dp-action)}
+  & .tide #conditions {min-width:0;overflow-wrap:anywhere}
+  & .tide #signals.editing .inside {min-height:160px}
+
+  /* Rule names, counters and the overlap warning may share a narrow column.
+     Allow secondary details to wrap without moving the switch off the card. */
+  & .tide #cards .hd {gap:6px;min-height:60px}
+  & .tide #cards .hd .h1 {flex-wrap:wrap;gap:3px 5px}
+  & .tide #cards .hd .nm {flex:0 1 auto;max-width:100%;font-size:var(--dp-body)}
+  & .tide #cards .hd :is(.chip,.cb) {
+    max-width:100%;height:auto;min-height:20px;line-height:18px;font-size:var(--dp-meta)
+  }
+  & .tide #cards .chip svg {width:13px;height:13px}
+  & .tide #cards .hd .ib {min-width:26px;height:var(--dp-hit)}
+  & .tide #cards .hd .ib svg {width:var(--dp-action);height:var(--dp-action)}
+  & .tide #cards :is(.sum,.hint,.desc,.ovh,.empty,.ib.armed) {
+    font-size:var(--dp-meta);line-height:1.45;overflow-wrap:anywhere
+  }
+  & .tide #cards .f {min-height:var(--dp-row);gap:6px}
+  & .tide #cards .f>svg {width:var(--dp-action);height:var(--dp-action)}
+  & .tide #cards .f>.lb {
+    width:4.1em;min-width:0;font-size:var(--dp-label);line-height:1.3;white-space:normal
+  }
+  &[lang=en] .tide #cards .f>.lb {width:4.9em;overflow-wrap:anywhere}
+  & .tide #cards .f>.ctlr {gap:6px}
+  & .tide #cards :is(select,input[type=text],.num,.play) {
+    min-width:0;height:var(--dp-control);font-size:var(--dp-label)
+  }
+  & .tide #cards .num {flex:none;padding-inline:6px}
+  & .tide #cards .num input {font-size:var(--dp-body);width:3.1em}
+  & .tide #cards .play {width:var(--dp-control)}
+  & .tide #cards .play svg {width:14px;height:14px}
+  & .tide #cards textarea {font-size:var(--dp-label);min-height:92px}
+  & .tide #cards .sw {
+    display:grid;grid-template-columns:repeat(8,minmax(0,1fr));justify-items:center;gap:6px;padding:4px 2px
+  }
+  & .tide #cards .sw button {width:min(100%,var(--dp-icon));height:auto;aspect-ratio:1}
+  & .tide #cards .seg {min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  & .tide #cards .seg button {
+    height:auto;min-width:0;min-height:calc(var(--dp-control) - 6px);
+    font-size:var(--dp-label);line-height:1.25;padding:3px 1px;white-space:normal
+  }
+  & .tide #cards .seg svg {width:15px;height:15px}
+
+  /* Wallet source and diagnostics */
+  & .tide #walletStatus .st {min-height:38px;flex-wrap:wrap;gap:4px 6px}
+  & #walletStatus :is(.st,.diag,#rosterTracking,#rosterBrief,#rosterFold,#rosterHint,#rosterLive) {
+    font-size:var(--dp-meta)
+  }
+  & #walletStatus .st .tx {flex:1 1 88px;overflow-wrap:anywhere}
+  & #walletStatus :is(#rosterTracking,#rosterBrief) {white-space:normal;overflow-wrap:anywhere}
+  & #walletStatus #rosterFollow {flex-wrap:wrap}
+  & .tide #walletStatus :is(#diagBtn,#rosterFold,#roster button) {
+    min-height:var(--dp-hit);height:auto;font-size:var(--dp-label)
+  }
+  & .tide #walletStatus :is(#rosterSummary,#rosterPanel,#rosterOpen) {font-size:var(--dp-label)}
+  & .tide #walletStatus #rosterResult {font-size:var(--dp-body)}
+  & #walletStatus :is(#diagBtn,#rosterFold) svg {width:var(--dp-action);height:var(--dp-action)}
+
+  /* Global preferences, Pump, AI and backup. Do not force a fixed-height row
+     when a translated label or action needs another line. */
+  & .tide .sheet>*, & .tide .morePrefs {
+    min-height:calc(var(--dp-row) + 6px);gap:7px;font-size:var(--dp-body);line-height:1.4
+  }
+  & .tide .sheet button {text-align:start;overflow-wrap:anywhere}
+  & .tide #preferences .sheet .pref {
+    display:grid;grid-template-columns:minmax(0,1fr) min(9.25em,52%);
+    padding-block:6px;font-size:var(--dp-body);overflow-wrap:anywhere
+  }
+  & .tide #preferences .sheet select {
+    height:var(--dp-control);width:100%;min-width:0;font-size:var(--dp-label)
+  }
+  & .tide .vol :is(.lbl,input) {font-size:var(--dp-label);min-width:0}
+  & .tide .vol input {flex:1 1 auto}
+  & #setup section, & #backup {font-size:var(--dp-body)}
+  & #setup h2, & #backup :is(strong,.bkInfo b) {font-size:calc(var(--dp-body) + 1px)}
+  & #setup :is(p,small,[role=status]), & #backup :is(small,p,#bkAbout b) {font-size:var(--dp-label)}
+  & #setup label.check {line-height:1.45;max-width:100%}
+  & #setup input[type=checkbox], & #bkRows input {width:17px;height:17px}
+  & #setup :is(input:not([type=checkbox]),select,textarea), & #setup #styleEditor #prompt {
+    font-family:inherit;font-size:var(--dp-body);min-height:var(--dp-control)
+  }
+  & #setup select {padding-right:26px}
+  & .tide #setup #seconds {width:6em;height:var(--dp-control)}
+  & #setup :is(button,#styleReset), & #bkButtons button {
+    max-width:100%;font-size:var(--dp-label);line-height:1.4;min-height:var(--dp-control);
+    min-width:0;white-space:normal;overflow-wrap:anywhere
+  }
+  & .tide #setup .row :is(#test,#saveAi,#scan,#unbind) {flex:1 1 105px}
+  & .tide #setup .row:has(>#save) {gap:8px}
+  & #bkActions button>svg {width:36px;height:36px;padding:8px}
+  & .credit svg {width:17px;height:17px}
+  & .tide .credit {min-width:0;grid-template-rows:minmax(16px,auto) minmax(14px,auto)}
+  & #signature #buildInfo {white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+  @container (max-width:347px) {
+    & .tide .credit {column-gap:2px}
+    & .motto, & #buildInfo {margin-left:2px;padding-left:7px}
+    & .signatureRow {column-gap:5px}
+  }
+  @container (max-width:284px) {
+    & .signatureRow {display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:2px 4px}
+    & .signatureRow .credit {grid-row:1/3}
+    & #masterText, & .signatureRow .tg {grid-column:2;justify-self:center}
+    & #signature.settingsMode .credit {grid-column:1/-1}
+  }
+  @container (min-width:348px) {
+    & #buildInfo {font-size:11px;line-height:15px}
+    & #masterText {font-size:12px}
+  }
+
+  @media (max-width:439px) {
+    &[lang=en] #rosterFoldLabel {display:none}
+    &[lang=en] #rosterFold svg {display:block}
+    & .tide #cards .seg svg {display:none}
+    & .tide #stack .partHead {gap:2px}
+    & .tide #stack .partHead .tg, & .tide #stack .action.plus {margin-left:0}
+    & .tide #stack .partHead .handle {gap:3px}
+    & .tide #stack .partHead .action {width:28px}
+    & .tide #cards .f>svg {display:none}
+    & .tide #cards .hd {gap:4px;padding-inline:6px}
+    &[lang=en] .tide #cards .f:has(select) {flex-wrap:wrap}
+    &[lang=en] .tide #cards .f:has(select)>.ctlr {flex-basis:16em}
+  }
+  @media (max-width:365px) {
+    & .tide .partHead .handle b, & .tide #stack .partHead .handle b {gap:4px}
+    & .tide #stack .partHead .action {width:26px}
+    & .tide #cards .bd {padding-inline:7px}
+    & .tide #cards .f, & .tide #cards .f>.ctlr {gap:4px}
+    & .tide #cards .f:has(select) {flex-wrap:wrap}
+    & .tide #cards .f:has(select)>.ctlr {flex-basis:190px}
+    & .tide #cards .seg button {padding-inline:0}
+    & .tide #cards .sw {gap:5px}
+    & .tide #preferences .sheet .pref {gap:4px;font-size:var(--dp-label)}
+    &[lang=en] .tide #preferences .sheet .pref {font-size:min(14px,var(--dp-label))}
+    & .tide #preferences .sheet select {padding-inline:6px 19px;background-position:right 4px center}
+    & .tide #setup .row :is(#test,#saveAi,#scan,#unbind) {flex-basis:100%}
+  }
+  @media (max-width:319px) {
+    & .tide #stack .partHead {flex-wrap:wrap}
+    & .tide #stack .partHead .handle {min-width:7em}
+    & .tide #cards .f {flex-wrap:wrap}
+    & .tide #cards .f>.ctlr {flex-basis:180px}
+  }
+}

@@ -38,7 +38,7 @@ const badge=()=>top().querySelector('.gp-pool');
 const cap=()=>top().querySelector('.gp-mc')?.textContent;
 (async()=>{
   try{
-    run('config.js');run('reader.js');run('bridge.js');
+    run('config.js');run('resonance.js');run('reader.js');run('bridge.js');
     vm.runInContext('TrackerBridge',ctx).connect=apply=>apply({theme:'dark',enabled:true,rules:[
       {id:'r',src:'custom',list:maker,on:true,sides:'both',color:'#ffc000',pinSec:20,popup:'bar',row:'none',sound:'none'}]});
     run('pin.js');

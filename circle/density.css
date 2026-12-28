@@ -1,0 +1,334 @@
+/* The group lives in an iframe. Breakpoints below are based on the width
+   available after the navigation rail. Compact keeps all original styles. */
+:root:is([data-density="comfort"],[data-density="large"]){
+  --d-tag:11px;
+  --d-meta:12px;
+  --d-label:13px;
+  --d-body:14px;
+  --d-main:15px;
+  --d-heading:16px;
+  --d-icon:19px;
+  --d-small-icon:14px;
+  --d-hit:32px;
+  --d-badge-height:18px;
+  --d-row:22px;
+  --d-line:23px;
+  --d-avatar:27px;
+  --d-coin:26px;
+  --d-gap:8px;
+  &[data-density="large"]{
+    --d-tag:12px;
+    --d-meta:13px;
+    --d-label:14px;
+    --d-body:15px;
+    --d-main:17px;
+    --d-heading:18px;
+    --d-icon:21px;
+    --d-small-icon:16px;
+    --d-hit:34px;
+    --d-badge-height:20px;
+    --d-row:25px;
+    --d-line:26px;
+    --d-avatar:30px;
+    --d-coin:29px;
+    --d-gap:10px;
+  }
+  & body{font-size:var(--d-body)}
+  & :is(.note,.hint,.link,.small.launchTopic,.messagePreview>.row,.memberOpt,.emptyChat p,.startCard p,output){
+    font-size:var(--d-label)
+  }
+  & :is(.top .link,.sheet .link,.memberOpt small,.chip,.coinPair,.callIntent,.callIntent button,.atTop,.small,.pageIdentity small,.pageMark){
+    font-size:var(--d-meta)
+  }
+  & :is(.sheet .line,.sheet:has(#currentChoice) .line,.field input,.messagePreview .say,.line .grow){font-size:var(--d-body)}
+  & :is(.sheet .top,.top:not(.roomHead)){min-height:39px}
+  & :is(.sheet .top,#page .top:not(.roomHead)) :is(.back,.title){font-size:var(--d-heading)}
+  & :is(.top:not(.roomHead),.groupBar,.sheet,.msg .actions) .icon{width:var(--d-hit);height:var(--d-hit)}
+  & :is(.line,.groupRow,.top:not(.roomHead) .icon,.groupBar .icon)>.i:first-child{width:var(--d-icon);height:var(--d-icon)}
+  & :is(.line,.groupRow) .grow{white-space:normal;overflow-wrap:anywhere}
+  & :is(.line,.groupRow) .grow.ell{white-space:nowrap}
+  & .bottom button{min-height:36px;white-space:normal;line-height:1.3;height:auto;padding-block:5px}
+  & :is(.sheet,.card,.box) :is(.bottom,.between){flex-wrap:wrap}
+  & .scopebar.networks{grid-template-columns:repeat(auto-fit,minmax(min(100%,76px),1fr))}
+  & .scopebar.networks .toneBtn{font-size:var(--d-meta);height:var(--d-hit)}
+
+  /* Keep the five targets on a fixed right edge. The mirrored sizes come
+     from the outer rail. Never reduce the glyph when space gets tight. */
+  & #page>.top.roomHead{
+    --hit:var(--room-button,var(--d-hit));
+    height:max(53px,var(--room-height,51px))
+  }
+  & #page>.roomHead>.tabs{gap:2px;height:calc(var(--room-button,var(--d-hit)) + 4px)}
+  & #page>.top.roomHead :is(.tabs,.roomActions)>button{height:var(--room-button,var(--d-hit))}
+  & #page>.roomHead :is(.tabs,.roomActions)>button svg{
+    width:var(--room-icon,var(--d-icon));height:var(--room-icon,var(--d-icon));stroke-width:2
+  }
+  & #page>.top.roomHead :is(.pill,.badge){font-size:var(--d-meta)}
+  & #page>.top.roomHead>.badge{min-height:var(--d-row)}
+  & #page .filters:not(.callSearch){flex-wrap:wrap;min-height:37px}
+  & #page .filters:not(.callSearch) button{font-size:var(--d-label);padding:2px 6px;min-height:27px}
+  & .coinFilters .filterTime{max-width:100%}
+  & .coinFilters button:not(.filterTime){flex:none}
+  & #page .coinFilters svg{width:var(--d-main);height:var(--d-main)}
+
+  /* Coin board. Flex wrapping moves the entire tax group below the
+     address when the row would otherwise truncate the launchpad. */
+  & .coinCard.cmTopic{--size:var(--d-coin);--g:10px;border-radius:11px}
+  & .cmTopic+.cmTopic{margin-top:var(--d-gap)}
+  & .cmTopic .cmTop{padding-block:6px 0;gap:7px}
+  & .cmTopic .cmLine{gap:6px}
+  & .cmTopic :is(.cmTitle,.cmValue b){font-size:var(--d-main)}
+  & :is(.cmTopic,.quoteHead,.traceHead) .liveCap small{font-size:var(--d-meta)}
+  & :is(.cmTopic,.sharedQuote,.assetFull .assetIdentity,.threadName,.rankName,.foldLine) :is(.chatPool,.net,.pad){
+    font-size:var(--d-tag);height:var(--d-badge-height);line-height:var(--d-badge-height);padding:0 5px
+  }
+  & :is(.cmSecondary,.cmDetails,.cmCounts,.quoteSub,.quoteFoot) svg{
+    width:var(--d-small-icon);height:var(--d-small-icon);stroke-width:1.95
+  }
+  & :is(.cmTopic .cmSecondary,.sharedQuote .quoteSub:has(.marketTags)){
+    min-height:var(--d-line);flex-wrap:wrap;gap:3px 7px
+  }
+  & :is(.cmTopic .cmSecondary,.sharedQuote .quoteSub) .pad{flex:none;max-width:100%}
+  & :is(.cmTopic .cmSecondary button,.sharedQuote .quoteSub .small){
+    font-size:var(--d-meta);line-height:calc(var(--d-row) - 1px);gap:4px
+  }
+  & :is(.cmTopic .cmSecondary,.sharedQuote .quoteSub) .marketTags{
+    gap:5px;max-width:100%;justify-content:flex-end
+  }
+  & :is(.cmTopic,.sharedQuote) .marketTags :is(.qtag,.taxKind){
+    font-size:var(--d-meta);height:var(--d-badge-height);line-height:var(--d-badge-height)
+  }
+  & .cmTopic .cmMeta{padding:1px var(--g) 3px}
+  & .cmTopic .cmOrigins .cmFirst,& .traceLinks .traceLink{min-height:var(--d-row);line-height:calc(var(--d-row) - 1px)}
+  & [data-origin] .originActor{gap:5px}
+  & [data-origin] .originActor .pic{--size:var(--d-heading)}
+  & [data-origin] :is(.originActor b,.originValues strong){font-size:var(--d-label)}
+  & [data-origin] :is(.originActor span,.originValues span){font-size:var(--d-meta)}
+  & [data-origin] .originValues{column-gap:16px}
+  & [data-origin] .originValues span{min-width:73px}
+  & .cmTopic .discussionLine{min-height:29px;font-size:var(--d-label);line-height:20px;gap:6px}
+  & .cmTopic .discussionLine :is(.cmCounts,time,.newnum){font-size:var(--d-meta)}
+  & .cmTopic .discussionLine .newnum{line-height:var(--d-badge-height)}
+  /* The percentage is relative to the ticker pair, which can itself be
+     shrink-to-fit. Leave enough room for common pool names such as WBNB. */
+  & .tickerPair .chatPool{max-width:clamp(50px,60%,78px)}
+
+  /* Chat, the draft editor and attachments. Keep avatar and metadata
+     aligned with the first line, and let extra badges wrap on a small panel. */
+  & #stream .msg{--size:var(--d-avatar);gap:8px;padding:6px 0}
+  & #stream .msg .by{min-height:var(--d-row);height:auto;row-gap:2px;flex-wrap:wrap}
+  & #stream .msg .name{font-size:var(--d-body)}
+  & #stream .msg time{font-size:var(--d-meta)}
+  & #stream .msg .say{font-size:var(--d-main);line-height:var(--d-line);margin-top:2px}
+  & #stream .msg :is(.chatPool,.xOwner,.badge){
+    font-size:var(--d-tag);line-height:var(--d-badge-height);height:var(--d-badge-height);padding-block:0
+  }
+  & #stream .msg .by .chatSymbol{font-size:var(--d-label)}
+  & #stream .msg .by .coinPair .talkLink svg{width:var(--d-main);height:var(--d-main)}
+  & #stream .msg .by .coinPair .tokenLink{--size:var(--d-heading)}
+  & #stream .msg :is(.attachToggle .foldLine,.foldStat,.quote,.xToggle .linkName){font-size:var(--d-label)}
+  & .chatAttachment :is(.attachToggle[aria-expanded=false],.attachJump),& .linkCard .xRow{height:calc(var(--d-hit) + 5px)}
+  & .chatAttachment .attachToggle[aria-expanded=true] svg{width:var(--d-heading);height:var(--d-heading)}
+  & .chatAttachment .attachJump,& .linkCard .xOriginal{width:calc(var(--d-hit) + 3px)}
+  & :is(.attachJump,.xOriginal) svg{width:var(--d-icon);height:var(--d-icon)}
+  & .linkCard :is(.webTitle,.xText,.xAuthor){font-size:var(--d-body)}
+  & .linkCard :is(.webSummary,.xLocal,.xStatus,.xInfo,.xToggle span:last-of-type){font-size:var(--d-meta)}
+  & .sharedQuote .quoteHead{--size:var(--d-row);flex-wrap:wrap;row-gap:3px}
+  & .sharedQuote .quoteHead :is(.assetName,.cap b){font-size:var(--d-body)}
+  & .sharedQuote .quoteFoot :is(.link,.small){font-size:var(--d-label);min-height:25px}
+  & .sharedQuote .quoteHead .assetName{max-width:calc(100% - 104px)}
+  & .wsCard{gap:7px;font-size:var(--d-label)}
+  & .wsCard .wsHead{min-height:var(--d-row)}
+  & .wsCard :is(.wsAddress,.wsShort,.wsSocial,.wsFigures b){font-size:var(--d-label)}
+  & .wsCard .wsFoot{flex-wrap:wrap;row-gap:0}
+  & :is(.wsCard,.wsSuggest) :is(.wsPnl,.wsFigures small,.wsPositions,.wsTrade){font-size:var(--d-meta);line-height:var(--d-badge-height)}
+  & .wsCard :is(.wsPositions small,.wsStamp,.wsPnl small){font-size:var(--d-tag)}
+  & .wsCard .wsPositions{row-gap:4px}
+  & .wsCard .wsFoot button{font-size:var(--d-meta);height:var(--d-hit)}
+  & .wsCard .wsFigures b{font-size:var(--d-body);line-height:var(--d-row)}
+  & #draft{font-size:var(--d-main);line-height:var(--d-line);min-height:calc(2 * var(--d-line))}
+  & .tools :is(.icon,.quickCall,.primary){height:var(--d-hit)}
+  & .tools :is(.primary,.quickCall){font-size:var(--d-label);flex:none}
+  & .tools .icon{width:calc(var(--d-hit) - 5px)}
+  & .tools .icon svg{width:var(--d-icon);height:var(--d-icon)}
+  & .tools :is(.chooseToken,.chip button){font-size:var(--d-label)}
+  & .callIntent button{min-height:26px}
+  & :is(.write .between .link,.write .between small,.callIntent button,.switchHint small,.autoCallNotice,.picker .caChoices .link){
+    font-size:var(--d-meta)
+  }
+  & .picker .caChoices .link{white-space:normal;min-height:var(--d-hit);height:auto}
+  & .modePicker .modeChoice{font-size:var(--d-label);white-space:normal}
+  & .modePicker small{font-size:var(--d-meta)}
+
+  /* Leaderboards, thread detail and search. Use the same column widths
+     for the labels and values at every breakpoint. */
+  & .rankTabs button{height:var(--d-hit);font-size:var(--d-body)}
+  & :is(.callLinks button,.callLinks small,.callSearch .mini,.rankLabels,.taxNote,.originNote,.originBasis,.threadStats small){
+    font-size:var(--d-meta)
+  }
+  & .ranking.marketSkin .rankLine .rank{
+    --size:26px;font-size:var(--d-label);padding:8px;
+    grid-template-columns:18px 26px minmax(0,1fr) 68px 68px;gap:5px
+  }
+  & .rankLabels{grid-template-columns:minmax(0,1fr) 68px 68px;gap:5px;padding-inline:9px}
+  & .ranking.marketSkin .rankLine .rank :is(.right small,.rankWho,.xHandle){font-size:var(--d-meta)}
+  & .ranking.marketSkin .rankLine .rank .right{white-space:normal;overflow-wrap:anywhere}
+  & .ranking .rankName .marketIdentity{min-width:0}
+  & .rankLabels span{white-space:normal}
+  & .assetFull .assetAddress span{font-size:var(--d-meta)}
+  & .assetFull .marketTaxDetails :is(.taxLine,.marketTags .taxKind,.marketTags .qtag){font-size:var(--d-label)}
+  & .assetFull .marketTaxDetails :is(.taxLine small,.taxNote,.taxHead){font-size:var(--d-meta)}
+  & .assetFull .marketTaxDetails :is(.taxLine,.marketTags){grid-template-columns:minmax(0,1fr) 25% 25%}
+  & .traceHead :is(.threadName,.factline){flex-wrap:wrap}
+  & .traceHead .grow{min-width:0}
+  & .traceHead .threadName button{max-width:100%}
+  & .callCard :is(.say,.callFact>b),& .callCard.authorPost p{font-size:var(--d-body);line-height:var(--d-row)}
+  & .callCard :is(.callFact,.callResult),& .personcard :is(.collect,.callbell,small){font-size:var(--d-meta)}
+  & .personcard>.row,& .callCard>.row{flex-wrap:wrap}
+
+  /* Account, room controls, invitations, preferences and device recovery.
+     All colors, focus treatments and visibility still come from the theme. */
+  & :is(.groupSheet #group-heading,.dv-modal .dv-header,.mc-screen .field input,.mc-screen .mc-xLogin){font-size:var(--d-main)}
+  & :is(.groupSheet .groupRow,.groupSheet .groupIdentity b,.groupSheet .groupStat b,.mc-screen .dv-link,.mc-screen .mc-xWelcome p){
+    font-size:var(--d-body);line-height:var(--d-row)
+  }
+  & .groupSheet .groupRow{padding-block:9px}
+  & :is(.mc-screen .mc-check,.mc-screen .mc-error,.mc-screen .mc-address,.mc-screen .mc-scope,.mc-screen .mc-actions button,
+        .groupSheet .groupConsent,.groupSheet .groupError,.groupSheet .groupText,.groupSheet .sub,.opsBoard .opsLine,
+        .dv-modal p,.dv-modal .dv-field,.dv-modal .dv-status,.historyStep,.historyPager){font-size:var(--d-label)}
+  & :is(.mc-screen .mc-meta,.mc-screen .mc-xNote,.mc-screen .mc-inviteRow small,.mc-screen .mc-batchHead small,
+        .mc-screen .mc-codeActions button,.groupSheet .groupIdentity small,.groupSheet .groupStat small,
+        .capSummary small,.capRow small,.opsBoard small,.opsBoard .opsNotes,.dv-modal small,#historySettings .small,
+        .historyDays .mini,.historyDates .mini){font-size:var(--d-meta);line-height:1.5}
+  & .mc-screen .mc-actions{flex-wrap:wrap}
+  & .mc-screen .mc-actions button{min-height:34px;white-space:normal;height:auto;line-height:1.3;padding-block:5px}
+  & .mc-screen .mc-tabs{min-height:35px}
+  & #page .mc-screen .mc-tabs button{font-size:var(--d-label);white-space:normal;line-height:1.25}
+  & .mc-screen .mc-qty button{font-size:var(--d-label);height:var(--d-hit)}
+  & .groupSheet .groupFoot button{height:auto;min-height:36px;line-height:1.3;white-space:normal}
+  & .historyStep{min-height:var(--d-hit)}
+
+  @media(max-width:385px){
+    & #page>.top.roomHead{gap:3px}
+    & #page>.top.roomHead>.title{gap:5px}
+    & .coinCard.cmTopic{--g:7px}
+    & .cmTopic :is(.cmTop,.cmLine,.discussionLine){gap:4px}
+    & [data-origin] .originValues{column-gap:7px}
+    & [data-origin] .originValues span{min-width:61px;gap:3px}
+    & .cmTopic .cmSecondary,& .sharedQuote .quoteSub:has(.marketTags){column-gap:4px}
+    & :is(.cmTopic .cmSecondary,.sharedQuote .quoteSub) .marketTags{gap:3px}
+    & #page .filters:not(.callSearch) button{font-size:var(--d-meta);padding-inline:3px;gap:3px}
+    & .ranking.marketSkin .rankLine .rank{
+      --size:21px;grid-template-columns:16px 21px minmax(0,1fr) 59px 59px;gap:4px;padding-inline:5px
+    }
+    & .rankLabels{grid-template-columns:minmax(0,1fr) 59px 59px;gap:4px;padding-inline:6px}
+    & .ranking .rankName .tickerPair{gap:2px}
+    & #stream .msg{gap:6px}
+    & .tools :is(.primary,.quickCall){padding-inline:5px;gap:3px}
+    & .tools .icon{width:24px}
+    & .tools .chip button:first-child{gap:2px}
+    & .scopebar.networks{grid-template-columns:repeat(3,minmax(0,1fr))}
+    & .sheet .top>.link{max-width:45%;white-space:normal;line-height:1.3}
+    & .sharedQuote .quoteHead .cap small{display:none}
+  }
+  @media(max-width:345px){
+    & #page>.top.roomHead{--hit:clamp(26px,calc(20vw - 32px),var(--room-button,var(--d-hit)));gap:2px}
+    & #page>.roomHead>.tabs{gap:1px}
+    & #page>.roomHead>.roomActions{margin-left:0}
+    & #page>.roomHead:has(>.badge)>.pill{display:none}
+    & .coinCard.cmTopic{--size:23px}
+    & #page .coinFilters{gap:2px}
+    & .cmTopic :is(.cmTop,.cmLine,.discussionLine,.cmOrigins .originActor){gap:3px}
+    & .cmTopic .cmValue small{display:none}
+    & .cmTopic .cmValue b{font-size:var(--d-body)}
+    & .cmTopic :is(.chatPool,.net,.pad),& .sharedQuote :is(.chatPool,.net,.pad){padding-inline:3px}
+    & .cmTopic .cmMeta .originActor{flex-basis:60px}
+    & .cmTopic .originValues{column-gap:6px}
+    & .cmTopic .originValues span{min-width:56px;gap:2px}
+    & .cmTopic .discussionLine .cmCounts{gap:1px}
+    & .cmTopic .discussionLine :is(.cmCounts,time,.newnum){font-size:var(--d-tag)}
+    & .cmTopic .marketTags .qtag,& .sharedQuote .marketTags .qtag{gap:2px;padding-inline:3px}
+    & #stream .msg .by .name:has(+.xOwner){max-width:38%}
+    & #stream .msg .by .coinPair{max-width:100%;min-width:min(40%,92px)}
+    & #stream .msg .by .coinPair .tokenLink{max-width:135px}
+    & #stream .msg .by .name:has(+.coinPair){max-width:40%}
+    & .tools{column-gap:2px}
+    & .tools .icon{width:22px}
+    & .tools :is(.chooseToken,.primary,.quickCall){font-size:var(--d-meta)}
+    & .tools .chip{padding-inline:2px}
+    & .tools .tokenSlot:has(.chip){flex:1 1 auto}
+    & .tools .tokenSlot:has(.chip)+.grow{flex:none}
+    & .modePicker{grid-template-columns:1fr}
+    & .modePicker .modeChoice{min-height:30px}
+    & .ranking.marketSkin .rankLine .rank{
+      --size:18px;position:relative;grid-template-columns:18px minmax(0,1fr) 56px 56px;gap:3px;padding-inline:4px
+    }
+    & .rankLabels{grid-template-columns:minmax(0,1fr) 56px 56px;gap:3px;padding-inline:5px}
+    & .rankLabels span{font-size:var(--d-tag);text-wrap:balance}
+    & .ranking.marketSkin .rank>.marketIdentity{position:absolute;left:4px;top:50%;--size:18px}
+    & .ranking.marketSkin .rank>.rankNumber{padding-bottom:20px}
+    & .ranking.marketSkin .rank .rankName{gap:3px}
+    & .ranking.marketSkin .rank .rankName .chatSymbol{font-size:var(--d-label)}
+    & .ranking.marketSkin .rank .rankName :is(.chatPool,.net){font-size:var(--d-tag);padding-inline:2px}
+    & .ranking.marketSkin .rankLine .rank .rankWho{flex-wrap:wrap;row-gap:1px}
+    & .ranking .rankWho>span:last-child{max-width:100%;font-size:var(--d-tag)}
+    & .ranking .rankWho .rankAuthor{max-width:100%}
+    & .ranking.marketSkin .rankLine .rank .right{font-size:var(--d-meta)}
+    & .ranking.marketSkin .rankLine .rank .right small{font-size:11px;text-wrap:balance}
+    & .threadStats{flex-wrap:wrap}
+    & .mc-screen .mc-qty{grid-template-columns:repeat(3,minmax(0,1fr))}
+    & .mc-screen .mc-actions button{padding-inline:5px}
+    & .mc-screen .mc-codeActions button{padding-inline:3px}
+    & .groupSheet .groupIdentity{flex-wrap:wrap}
+    & .opsBoard .opsNumbers{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+  }
+  @media(max-width:285px){
+    & #page>.top.roomHead{--hit:26px;--room-gap:4px}
+    & #page>.roomHead>.pill{display:none}
+    & #page>.top.roomHead>.badge{padding-inline:2px}
+    & .cmTopic .cmTop .cmLine{flex-wrap:wrap;row-gap:1px}
+    & .cmTopic .cmValue{gap:1px}
+    & .cmTopic .cmTop .cmTitle{max-width:100%}
+    & .traceLinks .originActor{gap:2px}
+    & .traceLinks .originValues{column-gap:5px}
+    & .traceLinks .originValues span{gap:2px;min-width:54px}
+    & .coinFilters .filterTime{white-space:normal}
+    & .sheet .scopebar.networks{grid-template-columns:repeat(2,minmax(0,1fr))}
+    & .tools:has(.quickCall){flex-wrap:wrap}
+    & .tools:has(.quickCall) .tokenSlot{max-width:calc(100% - 54px)}
+    & .tools:has(.quickCall) .quickCall{margin-left:auto}
+  }
+  @container (max-width:315px){
+    & .wsCard .wsFoot button{padding-inline:2px;gap:2px;font-size:var(--d-tag)}
+    & .wsCard .wsPositions{column-gap:4px}
+    & .wsCard .wsHead{flex-wrap:wrap;row-gap:2px}
+    & .wsCard .wsHead .wsSocial+.wsAddress{font-size:var(--d-tag)}
+    & .wsCard .wsHead .wsSocial{min-width:min(66px,100%)}
+    & .wsCard .wsPositions :is(b,small){white-space:normal;overflow-wrap:anywhere}
+    & .chatAttachment .quoteHead .cap small{display:none}
+    & .chatAttachment .quoteHead .assetName{max-width:calc(100% - 74px)}
+    & #stream .msg .attachToggle .foldLine .foldStat{font-size:var(--d-meta)}
+    & .foldLine .tickerPair+.foldStat small{display:none}
+  }
+  @container (max-width:255px){
+    & .wsCard .wsFoot{column-gap:1px}
+    & .wsCard .wsFoot button{font-size:11px;padding-inline:1px}
+    & .wsCard .wsFoot button:last-child{margin-left:auto}
+    & .wsCard .wsFoot button:last-child .i{display:none}
+    & .wsCard .wsStamp{font-size:11px}
+    & .wsCard .wsPositions{font-size:var(--d-tag)}
+    & .chatAttachment .quoteHead .assetName{flex:1 1 calc(100% - 90px)}
+    & .chatAttachment .quoteHead .cap{margin-left:auto}
+    & .chatAttachment .quoteHead{column-gap:3px}
+    & .chatAttachment .attachToggle[aria-expanded=false]{padding-inline:6px 3px;gap:2px}
+    & .chatAttachment .foldLine{gap:3px}
+    & .chatAttachment .foldLine .tickerPair{gap:2px}
+    & .chatAttachment .foldLine .chatPool{padding-inline:2px}
+    & .chatAttachment .attachJump{width:29px}
+  }
+  @media(max-height:590px){
+    & .composer .write{max-height:51dvh;overflow:auto;overscroll-behavior:contain}
+    & .composer .modePicker{margin-bottom:2px;gap:3px;padding:5px}
+    & .tools{margin-top:1px}
+  }
+}

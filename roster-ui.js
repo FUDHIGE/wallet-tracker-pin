@@ -18,7 +18,8 @@ const RosterUI=(()=>{
       diag.setAttribute('aria-expanded','false');
     }
     el('Fold').hidden=false;
-    el('Fold').setAttribute('aria-label',collapsed?'展开钱包提醒与本机名单':'收起钱包提醒与本机名单');
+    el('Fold').title=collapsed?'展开钱包提醒与本机名单':'收起钱包提醒与本机名单';
+    el('Fold').setAttribute('aria-label',el('Fold').title);
     document.getElementById('stx').hidden=collapsed;
     diag.hidden=collapsed;
     el('Tracking').hidden=!collapsed;
@@ -80,7 +81,7 @@ const RosterUI=(()=>{
     brief.dataset.kind=readError?'fail':result?.kind||'warn';
     brief.title=[label,el('Summary').textContent].filter(Boolean).join(' · ');
     el('Live').hidden=!live;
-    if(live)el('Live').textContent='本页读到  SOL '+num(live.sol)+'  /  EVM '+num(live.evm);
+    if(live)el('Live').textContent='本页读到  SOL '+num(live.sol)+'  /  EVM '+num(live.evm)+(live.tron?'  /  TRON '+num(live.tron):'');
     const hints=[];
     const outdated=page?.on&&d.build&&d.build!==chrome.runtime.getManifest?.().version;
     if(readError)hints.push('请重新打开插件');

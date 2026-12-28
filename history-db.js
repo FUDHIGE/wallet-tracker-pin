@@ -27,7 +27,8 @@
        typeof r.chain!=='string'||!/^[a-z][a-z0-9_-]{1,17}$/.test(r.chain) ||
        typeof r.id!=='string'||!r.id||r.id.length>256 || !Number.isFinite(r.usd)||r.usd<0 ||
        !['buy','sell'].includes(r.side))return;
-    const re=r.chain==='sol'?/^[1-9A-HJ-NP-Za-km-z]{30,50}$/:/^0x[a-f0-9]{40}$/;
+    const re=r.chain==='tron'?/^T[1-9A-HJ-NP-Za-km-z]{33}$/:
+      r.chain==='sol'?/^(?!T.{33}$)[1-9A-HJ-NP-Za-km-z]{30,50}$/:/^0x[a-f0-9]{40}$/;
     if(![r.maker,r.ca].every(x=>typeof x==='string'&&re.test(x)))return;
     const s=(a,n)=>typeof a==='string'?a.slice(0,n):'';
     const {id,chain,ca,maker,side,usd,ts}=r;

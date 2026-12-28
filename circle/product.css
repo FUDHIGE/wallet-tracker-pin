@@ -1,0 +1,177 @@
+/* Scoped to the read-only platform dashboard in the settings portal. */
+#productDashboard{
+  --pd-label:var(--d-label,12px);
+  --pd-meta:var(--d-meta,11.5px);
+  --pd-accent:var(--ok);
+  --pd-other:var(--p);
+  --pd-pad:11px;
+  position:fixed;inset:0;margin:auto;padding:0 var(--panel-pad,8px);
+  height:100dvh;max-height:100dvh;width:min(100%,560px);max-width:100%;
+  color:var(--ink);background:var(--bg);border:0;overflow:hidden;
+  font-size:var(--d-body,13px);line-height:1.45;font-variant-numeric:tabular-nums;
+}
+#productDashboard::backdrop{background:var(--bg)}
+#productDashboard[open]{display:flex;flex-direction:column}
+#productDashboard :is(h1,h2,p){margin:0}
+#productDashboard :is(button,summary,input):focus-visible{outline-offset:-2px;outline:2px solid var(--ok)}
+#productDashboard .pdHead,#productDashboard h2,.pdRange,.pdRange>div,.pdPlotHead,.pdLegend,
+.pdDistribution>div:first-child,.pdRetention>div:first-child,.pdInfo summary,.pdGrid b,.pdGrid strong{
+  display:flex;align-items:center;gap:6px;min-width:0
+}
+.pdHead,.pdTabs,.pdRange{flex:none}
+.pdHead{min-height:43px;padding:1px 0}
+.pdHead button{width:var(--d-hit,29px);height:var(--d-hit,29px);flex:none;color:var(--mut)}
+.pdHead button:first-child{margin-left:-6px;color:var(--ink)}
+.pdHead button:first-child svg{width:21px;height:21px}
+.pdHead h1{font-size:var(--d-heading,16px);font-weight:650}
+.pdHead span,.pdRange>span{color:var(--mut);font-size:var(--pd-meta)}
+.pdHead span{margin-left:auto;white-space:nowrap}
+.pdSources{
+  flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;
+  background:var(--card);border-radius:10px;padding:3px
+}
+.pdSources button{
+  height:var(--d-hit,30px);gap:6px;color:var(--mut);font-size:var(--d-label,13px);
+  font-weight:600;border-radius:8px
+}
+.pdSources button[aria-pressed=true]{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--card))}
+.pdSources button:not([aria-pressed=true]):hover{color:var(--ink)}
+.pdSources+.pdTabs{margin-top:3px}
+.pdTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.pdTabs button{
+  height:var(--d-hit,32px);color:var(--mut);position:relative;
+  font-size:var(--d-label,12.5px);font-weight:600
+}
+.pdTabs button[aria-pressed=true]{color:var(--ok)}
+.pdTabs button[aria-pressed=true]::after{
+  content:'';position:absolute;bottom:-1px;width:45%;height:2px;border-radius:3px;background:var(--ok)
+}
+.pdRange{justify-content:space-between;margin:9px 0}
+.pdRange>span{padding-left:2px}
+.pdRange>div{padding:2px;background:var(--card);border-radius:8px;gap:1px}
+.pdRange button{color:var(--mut);font-size:var(--pd-meta);font-weight:600;min-height:26px;min-width:40px;padding:2px 8px}
+.pdRange button[aria-pressed=true]{background:color-mix(in srgb,var(--ok) 14%,var(--card));color:var(--ok)}
+.pdBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:10px}
+.pdBody:focus-visible{outline-offset:-2px}
+.pdBody>*+*{margin-top:9px}
+.pdNote,.pdBody>.pdNote,.pdInfo .pdNote{font-size:var(--pd-meta);line-height:1.55;color:var(--mut);overflow-wrap:anywhere}
+#productDashboard .pdBody>.pdNote,#productDashboard .pdInfo .pdNote{margin-top:8px;padding:0 3px}
+.pdCard,.pdTotals{background:var(--card);border-radius:12px;border:1px solid var(--line);padding:var(--pd-pad)}
+#productDashboard h2{font-size:var(--d-body,13px);font-weight:650;line-height:1.6}
+.pdCard h2>.i,.pdInfo summary .i:first-child{color:var(--ok)}
+.pdCard h2 button{margin-left:auto;color:var(--ok);font-size:var(--pd-meta);padding:2px 1px 2px 7px;gap:1px}
+.pdTotals,.pdStats{display:grid;text-align:center;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pdTotals{
+  color:var(--ink);background:color-mix(in srgb,var(--ok) 5%,var(--card));
+  border-color:color-mix(in srgb,var(--ok) 21%,var(--line));padding:12px 3px
+}
+.pdTotals>div+div{border-left:1px solid color-mix(in srgb,var(--ok) 16%,var(--line))}
+.pdStats{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-inline:-6px}
+.pdTotals>div,.pdStats>div{display:grid;gap:3px;color:var(--mut);font-size:var(--pd-meta);min-width:0}
+.pdTotals strong,.pdStats strong{font-size:var(--d-main,15px);letter-spacing:-.02em;color:var(--ink);line-height:1.25;overflow-wrap:anywhere}
+.pdTotals strong{font-size:calc(var(--d-main,15px) + 5px);color:var(--ok)}
+.pdSample{display:flex;align-items:center;gap:5px;color:var(--mut);font-size:var(--pd-meta);padding:0 2px}
+.pdCoverage h2{flex-wrap:wrap}
+.pdCoverage strong{margin-left:auto;color:var(--ok);font-size:calc(var(--d-main,15px) + 2px)}
+#productDashboard .pdCoverage .pdNote{margin-top:7px}
+.pdGroupRow{
+  display:grid;grid-template-columns:minmax(0,1fr) 23% 23%;gap:5px;
+  align-items:center;text-align:right;font-size:var(--pd-label);overflow-wrap:anywhere
+}
+.pdGroupRow>*:first-child{text-align:left}
+.pdGroupRow b{display:flex;align-items:center;gap:6px;font-weight:500}
+.pdGroupRow svg{color:var(--mut)}
+.pdGroupRow strong{font-weight:620}
+.pdGroupRow+.pdGroupRow{padding-top:9px}
+#productDashboard .pdGroupRow.pdColumnTitle{padding:0 0 7px;border-bottom:1px solid var(--line)}
+.pdPlotHead{border-top:1px solid var(--line);margin-top:12px;padding-top:11px;justify-content:space-between}
+.pdPlotHead b{font-size:var(--pd-label)}
+.pdLegend,.pdPlotDetail{font-size:var(--pd-meta);color:var(--mut)}
+.pdLegend{gap:4px}
+.pdLegend i{width:8px;height:8px;border-radius:2px;background:var(--pd-accent)}
+.pdLegend i+i{margin-left:5px;background:var(--pd-other)}
+.pdPlot{position:relative;margin:11px 1px 8px;height:96px}
+.pdBars{
+ display:grid;position:absolute;inset:0;grid-auto-flow:column;grid-auto-columns:1fr;
+ align-items:end;justify-items:center;
+ background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%)
+}
+.pdBars>div{width:min(24px,74%);border-radius:3px 3px 0 0;overflow:hidden;background:var(--pd-accent);opacity:.73}
+.pdBars i{background:var(--pd-other);display:block}
+.pdBars>.pdSelected{opacity:1}
+#productDashboard .pdPlot input{
+  position:absolute;inset:0;display:block;appearance:none;
+  opacity:.01;cursor:crosshair;margin:0;height:100%;width:100%;background:none
+}
+.pdPlot input::-webkit-slider-thumb{appearance:none;width:1px;height:1px}
+.pdPlot:focus-within{outline:1px solid var(--ok);outline-offset:2px}
+.pdPlotDetail{color:var(--mut);text-align:center;overflow-wrap:anywhere}
+.pdDistribution{padding-top:10px}
+.pdDistribution b{font-size:var(--pd-label);font-weight:550;overflow-wrap:anywhere}
+.pdDistribution span{margin-left:auto;color:var(--mut);font-size:var(--pd-meta)}
+.pdDistribution strong{font-size:var(--pd-label);text-align:right;min-width:4em}
+.pdTrack{height:5px;border-radius:6px;overflow:hidden;background:var(--hover);margin-top:6px}
+.pdTrack i{display:block;height:100%;border-radius:inherit;background:var(--ok)}
+.pdRetention{margin-top:11px;border-top:1px solid var(--line);padding-top:10px}
+.pdRetention>div:first-child{justify-content:space-between}
+.pdRetention strong{font-size:calc(var(--d-main,15px) + 3px);color:var(--ok)}
+#productDashboard .pdRetention p{margin-top:6px}
+.pdList{padding:0;overflow:hidden}
+.pdList details,.pdInfo{border-top:1px solid var(--line)}
+#productDashboard summary{list-style:none;cursor:pointer}
+#productDashboard summary::-webkit-details-marker{display:none}
+#productDashboard details[open] summary{color:var(--ok)}
+.pdList summary:hover,.pdInfo summary:hover{background:var(--hover)}
+.pdGrid{
+  display:grid;grid-template-columns:minmax(0,1fr) 17% 17% 25%;gap:3px;
+  align-items:center;padding:10px 8px;text-align:right;font-size:var(--pd-label);overflow-wrap:anywhere
+}
+.pdGrid>*:first-child{text-align:left}
+.pdGrid b{gap:5px;font-weight:560}
+.pdGrid b svg{color:var(--ok)}
+.pdGrid strong{justify-content:flex-end;color:var(--ok);gap:3px;font-weight:600}
+.pdGrid strong svg,.pdInfo summary svg:last-child{color:var(--mut)}
+.pdColumnTitle,.pdEvent{font-size:var(--pd-meta);color:var(--mut);padding-block:7px}
+.pdColumnTitle>span:last-child{padding-right:16px}
+.pdEvent{background:var(--rail)}
+.pdEvent>*:first-child{padding-left:12px}
+.pdEvent+.pdEvent{border-top:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+.pdInfo{color:var(--mut);font-size:var(--pd-meta)}
+.pdInfo summary{padding:9px 2px}
+.pdInfo summary svg:last-child{margin-left:auto}
+.pdInfo[open] summary svg:last-child,.pdList details[open] summary strong svg{transform:rotate(180deg)}
+.pdInfo[open]{padding-bottom:10px}
+#productDashboard .pdInfo p:first-of-type{margin-top:1px}
+#productDashboard :is(.pdState,.pdEmpty){display:grid;justify-items:center;gap:6px;text-align:center;color:var(--mut);padding:27px 11px}
+.pdEmpty strong{color:var(--ink)}
+.pdEmpty svg{color:var(--ok);margin-bottom:2px}
+@media(max-width:340px){
+ #productDashboard{--pd-pad:9px}
+ #productDashboard .pdTabs button{font-size:min(4.1vw,var(--d-label,12.5px))}
+ #productDashboard .pdGrid{font-size:min(4.15vw,var(--pd-label));padding-inline:6px}
+ #productDashboard .pdGrid b{gap:4px}
+ #productDashboard .pdStats{font-size:12px}
+ #productDashboard .pdStats>div{font-size:min(4.1vw,var(--pd-meta))}
+ #productDashboard .pdStats strong{font-size:min(4.8vw,var(--d-main,15px))}
+ #productDashboard .pdRange button{padding-inline:5px;min-width:37px}
+ #productDashboard .pdRange>span,#productDashboard .pdHead span{font-size:min(4.1vw,var(--pd-meta))}
+ #productDashboard:lang(en) .pdGrid b svg{display:none}
+}
+@media(max-width:265px){
+ .pdRange{flex-wrap:wrap}
+ .pdHead span{display:none}
+ #productDashboard :is(.pdGrid b,.pdSources,.pdGroupRow) svg{display:none}
+}
+#productDashboard #pdTitle:focus{outline:none}
+.pdChart{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;margin:12px 0 4px}
+.pdChart .pdPlot{margin:0;height:84px}
+.pdTicks,.pdDates{display:flex;justify-content:space-between;font-size:var(--pd-meta);color:var(--mut);line-height:1}
+.pdTicks{flex-direction:column;align-items:flex-end;margin:-4px 0}
+.pdDates{grid-column:2;margin-top:7px;font-size:var(--pd-meta)}
+.pdBars>.pdSelected{min-height:2px}
+.pdList .pdTrend{background:var(--rail);padding:0 var(--pd-pad) 8px}
+.pdList .pdPlotHead{margin:0;padding-top:6px;color:var(--mut)}
+.pdList .pdPlotHead b{font-size:var(--pd-meta)}
+.pdList .pdChart .pdPlot{height:50px}
+.pdList .pdChart{margin-top:9px}
+.pdTrend .pdPlotDetail{color:var(--ink);margin-top:9px}

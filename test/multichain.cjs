@@ -21,7 +21,7 @@ async function popup(status, settings) {
     };
     w.matchMedia = () => ({matches:false, addEventListener(){}});
     w.__gmgnSounds = {list:[]};
-    for (const file of ['config.js','popup.js']) vm.runInContext(read(file),dom.getInternalVMContext());
+    for (const file of ['config.js','popup.js','build-status.js']) vm.runInContext(read(file),dom.getInternalVMContext());
     await wait(20);
     assert.ok(w.document.querySelector('.ttl span').textContent.includes(JSON.parse(read('manifest.json')).version_name));
     const badges = [...w.document.querySelectorAll('#stx .cb')].map(el=>el.textContent);
@@ -91,13 +91,13 @@ async function popup(status, settings) {
     const el = doc.createElement('a');
     el.dataset.sentryComponent='TrackerListItem';
     const item = {id:++n, maker:address(3),side:'buy',timestamp:Date.now(),amount_usd:175,
-      chain,base_token:{symbol:'TEST',address:address(token)}, ...fields};
+      chain,base_token:{symbol:'TEST',address:chain==='sol'?'B'.repeat(42)+token:address(token)}, ...fields};
     el.__reactFiber$t={memoizedProps:{item}};
     doc.getElementById('rows').prepend(el);
     return {el,item};
   }
   try {
-    run('config.js');
+    run('config.js');run('resonance.js');
     run('bridge.js');
     const bridge = vm.runInContext('TrackerBridge',ctx);
     bridge.connect = (apply,report) => { status=report; apply(settings); };
@@ -110,7 +110,7 @@ async function popup(status, settings) {
     assert.deepEqual(state.selected,['sol']);
     assert.equal(state.total,6);
     assert.equal(state.counts['sol-rule'],1);
-    assert.deepEqual(state.diag.walletCounts,{sol:1,evm:8});
+    assert.deepEqual(state.diag.walletCounts,{sol:1,evm:8,tron:0});
     assert.deepEqual(state.groups.map(g=>[g.id,g.chain,g.count]),[
       ['1','evm',5],['2','multi',2],['3@bsc','evm',1],['3@eth','evm',1],['5','',0],['6','sol',1]
     ]);
@@ -164,11 +164,17 @@ async function popup(status, settings) {
     const top = () => doc.querySelector('#gmgnpin-top');
     const solRow = row('sol',95,{maker:sol});
     const other = row('sol',96,{maker:sol.replace('7x','7X')});
+    // The old fixture used an EVM contract for an otherwise valid SOL trade.
+    // Keep the malformed rows as negative controls for the network checks.
+    const wrongMint = row('sol',97,{maker:sol,base_token:{symbol:'TEST',address:address(97)}});
+    const wrongMaker = row('sol',98,{maker:address(3)});
     const t = Date.now();
     await wait(450);
     assert.equal(status().total,7);
     assert.ok(solRow.el.classList.contains('gmgnpin-dim'));
     assert.ok(!other.el.classList.contains('gmgnpin-dim'));
+    assert.ok(!wrongMint.el.classList.contains('gmgnpin-dim'));
+    assert.ok(!wrongMaker.el.classList.contains('gmgnpin-tint'));
     assert.equal(top().querySelector('.gp-pool').textContent,'FXION');
     assert.equal(top().querySelector('.gp-chain').textContent,'BASE');
     assert.equal(top().querySelector('.gp-usd').textContent,'$175');

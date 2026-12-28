@@ -1,0 +1,26 @@
+.mc-screen .dv-link{margin:10px 0 4px;padding:10px 12px;justify-content:flex-start;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:13px}
+.mc-screen .dv-link svg:last-child{margin-left:auto;color:var(--mut)}
+.mc-screen .dv-recover{margin-top:9px;font-size:12px}
+.dv-modal{color:var(--ink);background:var(--bg);width:min(390px,calc(100% - 16px));max-width:none;max-height:calc(100dvh - 22px);overflow:hidden;border:1px solid var(--line);border-radius:15px;padding:0;font:inherit;box-shadow:0 16px 42px var(--shadow)}
+.dv-modal[open]{display:flex;flex-direction:column}
+.dv-modal::backdrop{background:#02090588;backdrop-filter:blur(3px)}
+.dv-modal .dv-header{padding:11px 12px 10px 15px;border-bottom:1px solid var(--line);font-size:14px}
+.dv-modal form{display:flex;flex-direction:column;min-height:0}
+.dv-modal .dv-body{overflow:auto;overscroll-behavior:contain;padding:14px;overflow-wrap:anywhere;line-height:1.6}
+.dv-modal .dv-status{color:var(--ok);padding:0 14px 12px;font-size:12px}
+.dv-modal .dv-status:empty{display:none}
+.dv-modal .dv-status.red,.dv-modal .red{color:var(--red)}
+.dv-modal .dv-card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:12px}
+.dv-modal p{font-size:12px;margin:5px 0 12px;color:var(--mut)}
+.dv-modal p.gold{color:var(--gold)}
+.dv-modal .dv-list-head{margin:15px 0 1px}
+.dv-modal .dv-device{padding:11px 0;border-bottom:1px solid var(--line)}
+.dv-modal .dv-device button{padding:6px}
+.dv-modal small{display:block;font-size:11.5px;color:var(--mut)}
+.dv-modal .dv-out{display:grid;gap:5px;margin-top:12px}
+.dv-modal .dv-footer{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.dv-modal .dv-footer button{flex:1;min-width:0}
+.dv-modal .dv-secret{user-select:all;border:1px dashed var(--ok);border-radius:9px;background:var(--soft);padding:12px;margin:10px 0;overflow-wrap:anywhere;font:600 14px/1.7 ui-monospace,Menlo,monospace}
+.dv-modal .dv-field{display:block;font-size:12px;margin:11px 0}
+.dv-modal .dv-field input{display:block;width:100%;height:36px;margin-top:4px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px}
+.dv-modal .dv-field input:focus{border-color:var(--ok)}

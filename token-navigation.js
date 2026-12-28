@@ -18,7 +18,9 @@
           u.username || u.password || u.search || u.hash) return '';
       const m = /^\/([a-z][a-z0-9_-]{1,17})\/token\/([a-zA-Z0-9]+)$/.exec(u.pathname);
       if (!m || /^(evm|all|multi|unknown|none|auto)$/.test(m[1])) return '';
-      const valid = m[1] === 'sol' ? /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m[2]) : /^0x[\da-f]{40}$/i.test(m[2]);
+      const tron = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(m[2]);
+      const valid = m[1] === 'tron' ? tron :
+        m[1] === 'sol' ? !tron && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m[2]) : /^0x[\da-f]{40}$/i.test(m[2]);
       return valid ? u.pathname : '';
     } catch { return ''; }
   }

@@ -1,12 +1,51 @@
-Morning Goodnight · GMGN Extension Toolkit | v2.8.1
+Morning Goodnight · GMGN Extension Toolkit | V2.9.0
 
 Choose Settings → Language to switch between English, Simplified Chinese and Auto. New installations follow Chrome. Existing installations with saved settings start in Chinese. Changing the display language leaves your drafts and wallet labels intact. In English, choose GM for light mode or GN for dark mode.
 
-1. Extract wallet-tracker-pin-v2.8.1.zip. Open chrome://extensions in desktop Chrome, enable Developer mode and click Load unpacked. Pick the wallet-tracker-pin directory containing manifest.json.
-2. If upgrading, back up the original folder and copy the new files into that same location. Reload the existing extension. Keep only one copy enabled. Refresh your GMGN tabs.
+1. New install only. Extract wallet-tracker-pin-v2.9.0.zip. Open chrome://extensions in desktop Chrome, enable Developer mode and click Load unpacked. Pick the wallet-tracker-pin directory containing manifest.json.
+2. From v2.8.1, keep the old installation and folder intact. The extension ID changes. Export settings using tools/legacy-export/README.md in the V2.9.0 source ZIP before disabling the old extension. Load the new version in a separate folder, restore the JSON via Settings → Backup & restore, review switches and reconnect GMGN API, AI and Pump if needed.
+   From beta.51 with the same ID, export settings and back up the folder. Replace the files in that folder and reload the existing extension. Keep only one version enabled. Refresh GMGN and check for V2.9.0 in the extension. The internal build is 2.9.0.52.
 3. Visit https://gmgn.ai/follow and expand your groups. Click the extension icon to open the side panel. Review saved group counts and alert settings.
 4. Use Smart Alerts for group alerts and Signals for distinct buyers of one contract on the same chain. The new default is two wallets in 15 minutes.
 5. In Wallet Watch, add a public address and check the network. Recent trades come from the loaded GMGN feed. Holdings require optional GMGN API credentials. You can select up to three tokens per wallet. Transfers may affect cost and P&L.
 6. Pump Callouts is free to use and supports BSC. Track your own trading address in GMGN and bind the signed-in Pump tab. Check the account, contract, text, image and disclosures before confirming a public post. If a result is uncertain, check Pump first. The extension does not place trades.
 
-Never provide a wallet private key or seed phrase. The GMGN API signing key is a separate API credential. Use trusted providers for optional AI translation. Optional AI providers may charge fees. See https://github.com/FUDHIGE/wallet-tracker-pin/blob/v2.8.1/README.en.md for data use and permissions.
+Groups by invitation
+New members enter an invitation code first. Check the group name, sign in with X, enter a public trading wallet address and review the disclosure before submitting the application. Wait for approval from the owner or an authorized moderator. A group creation code goes in the same field. Checking a code alone does not use it.
+Existing members and pending applicants choose “直接登录” and use their linked X account or original username and password. The group connects to https://inn.gmgnclan.org. No personal API key is needed to sign in.
+Display density in Settings offers Auto, Compact, Comfortable and Large. Auto selects Comfortable on Windows and Compact on Mac. The group banner follows the theme.
+Chat cards start expanded. Your messages appear locally while the service confirms delivery. The group indicator in ms shows the most recent session request round trip.
+
+Choose Settings → Backup & restore to export a local JSON file. Open Groups and sign in first to include your discussion-only preference. Preview the file and confirm which categories to replace. The file may contain wallet addresses and labels in plain text. Keep it private. API keys, sessions, chats, drafts, account links and privileges stay out of the file. Keep the existing extension installed.
+
+Group moderation
+Open the group name → 群主管理 → 成员管理 and select an approved member. Only the owner may appoint moderators, grant the separate kick permission, or permanently ban a member. No preset includes kick. Moderators may remove up to three members per hour when authorized. Muting allows reading. Temporary bans block group access and preserve the seat until expiry. Removal requires a new invitation and approval to rejoin. A permanent ban must be lifted by the owner first. Actions are recorded in the group log. Group access and permissions follow the account across devices.
+
+Sharing and token discussions
+Paste a token contract, public wallet address or X post link. Confirm the chain and preview before sending. Resolve ambiguous addresses manually. Token names and wallet addresses open GMGN. Group members may see snapshots of public positions and P&L. Open a post preview or follow its link to X.
+Select the coin icon, then the latest message at the bottom of a card for all discussions of that contract on that chain. Many group controls are in Chinese. Optional local chat history clears when you sign out, leave the group or disable local history.
+Pasted contracts default to discussion. Choose Call or opt into automatic checks. A qualifying buy must precede the post and the approved wallet must still hold the token at posting time. Transfers and airdrops alone do not qualify. Group Calls do not post to Pump. Privately mark a member as a positive or contrarian signal to receive alerts for new verified Calls.
+
+Group quotes
+Opening a panel briefly staggers requests. Cards show market cap first. Tax information may arrive on a later refresh. The target intervals are three seconds for focused tokens and five seconds for other visible tokens. Heavy traffic or rate limits can slow updates.
+
+Group leaderboards
+
+Open Groups → “按币观看” to see current and peak multiples for the first mention and the first verified Call. Select a mention to read the original message or a Call to review verification. The arrow next to market cap opens token details with the posting times and starting market caps.
+
+Select the trophy to switch boards. “首提榜” credits the first message tagged with a token in that group, on that chain and contract. Discussion alone qualifies. It starts with all dates. “实盘 Call” counts only the first verified Call and starts with 24 hours. Each board has its own date filter and current or peak sorting.
+
+Each multiple divides the latest or highest recorded market cap since the post by that post’s starting market cap. Quotes over two minutes old are excluded from current rankings. The service checks historical mentions in batches. “≈” marks estimates based on historical candles and available supply. A missing baseline appears as “—” and excludes the entry from ranking. Multiples do not measure personal returns.
+
+The platform has two switches. “允许新成员加入” controls registration and new applications to join existing groups. Existing accounts can still sign in when it is off. “允许创建群组” controls group creation. Group owners can still pause recruitment for their own group with “允许招募”.
+
+Never provide a wallet private key or seed phrase. The GMGN API signing key is a separate API credential. Use trusted providers for optional AI translation. Optional AI providers may charge fees.
+
+Service status
+Platform admins can open Settings → Platform admin → Server status. Refresh for online accounts, active accounts, API usage, queue pressure, database size and the last local backup check. Today's activity starts at service startup or midnight in Beijing, whichever was later. Verify offsite backups separately.
+
+Usage and privacy
+Platform totals summarize existing registration, membership, posting, sharing and verification records. The admin dashboard shows aggregates only. Group activity counts unique authors of visible messages including shared cards and Calls. Reading alone does not count. Verified Calls include successful verifications only.
+Extension analytics are optional. Choose Agree & enable on your first visit to group chat to take part. Choose Not now or ignore the notice to leave analytics off. An existing opt-in is preserved. Each account in each Chrome profile has its own choice. You can change it in Settings → Usage & privacy without losing access. Withdrawing consent, signing out or switching accounts clears unsent counts. Closing Chrome may also discard unsent counts.
+About every 15 minutes, feature counts, notifications, enabled features, OS family and extension version are sent to the group service in Hong Kong using your existing session. Reports exclude addresses, trade amounts, messages, AI content, browsing URLs and keys. The server uses account pseudonyms for deduplication, keeps daily counts for 62 days and retains the first active date for retention metrics. Turning off reporting does not erase previous reports.
+Platform admins can open Settings → Platform admin → Product analytics to switch between Platform and Extension. Coverage is the share of group authors who also reported active extension use during the same period, in Hong Kong time. With no authors the dashboard shows “—”. Coverage cannot measure installs or consent. Missing reports from older versions cannot be reconstructed. Invites, membership reviews and moderation stay under the group name.

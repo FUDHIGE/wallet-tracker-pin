@@ -54,13 +54,13 @@ async function solSession(m, sender) {
     const allowed = new Set(groups.map(g => g.id));
     if (allowed.size !== groups.length || !groups.every(g => uuid.test(g.id) &&
         typeof g.name === 'string' && g.name.length <= 120 && Number.isSafeInteger(g.count) && g.count >= 0) ||
-        !records.every(([a,ids]) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a) &&
+        !records.every(([a,ids]) => /^(?!T.{33}$)[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a) &&
           Array.isArray(ids) && ids.length && ids.every(id => allowed.has(id)))) return null;
     await session.set({[key]: {scope, groups, records, verifiedAt: Date.now()}});
     return true;
   }
   const value = (await session.get(key))[key];
-  if (!value || value.scope !== scope || !Number.isSafeInteger(value.verifiedAt) ||
+  if (!value || !Array.isArray(value.records) || value.records.some(r=>/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(r?.[0])) || value.scope !== scope || !Number.isSafeInteger(value.verifiedAt) ||
       value.verifiedAt <= 0 || value.verifiedAt > Date.now()) return null;
   return value;
 }
@@ -107,8 +107,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 // 共振成交记录使用独立的本地数据库，不读写 SOL 会话名单。
+if(typeof importScripts==='function')importScripts('usage-worker.js');
 if(typeof importScripts==='function')importScripts('history-db.js');
 if(typeof importScripts==='function')importScripts('remark-session.js');
 if(typeof importScripts==='function')importScripts('roster.js','roster-worker.js');
 
-if(typeof importScripts==='function')importScripts('pve-shared.js','pve-vault.js','pve-api.js','pve-worker.js');
+if(typeof importScripts==='function')importScripts('pve-shared.js','pve-vault.js','pve-api.js','settings-backup.js','pve-worker.js');

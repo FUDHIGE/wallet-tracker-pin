@@ -1,0 +1,57 @@
+/* The manager badge shares the chat header height. All other rules are
+   scoped to the group sheet to avoid affecting callouts and other panels. */
+.xOwner.gmAdmin{color:light-dark(#5b47a5,#c0b4ff);background:color-mix(in srgb,currentColor 12%,var(--card))}
+.mc-screen .gmAdmin{font-size:var(--d-meta,11px);line-height:1.6}
+.msg.gmHidden{gap:6px;color:var(--mut);font-size:var(--d-meta,12px);align-items:center}
+.msg.gmHidden time{white-space:nowrap}
+.mc-screen .gmCard{padding:9px 11px}
+.mc-screen .gmCard .note{margin:5px 0 0}
+.mc-screen .gmCard+.gmCard{margin-top:8px}
+.mc-screen .gmCard .line{padding:9px 1px;gap:8px;white-space:normal;text-align:left;border-radius:5px}
+.mc-screen .gmCard .line:first-child{border-top:0}
+.mc-screen .gmCard .line:last-child{padding-bottom:6px}
+.mc-screen .gmCard .line:first-child{padding-top:6px}
+.mc-screen .gmCard:has(.gmPerson){padding-block:5px}
+.mc-screen .gmLine>.i:first-child{color:var(--ok)}
+.mc-screen .gmLine.mc-danger>.i:first-child{color:inherit}
+.mc-screen .gmLine>.i:last-child,.mc-screen .gmPerson>.i{color:var(--dim)}
+.mc-screen .gmPerson{--size:var(--d-hit,30px)}
+.mc-screen .gmPerson .row{gap:5px}
+.mc-screen .gmPerson .ell{display:block}
+.mc-screen .gmPerson b{font-size:var(--d-body,13px)}
+.mc-screen :is(.gmPerson,.gmCard,.gmCheck) small{font-size:var(--d-meta,11.5px)}
+.mc-screen .gmPerson>.gold{white-space:nowrap}
+.mc-screen .gmTools{display:flex;align-items:center;gap:7px}
+.mc-screen .gmTools .field{padding:6px 9px;flex:1}
+.mc-screen .gmTools .btn{height:auto;align-self:stretch;font-size:var(--d-label,12px);padding:0 8px}
+.mc-screen .gmTools .field input{font-size:var(--d-label,13px)}
+.mc-screen :is(.gmFilters,.gmReasons){display:flex;flex-wrap:wrap;gap:4px;margin:7px 0}
+.mc-screen :is(.gmFilters,.gmReasons) .mini{font-size:var(--d-meta,12px);min-height:var(--d-hit,26px);color:var(--mut)}
+.mc-screen .gmReasons .mini{color:var(--ink);background:var(--card);border:1px solid var(--line)}
+.mc-screen .gmReasons .mini:hover{background:var(--hover)}
+.mc-screen .gmFilters .mini[aria-pressed=true],.mc-screen :is(.gmPeriods,.gmPresets) button[aria-pressed=true]{background:var(--soft);color:var(--ok)}
+.mc-screen .gmEmpty{text-align:center;margin-block:26px;color:var(--mut)}
+.mc-screen .gmEmpty .note{margin-top:6px}
+.mc-screen :is(.gmPeriods,.gmPresets){display:grid;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr));margin-block:8px}
+.mc-screen :is(.gmPeriods,.gmPresets) button{font-size:var(--d-label,12px);background:var(--card);padding:0 4px;min-height:var(--d-hit,30px);border:1px solid var(--line)}
+.mc-screen :is(.gmPeriods,.gmPresets) button:hover{border-color:var(--mut)}
+.mc-screen :is(.gmPeriods,.gmPresets) button[aria-pressed=true]{border-color:var(--ok)}
+.mc-screen .gmPerms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;padding:5px;margin-block:8px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.mc-screen .gmCheck{display:flex;align-items:center;cursor:pointer;gap:6px;padding:6px;border-radius:8px;font-size:var(--d-label,13px);min-height:var(--d-hit,32px)}
+.mc-screen .gmCheck:hover{background:var(--hover)}
+.mc-screen .gmCheck input{margin-top:0}
+.mc-screen .gmKick{padding:10px 11px;gap:8px;background:var(--card);border:1px solid color-mix(in srgb,var(--red) 45%,var(--line));color:var(--red);border-radius:12px;font-weight:600}
+.mc-screen .gmKick small{display:block;margin-top:2px;color:var(--mut)}
+.mc-screen .gmFoot{padding-block:7px 4px;border-top:1px solid var(--line)}
+.mc-screen .gmFoot button:last-child{flex:1.7;height:auto;min-height:36px;padding:5px 8px;white-space:normal}
+.mc-screen .gmFoot .gmDanger{color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--card))}
+.mc-screen .gmFoot .gmDanger:hover{background:color-mix(in srgb,var(--red) 19%,var(--card))}
+.mc-screen .gmEvent{display:grid;gap:3px;padding:9px 0}
+.mc-screen .gmEvent+.gmEvent{border-top:1px solid var(--line)}
+.mc-screen .gmEvent .link{justify-self:start}
+.mc-screen #gmCustom select{appearance:auto;background:var(--card);font-size:var(--d-label,13px)}
+@container (width < 275px){
+  .mc-screen .gmPerms{padding:3px;gap:1px}
+  .mc-screen .gmCheck:not(.gmKick){font-size:12px;gap:4px;padding:5px 3px}
+  .mc-screen .gmFilters .mini{padding-inline:4px}
+}

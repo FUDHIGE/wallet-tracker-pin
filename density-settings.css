@@ -1,0 +1,6 @@
+#preferences .sheet .densityPref{gap:8px;padding-block:5px;flex-wrap:wrap}
+.densityPref>span{display:flex;flex-direction:column;min-width:0;line-height:1.4}
+.densityPref #densityStatus{font-size:11px;color:var(--mut);font-weight:450}
+#preferences .densityPref select{margin-left:auto;max-width:100%;min-width:0}
+:root[data-density=comfort] .densityPref #densityStatus{font-size:12px}
+:root[data-density=large] .densityPref #densityStatus{font-size:13px}

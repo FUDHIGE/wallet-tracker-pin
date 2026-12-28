@@ -1,13 +1,13 @@
-Morning Goodnight · GMGN Toolkit v2.8.1
+Morning Goodnight · GMGN Extension Toolkit V2.9.0
 Wallet Watch
 
-Open the side panel and choose Settings → Language → English. Keep global monitoring and Wallet Watch on. If you are upgrading, follow QUICKSTART.en.txt first. Wallet Watch runs in regular Chrome windows.
+Open the side panel and choose Settings → Language → English. Keep global monitoring and Wallet Watch on. If you are upgrading, follow QUICKSTART.en.txt first. Wallet Watch runs in regular Chrome windows. Both panels start docked. Each remembers its own position. Closing the sidebar leaves monitoring on and keeps floating panels in place.
 
 Add a wallet
-Choose + to paste a public address or GMGN wallet URL, or search your local list. Check the selected chain. One 0x address can appear on BSC, Ethereum and Base. Add each network separately. Keep the GMGN tracking feed open to receive trades. You can see the latest trade without connecting an API. Click a name for wallet details or a token for its chart.
+Choose + to paste a public address or GMGN wallet URL, or search your local list. Check the selected chain. Wallet Watch supports Solana, BSC, Ethereum, Base, Robinhood, Arbitrum, HyperEVM, Arc, Stable, Avalanche and Elysium. You can also share X Layer, MegaETH, Monad and TRON links in group chat. One 0x address can appear on several networks. Add each network separately. Keep the GMGN tracking feed open to receive trades. You can see the latest trade without connecting an API. Click a name for wallet details or a token for its chart.
 
 Optional holdings
-Open API settings to see position value, PnL and ROI. Value is the USD value held by this wallet. The default list shows the top three tokens by value. Use the token picker to choose up to three. Review filters if positions seem missing. Transfers can affect cost and returns. Refreshes target five seconds when visible. Browser sleep, additional pages and API throttling can cause delays.
+Open API settings to see position value, PnL and ROI. Value is the USD value held by this wallet. The default list shows the top three tokens by value. Use the token picker to choose up to three. Review filters if positions seem missing. Transfers can affect cost and returns. With the API unlocked, refreshes target five seconds (30 seconds when collapsed) while a GMGN tab or the watch panel is visible. A visible GMGN tab keeps the queue running when you close the sidebar. Browser sleep, additional pages and API throttling can cause delays.
 
 Set up a new connection
 1. Choose Set up GMGN API. Enter an independent local password of at least eight characters twice. Generate your public key.

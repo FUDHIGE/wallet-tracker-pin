@@ -1,0 +1,119 @@
+/* Wallet attachments have their own compact layout. Chain colors and quote
+   badges use the same theme variables as ordinary discussion cards. */
+.wsCard{margin:4px 0 2px;min-width:0;display:flex;flex-direction:column;gap:6px;padding:7px 8px 0;overflow:hidden;border-radius:11px;background:var(--stripe) 0 0/3px 100% no-repeat,var(--surface);border:1px solid color-mix(in srgb,var(--accent) 44%,var(--line));font-size:12px;font-variant-numeric:tabular-nums;container-type:inline-size}
+.wsHead,.wsFoot,.wsTime,.wsTrade,.wsChoices,.wsFull{display:flex;align-items:center;gap:5px;min-width:0}
+.wsHead{min-height:20px}
+.wsHead .icon{width:20px;height:20px;color:var(--mut);flex:none}
+.wsIcon{color:var(--tone);display:inline-flex}
+.wsAddress,.wsShort{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.05px;min-width:0}
+.wsCopy{flex:none;width:20px;height:20px;color:var(--mut);margin-left:-3px}
+.wsAddress{height:20px;flex:none}
+.wsHead .net{flex:none;margin-left:auto}
+.wsHead .wsAddress:hover,.wsHead button.wsShort:hover,.wsCopy:hover,.wsFullAddress:hover{color:var(--ok)}
+.wsStamp,.wsTime span,.wsTrade small{font-size:10.5px;white-space:nowrap}
+.wsStamp{color:var(--mut);flex:none;margin-right:2px}
+.wsTime span{background:color-mix(in srgb,var(--ok) 10%,transparent);color:var(--ok);padding:1px 4px;border-radius:4px}
+.wsTime{gap:3px;color:var(--mut);flex-wrap:wrap}
+.wsSocial{display:inline-flex;text-decoration:none;align-items:center;gap:4px;min-width:0;color:var(--ink);font-size:12px;line-height:16px;font-weight:650}
+.wsFace{width:18px;height:18px;flex:none;display:grid;place-items:center;border-radius:50%;overflow:hidden;color:var(--mut)}
+.wsFace .wsXAvatar{width:18px;height:18px;display:block;object-fit:cover;border-radius:50%}
+.wsXAvatar+svg{display:none}
+a.wsSocial:is(:hover,:focus-visible){color:var(--ok);text-decoration:none}
+a.wsSocial:focus-visible{border-radius:5px}
+.wsFoot button{flex:none}
+.wsSocial+.wsAddress{color:var(--mut);font-size:11px;font-weight:500;gap:3px}
+.wsSocial+.wsShort{color:var(--mut);font-size:11px;font-weight:500;flex-shrink:0}
+.wsFull{width:100%;justify-content:space-between;padding:8px;background:var(--card);margin:3px 0 8px;border-radius:7px}
+.wsFullAddress{white-space:normal;text-align:left}
+.wsFull span{font:12px/1.5 ui-monospace,monospace;word-break:break-all;user-select:text}
+.wsBody{display:grid;width:100%;text-align:left;grid-template-columns:100%;gap:6px;border-radius:5px;min-width:0}
+.wsFigures{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;column-gap:4px;row-gap:5px;min-width:0}
+.wsFigures>span{display:flex;flex-direction:column;gap:1px;min-width:0;max-width:100%}
+.wsFigures>span:last-child:not(:only-child){text-align:right}
+.wsFigures small,.wsFigures b{font-size:10.5px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.wsFigures b{font-size:13px;font-weight:650;line-height:18px}
+.wsTrade{--size:16px;background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:6px;padding:4px 5px;gap:4px;font-size:11px;white-space:nowrap}
+.wsTrade .tickerPair{min-width:0;max-width:65%;flex:0 1 auto}
+.wsTrade .chatSymbol{flex:0 1 auto}
+.wsTrade .chatPool{font-size:10px;max-width:64px;padding-inline:3px}
+.wsTrade .tokenArt{color:var(--mut)}
+.wsLinked{background:color-mix(in srgb,var(--ok) 7%,transparent);border-radius:6px;padding:4px 6px;min-width:0}
+.wsLinked .wsTrade{padding:0;background:none;font-size:11.5px}
+.wsLinked .wsTrade .tickerPair,.wsAsset .tickerPair{flex:1 1 auto;max-width:none}
+.wsAsset .chatSymbol{flex:0 1 auto}
+.wsLinked .wsTrade .chatPool{max-width:min(55%,64px)}
+.wsPnl{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;margin-top:2px;font-size:11.5px}
+.wsPnl small{margin-right:auto;font-size:10.5px}
+.wsPnl b{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.wsPositions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;min-width:0;--size:15px;text-align:right;font-size:11px;line-height:16px}
+.wsPositions.wsWithPnl{grid-template-columns:minmax(0,1fr) auto auto}
+.wsPositions small{font-size:10.5px;line-height:14px}
+.wsPositions small:first-child{text-align:left}
+.wsPositions>b{white-space:nowrap;font-weight:600}
+.wsAsset{display:flex;align-items:center;min-width:0;gap:4px;text-align:left}
+.wsAsset .tokenArt{color:var(--mut)}
+.wsAsset .chatPool{font-size:10px;max-width:min(53%,64px);padding-inline:3px}
+.walletSlot:not(:empty)+.switchHint{display:none}
+.wsSuggest .wsTrade>small{display:none}
+.wsFoot{margin:0 -8px;padding:0 6px 0 8px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 28%,transparent)}
+.wsFoot button{height:28px;font-size:11.5px;color:var(--mut);gap:4px;padding-inline:3px}
+.wsFoot button:first-child:not(:last-child),.wsFoot button:hover,.wsFoot button:disabled{color:var(--ok);opacity:1}
+.wsSource{padding:4px 0}
+.wsDetail .wsCard{margin-top:6px}
+.wsSuggest{border-radius:8px;border:1px solid var(--line);padding:5px 7px;margin:0 0 6px;display:grid;gap:4px;background:var(--bg);min-width:0;grid-template-columns:minmax(0,1fr);font-size:12px;container-type:inline-size}
+.wsSuggest .wsPositions{row-gap:1px}
+.wsSuggest .wsHead{gap:4px}
+.wsSuggest .wsHead>b,.wsSuggest .wsHead>.i{color:var(--ok);white-space:nowrap;font-size:11.5px}
+.wsAttached{border-color:color-mix(in srgb,var(--ok) 35%,var(--line))}
+.wsSuggest .wsFigures b{font-size:12px;line-height:16px}
+.wsChoices{margin-top:2px;gap:6px}
+.wsChoices button{flex:1;min-width:0;font-size:11.5px;height:26px;padding:0 4px;justify-content:center}
+.wsChoices button.link{flex:.8}
+.wsChain{display:inline-flex;align-items:center;position:relative;flex:none;font-size:11px;line-height:20px}
+.wsChain select{cursor:pointer;background:var(--hover);border-radius:5px;padding:0 16px 0 5px;color:var(--ink)}
+.wsChain svg{position:absolute;right:3px;pointer-events:none}
+.wsShort{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker[data-card-key]~.write .switchHint{display:none}
+.picker .caChoices{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding-top:5px}
+.picker .caChoices .link{flex:1;gap:4px;height:26px;padding:0;font-size:11.5px;line-height:16px;white-space:nowrap}
+.picker .caChoices .link+.link{border-left:1px solid var(--line);border-radius:0}
+@media(max-width:245px){.picker .caChoices .wsInstead .i{display:none}}
+.wsDetail>.line{font-size:12px}
+@container (max-width:285px){
+ .wsFoot{gap:2px}
+ .wsFoot button{gap:2px;padding-inline:2px}
+ .wsHead{gap:4px}
+ .wsSocial+.wsAddress .wsExtra{display:none}
+}
+@container (max-width:263px){
+ .wsStamp span{display:none}
+ .wsSocial{font-size:11.5px;gap:3px}
+ .wsHead .net{padding-inline:3px}
+ .wsSocial+.wsShort{flex-shrink:1}
+}
+@container (max-width:245px){
+ .wsHead{gap:3px}
+ .wsTrade>small{display:none}
+ .wsTime span{font-size:10px}
+ .wsPositions{column-gap:5px}
+ .wsAsset,.wsAsset .tickerPair{gap:3px}
+ .wsFigures b{font-size:12px}
+ .wsFoot button{font-size:11px;gap:2px}
+ .wsStamp{font-size:10px}
+}
+@container (max-width:220px){
+ .wsAddress{font-size:11px}
+ .wsFoot button:last-child .i{display:none}
+ .wsFoot button{padding-inline:1px}
+}
+@container (max-width:195px){
+ .wsSocial+.wsAddress .wsLead{display:none}
+}
+@media(max-width:310px){
+ .wsSuggest .wsHead>.i,.wsTrade .tokenArt{display:none}
+ .wsShort{font-size:11px}
+ .wsSuggest .wsHead{gap:3px}
+}
+@media(max-height:540px){
+ .wsSuggest{max-height:30vh;overflow-y:auto}
+}

@@ -1,0 +1,305 @@
+body{justify-content:center;background:var(--rail)}
+body aside{width:100%;height:100%;max-width:560px;min-height:0;box-shadow:none;border:0}
+#panel{--panel-pad:8px;min-height:0;padding:0 var(--panel-pad) 4px}
+#page{min-width:0}
+#specialAlert{left:8px}
+body output.show{left:50%;bottom:64px;white-space:normal;min-width:min(240px,85%);max-width:90%;text-align:center;pointer-events:none}
+.circleLive{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.circleLive.lost{background:var(--gold)}
+.tokenArt{width:var(--size,28px);height:var(--size,28px);border-radius:50%;display:inline-grid;overflow:hidden;flex:none;vertical-align:middle}
+.tokenArt>*{grid-area:1/1;width:100%;height:100%;object-fit:cover}
+.tokenArt img{background:var(--card);z-index:1}
+.tokenArt img[hidden]{display:none}
+.assetFull a{color:var(--ok);font-size:12px}
+#tokenForm .field{margin-top:4px}
+#tokenHint{font-size:12px;min-height:18px;overflow-wrap:anywhere}
+#tokenForm .note{font-size:12px}
+#page .mc-form .bottom{flex:none}
+#page .top .title{display:flex;gap:5px;align-items:center;font-size:14px}
+@media(max-width:330px){#panel{--panel-pad:7px}.mc-tabs button{font-size:12px}.top .link{font-size:11px}}
+/* Keep the active contract visible even in a narrow side panel. */
+.pageToken,.pageHint{width:100%;border-radius:11px;display:flex;align-items:center;gap:9px;padding:10px;margin:3px 0 12px;border:1px solid var(--line);background:var(--card);text-align:left}
+.pageToken{border-color:color-mix(in srgb,var(--ok) 33%,var(--line));background:color-mix(in srgb,var(--ok) 6%,var(--card))}
+.pageToken:hover{background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+.pageIdentity{display:grid;min-width:0;flex:1;gap:2px}
+.pageIdentity .row{min-width:0;gap:5px}
+.pageIdentity b{font-size:14px}
+.pageIdentity small{font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--mut)}
+.pageToken>.i{color:var(--mut)}
+.pageMark,.pageHint .link{font-size:11.5px;color:var(--ok);white-space:nowrap}
+.pageMark{padding:3px 6px;background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:6px}
+.pageHint small{font-size:12px;line-height:1.5;color:var(--mut)}
+.pageSwitch{margin-bottom:5px}
+.pageSwitch .link,.pageSwitch small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tokenSlot{min-width:0;display:flex;align-items:center;max-width:calc(100% - 125px)}
+.tools .tokenSlot .chip{min-width:0}
+.tokenSlot .chip button:first-child{min-width:0;flex:1;max-width:none}
+.tokenSlot .chip button:last-child{flex:none}
+.tools .chooseToken{font-size:12px;gap:3px;white-space:nowrap}
+/* One identity across list, chat, call records and pickers. */
+.tickerPair{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;min-width:0;max-width:100%;white-space:nowrap;line-height:1.3}
+.tickerPair .chatSymbol,.tickerPair .chatPool,.qtag .tagValue{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tickerPair .chatSymbol{font-weight:600;flex:1 1 auto}
+.tickerPair .chatPool{
+ display:inline-block;flex:none;max-width:78px;padding-inline:4px;border-radius:4px;
+ font:600 10.5px/16px var(--font);color:light-dark(#145d97,#96ceff);background:light-dark(#dfedfa,#263e51)
+}
+.cmTitle .chatSymbol{font-weight:650}
+.cmTopic .cmValue{min-height:24px}
+.chip .tokenArt{flex:none}
+.tools .chip{padding:2px 4px;gap:2px}
+.tools .chip button:first-child{gap:4px}
+.tools .chip button:last-child{width:18px}
+.msg .by .tokenLink{padding-inline:1px}
+.msg .by .name{flex:0 1 auto}
+#stream .msg .by .coinPair{flex:0 1 auto}
+#stream .msg .by time{flex:none}
+#stream .msg .by .badge+.badge{flex-shrink:1}
+#stream .msg .say{line-height:20px;margin-top:1px}
+.top .back{font-size:14px}
+.pageSwitch{gap:5px}
+.pageSwitch small,.pageSwitch .link{display:flex;align-items:center;min-width:0;gap:3px}
+.pageSwitch .tickerPair{flex:0 1 auto}
+.quote .tickerPair{max-width:58%}
+.top .title:before{margin-right:1px}
+.top .pill{padding:1px 4px}
+.quoteSub:has(.marketTags){flex-wrap:nowrap}
+.sharedQuote .quoteSub:has(.marketTags) .small{background:none;padding:0}
+.sharedQuote .cap small{font-size:10px}
+.sharedQuote .quoteFoot{padding-block:2px}
+@media(max-width:335px){
+ .cmSecondary .pad,.quoteSub .pad{padding-inline:2px}
+ .cmValue small,.sharedQuote .cap small{display:none}
+ .tickerPair .chatPool{padding-inline:3px;font-size:10px}
+}
+
+.msg .by .coinPair{max-width:63%;min-width:0}
+.coinPair .tokenLink{max-width:157px;min-width:0;gap:4px}
+.coinPair .tokenLink .tokenArt,.coinPair .talkLink{flex:none}
+.marketTags .qtag{min-width:0;max-width:100%}
+.qtag .tagValue{font-weight:inherit}
+.qtag>span{flex:none}
+
+/* Same 16px badge box on the board, chat cards, selector, header and ranks. */
+.net,.quoteHead .net,.quoteSub .pad,.rankName .net,.tickerPair .chatPool{
+ box-sizing:border-box;block-size:16px;line-height:16px;padding-block:0;vertical-align:middle;border-radius:4px;
+}
+.tickerPair .chatPool,.quoteHead .net,.rankName .net{margin-block:0}
+.tickerPair .chatPool{align-self:center}
+.quoteHead .assetName,.cmTitle,.traceHead .threadName button{display:inline-flex;align-items:center;min-width:0}
+.quoteHead .assetName{justify-content:flex-start}
+.quoteHead .assetName .tickerPair,.threadName .tickerPair{line-height:18px}
+.quoteHead .circleCoin{display:inline-flex;align-items:center;justify-content:center}
+.quoteHead,.cmLine,.assetIdentity,.rankName,.callToken,.threadName,.choiceIdentity{align-items:center}
+/* Keep the nested pool badge on the same line box as the chain and launchpad. */
+.marketIdentity{min-width:0;gap:inherit;justify-content:flex-start;font:inherit;color:inherit}
+.assetFull .marketIdentity>.tickerPair{block-size:var(--size);gap:inherit;line-height:20px}
+.assetFull .assetAddress{display:flex;align-items:center;gap:3px;line-height:1.4}
+.assetFull .assetAddress span{min-width:0;font:10.5px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}
+.assetFull .assetAddress button{white-space:normal;text-align:left;min-width:0;min-height:22px;color:inherit}
+.assetFull .assetAddress svg{flex:none}
+@media(max-width:325px){.assetFull .assetAddress span{font-size:10px}}
+.assetFull .assetIdentity :is(.chatPool,.net){
+ display:block;align-self:center;block-size:16px;margin:0;padding:0 4px;
+ font:600 10.5px/16px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+@media(max-width:335px){
+ .assetFull .assetIdentity{gap:3px}
+ .assetFull .assetIdentity :is(.chatPool,.net){font-size:10px;padding-inline:3px}
+}
+.marketSkin .quoteHead .cap{align-items:center}
+/* Each attribution gets its own line, even if the two posts have the
+   same author. Keep both numbers readable in the narrow side panel. */
+.cmTopic .cmMeta,.cmOrigins,.traceLinks{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:0}
+.traceLinks{padding-block:2px}
+.cmTopic .cmMeta{padding-block:0 1px}
+.cmTopic .cmTop{padding-block:4px 0}
+.cmTopic .discussionLine .cmCounts{
+ position:relative;z-index:2;gap:2px;color:var(--mut);font-size:10.5px;line-height:16px
+}
+.cmTopic .discussionLine .cmCounts b{font-weight:550;color:inherit}
+.cmTopic .discussionLine time{margin-left:2px}
+.cmOrigins .cmFirst,.traceLinks .traceLink{
+ width:100%;min-height:20px;display:flex;justify-content:space-between;flex-wrap:wrap;
+ line-height:18px;gap:0 5px;font-variant-numeric:tabular-nums;text-decoration:none
+}
+.traceLinks .traceLink{padding:2px 0}
+.cmTopic .cmOrigins .cmFirst{min-height:18px}
+[data-origin] .originActor{display:flex;align-items:center;gap:4px;flex:1 1 76px;min-width:0}
+[data-origin] .originActor b{font-size:11.5px}
+[data-origin] .originActor .pic{flex:none}
+[data-origin] .originActor span{font-size:10.5px;font-weight:550}
+.traceLinks .originActor b{font-size:12px}
+[data-origin] .originValues{
+ margin-left:auto;display:flex;justify-content:flex-end;gap:0 10px;
+ align-items:center;max-width:100%;flex-wrap:wrap
+}
+[data-origin] .originValues span{
+ display:inline-flex;gap:4px;align-items:baseline;justify-content:space-between;min-width:65px;
+ font-size:10.5px;color:var(--mut)
+}
+[data-origin] .originValues strong{font-size:11.5px;font-weight:650}
+.traceLinks .originValues strong{font-size:12px}
+.assetFull .traceLinks{margin-top:5px;padding:0}
+.assetFull .traceLink{padding-block:5px}
+.assetFull .traceLink+.traceLink{border-top:1px solid var(--line);border-radius:0}
+.originBasis{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:11px;gap:5px;flex-wrap:wrap}
+.originBasis time{font-size:inherit}
+.originBasis span{color:var(--mut)}
+.originNote{font-size:11px;line-height:1.45;color:var(--mut)}
+@media(max-width:315px){
+ [data-origin] .originValues{column-gap:6px}
+ [data-origin] .originValues span{min-width:56px;gap:2px;font-size:10px}
+ [data-origin] .originActor{gap:2px;flex-basis:65px}
+ [data-origin] .originActor b,[data-origin] .originValues strong{font-size:11px}
+ .cmTopic .discussionLine{gap:3px}
+}
+
+.marketTags .taxKind{flex:none;font:500 10px/16px var(--font);color:var(--mut);white-space:nowrap}
+.marketTags.totalTax .taxKind{color:var(--ok)}
+.assetFull .marketTags{padding:1px 0 4px}
+.taxNote{color:var(--mut);font-size:11px;line-height:1.45;margin:1px 0 6px;display:flex;align-items:center;justify-content:space-between;gap:2px 6px;flex-wrap:wrap}
+.taxNote small{font-size:inherit}
+.taxNote .poolFee{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:340px){
+ .sharedQuote .quoteSub .marketTags,.cmSecondary .marketTags{gap:3px}
+ .sharedQuote .quoteSub .qtag,.cmSecondary .qtag{padding-inline:3px;gap:2px;font-size:10px}
+}
+
+/* Tax totals and their components share two fixed numeric columns. */
+.marketTags.cachedTax .qtag,.marketTags.cachedTax .qtag b{color:var(--mut)}
+.marketTaxDetails{margin:6px 0 8px;border-block:1px solid var(--line);padding-block:4px}
+.marketTaxDetails .taxLine,.assetFull .marketTaxDetails .marketTags{
+ display:grid;grid-template-columns:minmax(0,1fr) 22% 22%;align-items:center;
+ column-gap:4px;font-size:11.5px;font-variant-numeric:tabular-nums;line-height:1.4;
+ padding:2px 0;text-align:right
+}
+.marketTaxDetails :is(.taxLine,.marketTags)>:first-child{text-align:left}
+.marketTaxDetails :is(.taxHead,.taxLine small){color:var(--mut);font-size:10.5px}
+.marketTaxDetails .taxLine b{font-weight:500}
+.assetFull .marketTaxDetails .marketTags :is(.taxKind,.qtag){font:600 12px/18px var(--font);background:transparent;padding:0;height:auto}
+.marketTaxDetails .qtag{justify-content:flex-end}
+.marketTaxDetails .qtag>span{display:none}
+.marketTaxDetails .totalTax .qtag b{color:var(--ok)}
+.marketTaxDetails .taxNote{margin:4px 0 2px;font-size:10.5px}
+
+/* Mirror the outer panel heading, leaving the card and editor insets intact. */
+#page>.top.roomHead{
+  --hit:var(--room-button,28px);--tray:#1d302a;--tab-ink:#b2cbc1;
+  --tab-hover:#2b453b;--tab-on:#84e7bf;--tab-on-ink:#103b2d;
+  position:relative;z-index:3;gap:4px;height:var(--room-height,51px);
+  margin-inline:calc(var(--room-inset,var(--fallback-inset,11px)) - var(--panel-pad) - max(0px,50vw - 280px));
+  box-shadow:inset 0 -1px var(--line)
+}
+:root.light #page>.top.roomHead{
+  --tray:#dfede7;--tab-ink:#416456;--tab-hover:#cfdfd7;
+  --tab-on:#087658;--tab-on-ink:#fff
+}
+#page>.top.roomHead>.title{
+  flex:0 1 auto;min-width:0;overflow:hidden;justify-content:flex-start;-webkit-font-smoothing:antialiased;font-family:var(--room-family,var(--font));font-size:var(--room-size,16px);
+  font-weight:var(--room-weight,700);line-height:var(--room-line,22px);
+  letter-spacing:var(--room-spacing,.1px);gap:var(--room-gap,7px)
+}
+#page>.roomHead>.title:before{content:none}
+.roomHead .roomLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roomHead .title>svg{flex:none;margin-left:-4px;color:var(--tab-ink)}
+.roomHead .title:is(:hover,:focus-visible)>svg{color:var(--accent)}
+.roomHead .circleLive{width:3px;height:14px;border-radius:2px;flex:none}
+#page>.roomHead>.pill{flex:none;padding:1px 3px;min-width:18px;font-size:10.5px}
+#page>.top.roomHead>.badge{
+  flex:none;min-width:20px;height:20px;padding:0 4px;border-radius:6px;
+  color:var(--ok);background:var(--soft);font-size:10.5px;font-weight:700
+}
+#page>.roomHead>.tabs{
+  flex:none;margin-left:auto;height:calc(var(--room-button,28px) + 4px);gap:1px;padding:2px;
+  background:var(--tray);border:0;border-radius:10px
+}
+#page>.roomHead>.roomActions{display:flex;align-items:center;flex:none;gap:1px;margin-left:2px}
+#page>.top.roomHead :is(.tabs,.roomActions)>button{
+  flex:none;width:var(--hit);height:var(--room-button,28px);position:relative;padding:0;border-radius:8px
+}
+#page>.roomHead :is(.tabs,.roomActions)>button svg{
+  width:var(--room-icon,16px);height:var(--room-icon,16px);stroke-width:1.8
+}
+#page>.roomHead>.tabs button{color:var(--tab-ink)}
+#page>.roomHead>.tabs button:is(:hover,:focus-visible){background:var(--tab-hover);color:var(--ink)}
+#page>.roomHead>.tabs button.active{background:var(--tab-on);color:var(--tab-on-ink)}
+#page>.roomHead>.tabs button::after{content:none}
+#page>.roomHead :is(.tabs,.roomActions)>button:hover::after,
+#page>.roomHead:not(:has(button:hover)) :is(.tabs,.roomActions)>button:focus-visible::after{
+  content:attr(aria-label);position:absolute;left:50%;top:calc(100% + 6px);bottom:auto;
+  transform:translateX(-50%);width:max-content;height:auto;padding:4px 8px;
+  background:var(--ink);color:var(--bg);border-radius:6px;box-shadow:0 2px 8px var(--shadow);
+  font-size:11px;line-height:16px;font-weight:550;pointer-events:none;white-space:nowrap
+}
+#page>.top.roomHead>.roomActions>button.icon::after{left:auto;right:0;transform:none}
+@media(max-width:344px){
+  #page>.top.roomHead{gap:3px}
+  #page>.roomHead:has(>.badge)>.pill{display:none}
+  #page>.roomHead>.roomActions{margin-left:0}
+}
+@media(max-width:308px){
+  #page>.top.roomHead>.title{font-size:var(--room-size,15px);gap:var(--room-gap,5px)}
+  #page>.top.roomHead{--hit:26px;--fallback-inset:8px;gap:2px}
+}
+@media(max-width:283px){
+  #page>.top.roomHead{--hit:23px}
+  #page>.roomHead>.pill{display:none}
+}
+@media(max-width:265px){
+  #page>.top.roomHead{--hit:21px;gap:1px}
+  #page>.top.roomHead>.badge{font-size:10px;padding:0 2px}
+}
+
+/* A verified handle links to X. The local group login remains plain text. */
+img.pic{display:inline-block;vertical-align:middle;flex:none;object-fit:cover;background:var(--soft);width:var(--size,28px);height:var(--size,28px);border-radius:50%}
+a.xHandle{display:inline-block;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mut);font-size:11px;line-height:16px;font-weight:400;text-decoration:none;vertical-align:middle}
+a.xHandle:hover,a.xHandle:focus-visible{color:var(--ok)}
+.xMemberInfo{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.xMemberInfo b,.personcard .grow>button{max-width:100%}
+.xOwner{font-size:10px;font-weight:550;line-height:15px;border-radius:4px;padding-inline:4px;background:var(--soft);color:var(--ok);flex:none}
+#stream .msg .by:has(.xOwner){column-gap:2px}
+#stream .msg .by .xOwner+:is(.coinPair,.badge){margin-inline-start:3px}
+#stream .msg .by .name:has(+.xOwner){padding-inline:0}
+#stream .msg .by:has(.coinPair) .name{flex:none;max-width:clamp(32px,100% - 172px,135px)}
+#stream .msg .by:has(.coinPair) .name:has(+.xOwner){max-width:clamp(32px,100% - 202px,135px)}
+/* Reserve ticker space. Let a long symbol ellipsize before its pool. */
+#stream .msg .by .chatPool{max-width:min(78px,calc(100% - 24px))}
+@media(max-width:300px){
+ #stream .msg .by .coinPair~time span{display:none}
+}
+@media(max-width:259px){
+ #stream .msg .by .xOwner+.coinPair .tokenLink>:is(.tokenArt,.mark){display:none}
+ #stream .msg .by .xOwner+.coinPair{margin-inline-start:1px}
+ #stream .msg .by .coinPair .talkLink{width:19px}
+ #stream .msg .by .chatPool{padding-inline:2px}
+ #stream .msg .by .tickerPair{gap:2px}
+}
+.memberOpt small,.line[data-do^="member:"] small{min-width:0;max-width:54%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmOrigins .pic,.rankWho .pic{--size:14px}
+.traceLink .pic{--size:16px}
+.rankWho .rankAuthor{gap:3px;min-width:0;justify-content:flex-start}
+.ranking .rankWho .rankAuthor .ell{min-width:0}
+.ranking .rankWho>span:last-child{overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:65%}
+.ranking .issuer .xHandle{display:block;width:fit-content;line-height:14px;margin-left:17px;max-width:calc(100% - 17px);font-size:10.5px}
+@media(max-width:325px){
+}
+@media(max-width:295px){
+ .messagePreview>.row>small{flex:none}
+ .messagePreview>.row>b{min-width:32px}
+ .ranking.marketSkin .rankLine .rank{grid-template-columns:16px minmax(0,1fr) 48px 52px;position:relative}
+ .ranking.marketSkin .rank>.marketIdentity{position:absolute;left:4px;top:50%;--size:16px}
+ .ranking.marketSkin .rank>.rankNumber{padding-bottom:20px}
+ .ranking.marketSkin .rank .rankName{gap:2px}
+ .ranking.marketSkin .rank .rankName .chatPool{font-size:9.5px;padding-inline:2px}
+ .ranking.marketSkin .rank .rankName .chatSymbol{font-size:11px}
+ .ranking.marketSkin .rank .rankName .net{font-size:9px;padding-inline:2px}
+ .ranking .rankWho>span:last-child{max-width:60%;font-size:9.5px}
+ .ranking .issuer .xHandle{margin-left:0;max-width:100%}
+}
+/* Reserve no extra line for short local sends. */
+#stream .outgoing{pointer-events:none;overflow-wrap:anywhere}
+#stream .outgoing .sendProgress{position:absolute;right:0;top:5px;padding-inline:5px 0;background:var(--bg);font-size:11px;line-height:20px;color:var(--mut);animation:showSending .12s .32s both}
+@keyframes showSending{from{opacity:0}to{opacity:1}}
+#stream .outgoing .outgoingCard{padding:6px 9px;background:var(--card);border:1px solid var(--line);border-radius:9px;font-weight:600;font-size:12px}
+#stream .outgoing .say{white-space:pre-wrap}

@@ -24,6 +24,7 @@
 
   const isAddr = (s) => typeof s === 'string' && s.length >= 30 && s.length <= 70 && /^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{30,50})$/.test(s);
   const addressKey = a => a.startsWith('0x') ? a.toLowerCase() : a;
+  const addressFamily = WtpResonance.family;
   const text = (v, n = 100) => typeof v === 'string' ? v.slice(0, n) : '';
   // 兼容 GMGN 多选记录、对象数组、布尔映射和旧版字符串。未知值不能默认归到 SOL。
   const evmChains = new Set(('evm eth ethereum bsc bnb bnbchain binance base arb arbitrum avalanche avax op optimism polygon matic ' +
@@ -46,10 +47,11 @@
       if (typeof v !== 'string' && typeof v !== 'number') return;
       const raw = String(v).trim();
       if (/^["\[{]/.test(raw)) { try { next(JSON.parse(raw)); } catch {} return; }
-      for (let key of raw.toLowerCase().split(/[,，|+\s;/]+/)) {
+      for (let key of raw.toLowerCase().replace(/\bx layer\b/g,'xlayer').split(/[,，|+\s;/]+/)) {
         if (/^0x[\da-f]+$/.test(key)) key = String(Number(key));
-        if (key === 'solana' || key === 'sol') out.add('sol');
-        if (evmChains.has(key)) out.add('evm');
+        const net = WtpResonance.network(key);
+        if (net === 'sol' || net === 'tron') out.add(net);
+        else if (evmChains.has(net) || evmChains.has(key)) out.add('evm');
       }
     }
     parse(value);
@@ -89,7 +91,7 @@
     const summary = groups.map(g=>g.count+'/'+(g.expected ?? '—')).join('  ');
     const label = [
       '猫宁古耐 ' + build + ' · 名单核对 · 主链 ' + (diag.primary || '—'),
-      'SOL ' + (diag.walletCounts?.sol || 0) + ' · EVM ' + (diag.walletCounts?.evm || 0) + ' · 侧栏 ' + diag.sidebarSize,
+      'SOL ' + (diag.walletCounts?.sol || 0) + ' · EVM ' + (diag.walletCounts?.evm || 0) + (diag.walletCounts?.tron ? ' · TRON '+diag.walletCounts.tron : '') + ' · 侧栏 ' + diag.sidebarSize,
       'SOL 已读 / 分组人数  ' + (summary || '未显示'),
       '钱包标签 ' + (diag.walletCount ?? '—') + ' · ' + (diag.restored?.includes('SOL') ? '本机保存' : diag.synced ? (diag.solReview ? '追踪页同步 · 待核对' : '追踪页同步') : '本页读取'),
       '追踪记录 ' + diag.typedSol + ' · 候选 ' + diag.solCandidates + (diag.retained ? ' · 已保留折叠名单' : '')
@@ -143,7 +145,7 @@
     const ids = new Set(visible.map(g => g.id));
     const records = [], counts = new Map();
     for (const [a, memberships] of walletG) {
-      if (a.startsWith('0x')) continue;
+      if (addressFamily(a)!=='sol') continue;
       const matched = [...memberships].filter(id => ids.has(id));
       for (const id of matched) counts.set(id, (counts.get(id) || 0) + 1);
       if (matched.length) records.push([a, matched, walletN.get(a)]);
@@ -199,7 +201,7 @@
     }
     // 不以缓存填补部分名单，避免把刚移除的钱包补回去。
     if (location.pathname === '/follow' || visible.length || data.diag?.typedSol ||
-        [...walletG.keys()].some(a => !a.startsWith('0x'))) {
+        [...walletG.keys()].some(a => addressFamily(a)==='sol')) {
       syncedSol = null;
       requestedAt = 0;
       requestId++;
@@ -237,7 +239,7 @@
       if (!id || !name || groups.has(id)) continue;
       groups.set(id, name);
       pageGroups.push({ id, name, count: count(g.count), section: g.section === true,
-        expected: Number.isSafeInteger(g.expected) && g.expected >= 0 ? g.expected : null, chain: ['evm', 'sol', 'multi'].includes(g.chain) ? g.chain : '' });
+        expected: Number.isSafeInteger(g.expected) && g.expected >= 0 ? g.expected : null, chain: ['evm', 'sol', 'tron', 'multi'].includes(g.chain) ? g.chain : '' });
     }
     if (Array.isArray(data?.wallets)) for (const entry of data.wallets) {
       if (!Array.isArray(entry)) continue;
@@ -254,8 +256,8 @@
       if(g?.section===true&&['sol','bsc'].includes(g.sidebarNet))sidebarNets.set(g.id,g.sidebarNet);
     }
     const liveGroups=pageGroups.map(g=>({...g,sidebarNet:sidebarNets.get(g.id)||''}));
-    const readCounts={sol:0,evm:0};
-    for(const a of walletG.keys())readCounts[a.startsWith('0x')?'evm':'sol']++;
+    const readCounts={sol:0,evm:0,tron:0};
+    for(const a of walletG.keys())readCounts[addressFamily(a)]++;
     const restored=[],rosterStatus=[];
     let receipt;
     if(automatic&&data&&cfg.enabled){
@@ -323,8 +325,8 @@
     member = m; ruleCount = rc; ruleLost = lost;
     // 名单由原版完成折叠保留、会话同步和优先级匹配后，共振仅消费结果。
     feed('roster',pageGroups,walletG,walletN,cfg.rules,data?.resonanceOnly);
-    const walletCounts = {sol: 0, evm: 0};
-    for (const key of walletG.keys()) walletCounts[key.startsWith('0x') ? 'evm' : 'sol']++;
+    const walletCounts = {sol: 0, evm: 0, tron: 0};
+    for (const key of walletG.keys()) walletCounts[addressFamily(key)]++;
     scanOk = walletG.size > 0 || m.size > 0;
     scanInfo = groups.size ? `读到 ${groups.size} 个分组 / ${walletG.size} 个钱包` : '没读到 GMGN 分组（请打开「追踪」页面）';
     diag = {
@@ -369,7 +371,7 @@
       /^(?:🟢|🔴)?\s*(买入|卖出|建仓|清仓|加仓|减仓|买(?=\s)|卖(?=\s)|buy|sell)/i.test(t);
     // 1) 指向这个钱包地址的链接里的文字
     for (const a of row.querySelectorAll('a[href]')) {
-      if (a.closest(quoteSelector) || !a.getAttribute('href').toLowerCase().includes(mk)) continue;
+      if (a.closest(quoteSelector) || !(mk.startsWith('0x') ? a.getAttribute('href').toLowerCase().includes(mk) : a.getAttribute('href').includes(it.maker))) continue;
       const t = a.textContent.trim();
       if (!bad(t)) return t;
     }
@@ -398,21 +400,22 @@
     const it = TrackerBridge.readTrade(row);
     if (!isAddr(it?.maker) || !text(it.id) || !['buy', 'sell'].includes(it.side) ||
         !Number.isFinite(it.timestamp) || !Number.isFinite(it.amount_usd)) return null;
+    const chain = WtpResonance.network(it.chain) || text(it.chain, 18);
+    if (WtpResonance.knownNetwork(chain)) {
+      const family = chain === 'tron' || chain === 'sol' ? chain : 'evm';
+      if (addressFamily(it.maker) !== family || (isAddr(it.base_address) && addressFamily(it.base_address) !== family)) return null;
+    }
     return {
       maker: it.maker, id: text(it.id, 220), side: it.side, symbol: text(it.symbol, 256) || '?',
       base_address: isAddr(it.base_address) ? it.base_address : '', timestamp: it.timestamp, amount_usd: it.amount_usd,
-      chain: text(it.chain, 18), logo: text(it.logo, 512),
+      chain, logo: text(it.logo, 512),
       pad: it.pad==='flap'||it.pad==='four'?it.pad:'',
       market_cap: Number.isFinite(it.market_cap) && it.market_cap > 0 ? it.market_cap : null,
       is_open_or_close: it.is_open_or_close === 1, remark: text(it.remark), mark: text(it.mark)
     };
   }
   // 单笔成交链和钱包所属的地址类型分开显示。
-  const chainLabels = new Map([
-    ['bsc','BSC'], ['eth','ETH'], ['base','BASE'], ['robinhood','RBH'], ['sol','SOL'],
-    ['arbitrum','ARB'], ['optimism','OP'], ['avalanche','AVAX'], ['polygon','POL']
-  ]);
-  const chainLabel = net => chainLabels.get(net) || (/^[a-z][a-z0-9_-]{0,17}$/.test(net) ? net.toUpperCase() : '未知链');
+  const chainLabel = WtpResonance.chainLabel;
   const symOf = (it) => it.symbol;
   // 只按链和合约聚合。身份不完整的记录按笔分开，不拿币名当合约。
   const tokenOf = it => it.chain && it.base_address ? it.chain + ':' + addressKey(it.base_address)
@@ -478,11 +481,6 @@
 .gp-line .gp-who{flex:none;max-width:46%;margin-left:auto;justify-content:flex-end;gap:4px}
 .gp-chain{--ink:#c5cedc;--day:#435068;flex:none;max-width:62px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;padding:0 4px;border-radius:4px;
   font:700 10px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.15px;color:var(--ink);background:color-mix(in srgb,currentColor 13%,transparent)}
-.gp-chain[data-net=bsc]{--ink:#ffd24c;--day:#805800}
-.gp-chain[data-net=eth]{--ink:#b5bcff;--day:#4a4cb5}
-.gp-chain[data-net=base]{--ink:#79b9ff;--day:#1458bd}
-.gp-chain[data-net=robinhood]{--ink:#acf966;--day:#346e08}
-.gp-chain[data-net=sol]{--ink:#62efd0;--day:#006a59}
 [data-theme=light] .gp-chain{color:var(--day);background:color-mix(in srgb,currentColor 10%,transparent)}
 .gp-meta .gp-sym{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .gp-meta .gp-pool{display:inline-flex;flex:none;max-width:100%;box-sizing:border-box;align-items:center;gap:3px;padding:1px 4px;border-radius:4px;background:rgba(82,167,255,.13);color:#69b6ff;font:500 11px/14px system-ui,sans-serif;min-width:0}
@@ -515,10 +513,44 @@
 }
 .gp-more{font:600 10.5px/18px ui-monospace,Menlo,Consolas,monospace;color:var(--mut);text-align:center;border-top:1px solid var(--ln)}
 .gp-more:empty{display:none}
+/* Restrict sizing to the extension's own panels and its small pinned tag.
+   The cloned GMGN row keeps the original table metrics. */
+#gmgnpin-box[data-density] .gmgnpin-tag{font-size:11px;line-height:16px}
+#gmgnpin-box[data-density=large] .gmgnpin-tag{font-size:12px;line-height:18px}
+#gmgnpin-alerts[data-density] .gp-panel{--gp-main:14px;--gp-note:12px;font-size:var(--gp-main);container-type:inline-size}
+#gmgnpin-alerts[data-density=large] .gp-panel{--gp-main:16px;--gp-note:14px}
+#gmgnpin-alerts[data-density] .gp-hd{height:calc(var(--gp-main) + 16px)}
+#gmgnpin-alerts[data-density] .gp-name{font-size:calc(var(--gp-main) - 1px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gmgnpin-alerts[data-density] :is(.gp-n,.gp-chain,.gp-chip,.gp-more,.gp-pool){font-size:var(--gp-note);line-height:1.45}
+#gmgnpin-alerts[data-density] .gp-x{font-size:20px;min-width:28px;min-height:28px}
+#gmgnpin-alerts[data-density] .gp-sym{font-size:calc(var(--gp-main) + 1px)}
+#gmgnpin-alerts[data-density] .gp-line{min-height:44px;padding-block:6px}
+#gmgnpin-alerts[data-density] .gp-logo{width:calc(var(--gp-main) + 10px);height:calc(var(--gp-main) + 10px)}
+#gmgnpin-alerts[data-density] .gp-pool canvas{width:var(--gp-note);height:var(--gp-note)}
+#gmgnpin-alerts[data-density] .gp-chip svg{width:var(--gp-note);height:var(--gp-note)}
+#gmgnpin-alerts[data-density] .gp-mc{font-size:calc(var(--gp-main) - 1px);max-width:100%}
+#gmgnpin-alerts[data-density] .gp-mc::before{font-size:var(--gp-note)}
+#gmgnpin-alerts[data-density] .gp-token{max-width:100%}
+#gmgnpin-alerts[data-density] .gp-who{max-width:50%}
+@container(max-width:390px){
+  #gmgnpin-alerts[data-density] .gp-line{flex-wrap:wrap;row-gap:3px}
+  #gmgnpin-alerts[data-density] .gp-meta{flex-basis:100%}
+  #gmgnpin-alerts[data-density] .gp-who{flex:1;max-width:100%}
+  #gmgnpin-alerts[data-density] .gp-remark{margin-right:auto}
+}
 @keyframes gpIn{from{opacity:0;transform:translateY(-8px)}}
 @keyframes gpHit{0%{background:color-mix(in srgb,var(--gp-c) 38%,transparent)}100%{background:transparent}}
 `;
   (document.head || html).appendChild(css);
+  function sizeAlerts(node,mode=globalThis.WtpDensity?.current()){
+    if(!node)return;
+    if(mode==='comfort'||mode==='large')node.dataset.density=mode;
+    else delete node.dataset.density;
+  }
+  globalThis.WtpDensity?.listen(mode=>{
+    sizeAlerts(document.getElementById('gmgnpin-alerts'),mode);
+    sizeAlerts(document.getElementById('gmgnpin-box'),mode);
+  });
 
   // ---------- 置顶 ----------
   // 置顶行的高度按「实际内容」定：量出所有可见文字 / 图片的上下范围，加上原来的上下内边距。
@@ -565,6 +597,7 @@
       box && box.remove();
       box = document.createElement('div');
       box.id = 'gmgnpin-box';
+      sizeAlerts(box);
       list.parentElement.insertBefore(box, list);
     }
     const c = row.cloneNode(true);
@@ -623,6 +656,7 @@
       if (!alerts) {
         alerts = document.createElement('div');
         alerts.id = 'gmgnpin-alerts';globalThis.WtpLang?.watch(alerts);
+        sizeAlerts(alerts);
         document.body.appendChild(alerts);
       }
       h = document.createElement('div');
@@ -793,6 +827,9 @@
     const net = ev.it.chain;
     const chain = mk('gp-chain', chainLabel(net), null, asset);
     chain.dataset.net = net;
+    const [ink, day] = WtpResonance.shades(net);
+    chain.style.setProperty('--ink',ink);
+    chain.style.setProperty('--day',day);
     chain.title = net === 'robinhood' ? 'Robinhood (RBH)' : chain.textContent;
     const slot = mk('gp-logo', Array.from(l.sym)[0], null, asset);
     slot.setAttribute('aria-hidden', 'true');
@@ -1059,6 +1096,8 @@
       const act = side === 'buy' ? (Number(it.is_open_or_close) === 1 ? '建仓' : '买入') : (Number(it.is_open_or_close) === 1 ? '清仓' : '卖出');
       const message = globalThis.WtpLang?.en ? (multi ? multi+' wallets bought '+sym+' ('+recent.get(tok).map(x=>x.name).join(', ')+')' : name+' · '+WtpLang.text(act)+' '+sym+' '+fmtUsd(usdOf(it))) : multi ? `${multi} 个钱包买入 ${sym}（${recent.get(tok).map((x) => x.name).join('、')}）` : `${name} ${act} ${sym} ${fmtUsd(usdOf(it))}`;
 
+      if(rule.pin||['bar','toast'].includes(rule.popup)||rule.sound&&rule.sound!=='none'||rule.notify&&document.hidden)
+        globalThis.WtpUsage?.record('alert_hit');
       if (rule.pin) pinRow(r, it, rule, multi, label);
       if (rule.popup === 'bar' || rule.popup === 'toast') popup(rule, label, { side, tok, sym, name, usd: usdOf(it), act, id, it, row: r });
       // 同笔成交优先播放用户选定的共振音。面板关闭时保持原版声音行为。
@@ -1137,10 +1176,12 @@
     const selected = selChains();
     const detected = new Set();
     for (const g of pageGroups) {
-      if (g.chain === 'multi') { detected.add('evm'); detected.add('sol'); }
+      if (g.chain === 'multi') {
+        for (const family of ['evm','sol','tron']) if (diag.walletCounts?.[family]) detected.add(family);
+      }
       else if (g.chain) detected.add(g.chain);
     }
-    for (const a of member.keys()) detected.add(a.startsWith('0x') ? 'evm' : 'sol');
+    for (const a of member.keys()) detected.add(addressFamily(a));
     return {
       chains: [...new Set([...selected, ...detected])].sort(), selected,
       on: true, scanOk, info: scanInfo, rows: rowCount, groups: pageGroups.slice(0, 500),

@@ -124,7 +124,14 @@
     const ext=admin||page===chrome.runtime.getURL('popup.html');
     const pump=s.origin==='https://pump.fun'&&m.op==='commit';
     if(!ext&&!pump&&s.origin!=='https://gmgn.ai')return;
-    (pump?CallPump.commit(m,s):handle(m,s,admin,ext)).then(data=>reply({ok:true,data}),e=>
+    const record=['pick','translate','send'].includes(m.op)?globalThis.WtpWorkerUsage?.():null;
+    if(m.op==='send')record?.('active','pump_try');
+    (pump?CallPump.commit(m,s):handle(m,s,admin,ext)).then(data=>{
+      if(m.op==='translate'&&data?.text)record?.('active','ai_ok');
+      if(m.op==='send'&&data?.kind==='posted')record?.('pump_ok');
+      if(m.op==='pick'&&data?.saved)record?.('active','pump_open');
+      reply({ok:true,data});
+    },e=>
       reply({ok:false,message:/[\u4e00-\u9fff]/.test(e.message)?e.message.slice(0,140):'操作失败，请检查标签页或扩展权限'}));
     return true;
   });

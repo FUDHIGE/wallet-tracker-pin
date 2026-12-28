@@ -59,7 +59,7 @@ const WtpPreferences=(()=>{
       </div></div>
       <div class="presets"></div>
       <div class="row gap"><h4>共振钱包数 <span class="sub">至少</span></h4>
-        <div class="range"><button id="minus" aria-label="减少钱包数">−</button><input type="number" aria-label="共振钱包数" id="threshold" min="2" max="50000" step="1"><button id="plus" aria-label="增加钱包数">＋</button></div>
+        <div class="range"><button id="minus" aria-label="减少钱包数" title="减少钱包数">−</button><input type="number" aria-label="共振钱包数" id="threshold" min="2" max="50000" step="1"><button id="plus" aria-label="增加钱包数" title="增加钱包数">＋</button></div>
       </div>
     </section>
     <section>
