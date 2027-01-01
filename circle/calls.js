@@ -211,7 +211,7 @@ function showCallAlert(m){
   alertTimer=setTimeout(closeCallAlert,10000)
 }
 const supportsAutoCall=()=>typeof session?.autoCall==='boolean'&&callNumber(session.minBuyUsd)
-const supportsCallToken=k=>!!k&&networks.portfolio.includes(net(k))
+const supportsCallToken=k=>!!k&&supportsVerification(net(k))
 const minimumCallText=()=>session.minBuyUsd>0?'本轮累计买入满 '+session.minBuyUsd+'U':'本轮有实际买入'
 const noticeKey=()=>storageKey()+(supportsAutoCall()?'.autoCallNotice.v1':'.legacyCallNotice.v1')
 let dismissedCallNotice=''
@@ -273,6 +273,14 @@ function canQuickCall(k){
     session.me.wallets.some(w=>w.chain===type(k)&&w.status==='approved')
 }
 function quickCallButton(k){
+  // An unverified address is never sent as part of a conversation. Open the
+  // separate consent/review flow only after an explicit click on Call.
+  if(k&&supportsCallToken(k)&&session.platformLogin&&supportsAutoCall()&&!draft().wallet&&
+      draft().reply==null&&draft().tag!=='风险提示'&&!walletForCall(k)&&!callByCoin.get(k)?.members.has(0)){
+    const pending=session.me.wallets.some(w=>w.chain===type(k)&&w.status==='pending')
+    return B('bindCall:'+type(k),I('Flag',13)+'Call','quickCall bindCall',
+      pending?'钱包待审核，查看进度':'首次实盘 Call · 绑定 '+type(k)+' 钱包',sending)
+  }
   if(!canQuickCall(k))return ''
   const title=session.marketReady?'发送实盘 Call · '+esc(pairText(k))+' · '+minimumCallText()+'且仍持有':circleMarketStatus()
   return B('quickCall:'+k,I('Flag',13)+'Call','quickCall',title,sending||!session.marketReady||!draft().value.trim())
@@ -391,7 +399,7 @@ function queueRankQuotes(now,interval,focused,visible,candidates){
   if(now<nextMentionBatch)return nextMentionBatch
   let due=Infinity,added=0
   for(const k of expiredMentions){
-    if(!customTokens[k]||focused.has(k)||visible.has(k))continue
+    if(!customTokens[k]||!supportsDiscussion(net(k))||focused.has(k)||visible.has(k))continue
     const retry=Math.max(retryAfter.get(k)??0,(priceStarts.get(k)??-Infinity)+30000)
     if(retry>now){due=Math.min(due,retry);continue}
     candidates.push({key:k,focused:false,due:now})

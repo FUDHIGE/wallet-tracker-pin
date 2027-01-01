@@ -1,0 +1,413 @@
+/* Chain workspace • scoped to the existing finder and its native dialog. */
+#finderPane .badgeChains:has(.net:nth-child(5)),#detail .badgeChains:has(.net:nth-child(5)){max-width:72px;overflow:hidden;gap:0}
+#finderPane .badgeChains:has(.net:nth-child(5)) .net,#detail .badgeChains:has(.net:nth-child(5)) .net{margin-right:-3px;width:12px;height:12px}
+#finderPane .network{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+#detail .xLine{flex-wrap:wrap;line-height:1.5}
+#detail .identityHint{display:block;margin-top:9px}
+#detail .breakdown strong{overflow-wrap:anywhere}
+#detail .idTop .walletLinks{max-width:100%}
+#detail::backdrop{cursor:pointer}
+#detail{overscroll-behavior:contain}
+#chains,#editChains{grid-template-columns:repeat(3,minmax(0,1fr))}
+#chains button,#editChains button{font-size:12px;gap:5px;padding-inline:3px}
+#chains .net svg,#editChains .net svg,.badgeChains .net svg,.cxNets .net svg{stroke:none;width:100%;height:100%}
+.net-eth{--chain-accent:#b5bcff}
+:root[data-theme=light] .net-eth{--chain-accent:#4a4cb5}
+.net-base{--chain-accent:#79b9ff}
+:root[data-theme=light] .net-base{--chain-accent:#1458bd}
+.net-robinhood{--chain-accent:#acf966}
+:root[data-theme=light] .net-robinhood{--chain-accent:#346e08}
+.net-arbitrum{--chain-accent:#6dbdfa}
+:root[data-theme=light] .net-arbitrum{--chain-accent:#08649d}
+.net-hyperevm{--chain-accent:#50e3c2}
+:root[data-theme=light] .net-hyperevm{--chain-accent:#00674f}
+.net-avalanche{--chain-accent:#ff8b8c}
+:root[data-theme=light] .net-avalanche{--chain-accent:#b42932}
+.net-stable{--chain-accent:#62dfc5}
+:root[data-theme=light] .net-stable{--chain-accent:#036859}
+.net-arc{--chain-accent:#9ab5ff}
+:root[data-theme=light] .net-arc{--chain-accent:#294da7}
+.net-elysium{--chain-accent:#d9a1ff}
+:root[data-theme=light] .net-elysium{--chain-accent:#7933aa}
+
+
+#modal[data-kind=library]{width:min(660px,94vw)}
+.libRow{display:grid;grid-template-columns:minmax(0,1.7fr) 1fr 1fr 34px;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd);cursor:pointer;font-size:13px}
+.libRow:hover{background:var(--soft)}
+.libRow .person{min-width:0}
+.libRow .idBlock{min-width:0}
+.libRow strong,.libRow small{display:block}
+.libProfit{text-align:right}
+.libNav{padding-top:15px}
+.libEmpty{text-align:center;padding:22px 0}
+
+#library{color:var(--mut)}
+#savedCount,.libRow .marked{color:var(--green)}
+#savedCount:empty,#cxStatus:empty,#cxFoot:empty{display:none}
+#cxTerms,#cxFoot{font-size:12px;color:var(--mut);line-height:1.6}
+#modal select{font:inherit;color:var(--fg);background:var(--inp);border:1px solid var(--border);padding:8px 12px;border-radius:9px;max-width:100%}
+#modal[data-kind=cxEdit] .traceBody{padding:14px}
+#modal[data-kind=cxEdit] textarea{display:block;margin-top:9px;width:100%;min-height:112px;resize:vertical;border-radius:9px;font:13px/1.6 monospace;color:var(--fg);background:var(--inp);border:1px solid var(--border);padding:12px}
+#modal[data-kind=cxEdit] .cxPrimary{width:100%}
+#cxDraft{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 10px}
+#cxDraft button{color:var(--mut);gap:6px}
+#cxMessage,#cxFilterError,#cxInvalid,.cxWarn{font-size:12px;color:var(--red);margin-top:8px;overflow-wrap:anywhere}
+#cxStatus{padding:9px 14px}
+#cxStatus progress{width:100%;accent-color:var(--green);display:block;height:8px;margin:10px 0}
+.cxTools:not([hidden])+#cxStatus{padding-top:0}
+.cxBar,.cxFlex,.cxCond,.cxField,.cxMeta,.cxWho,.cxSummary,.cxTicker,.cxInner{display:flex;align-items:center}
+.cxBar,.cxFlex{flex-wrap:wrap;gap:9px}
+.cxBar{justify-content:space-between}
+.cxPrimary{border-radius:7px;background:var(--action);color:var(--contrast);font-size:13px;height:32px;font-weight:660;padding:0 15px;gap:6px}
+.cxPrimary:hover:not(:disabled){filter:brightness(1.06);color:var(--contrast)}
+.cxEmpty{padding:34px 14px;text-align:center;color:var(--mut);font-size:13px}
+.cxEmpty .text{color:var(--green)}
+#crossPane,#detail[data-kind=cxWallet]{--gain:light-dark(#00784e,#61e5b2);--bad:light-dark(#bc3843,#ff8e90);--bg2:var(--bg);--sep:var(--bd);--hover:color-mix(in srgb,var(--green) 6%,var(--card));--softText:light-dark(#456158,#b3c2bc);--sh:light-dark(#1b322313,#06161066)}
+#crossPane button:focus-visible,.profitCard summary:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.cxCard{border-radius:12px;background:var(--card);border:1px solid var(--border);min-width:0;margin-bottom:10px;overflow:clip}
+.cxCard h2{font-size:16px;gap:6px;line-height:1.4}
+.cxTitle,.cxTools{min-height:44px;padding:7px 14px;gap:5px}
+.cxTitle .cxFlex{gap:13px}
+.cxTitle button{height:24px;font-size:13px;font-weight:560;gap:4px}
+.cxTitle button svg,.cxGo button svg,.cxExports button svg{width:16px;height:16px}
+.cxTitle .cxHelp,.cxTitle [data-cross=clear]{color:var(--mut)}
+.cxTitle [data-cross=hot]{color:var(--green)}
+.cxTitle [data-cross=clear]{font-size:12.5px;font-weight:490;height:15px;border-left:1px solid var(--bd);padding-left:12px}
+.cxTitle .cxFold,#cxCount{display:inline-flex;justify-content:center;align-items:center;min-width:25px;gap:3px;padding:1px 6px;border-radius:5px;color:var(--green);background:var(--pale);font-size:12px;font-weight:680;height:21px}
+.cxTitle .cxFold svg{width:13px;height:13px}
+.cxTitle .cxFold:hover{box-shadow:inset 0 0 0 1px var(--green)}
+
+/* Auto-fit the tray using the font and metadata actually rendered in each cell. */
+#cxSource{display:grid;gap:5px 7px;grid-auto-flow:row dense;grid-template-columns:repeat(auto-fill,minmax(min(100%,182px),1fr));margin:0 14px 11px}
+#cxSource:has(>.cxAdd){display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;background:var(--inp);border-radius:9px;border:1px dashed var(--border);padding:8px 10px}
+#cxSource .cxAdd{border:1px dashed var(--green);color:var(--green);height:30px;border-radius:7px;font-size:12px;padding-inline:10px}
+#cxSource>.cxPill{height:31px;min-width:0;display:flex;align-items:center;gap:2px;position:relative;border:1px solid var(--border);border-radius:7px;overflow:hidden;padding:0 3px 0 8px}
+#cxSource .cxPill.wide{grid-column:span 2}
+#cxSource .cxPill .cxCoin{height:100%;padding:0;min-width:0;display:block;max-width:none;flex:1}
+.cxInner{gap:5px;font-size:12.5px;line-height:1.28;font-weight:650;white-space:nowrap}
+#cxSource .cxCoin .cxInner bdi,.cxAssetName bdi,.cxTicker bdi{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#cxSource .cxInner .tbToken{height:18px;width:18px}
+.cxMeta{margin-left:auto;flex:none;gap:3px}
+#cxSource .cxMeta :is(.tbPad,.tbPool),.cxMeta :is(.tbPad,.tbPool),.cxMeta .chainTag,#cxGrid .chainTag{max-width:64px;padding:0 3px;line-height:16px;font-size:10.5px;font-weight:610;border-radius:4px}
+.cxMeta .chainTag,#cxGrid .chainTag{color:var(--tone);background:color-mix(in srgb,var(--brand) 11%,var(--card));min-width:30px;text-align:center;font-weight:660}
+#cxSource .cxRemove{width:15px;height:21px;flex:none;color:var(--mut);border-radius:4px}
+#cxSource .cxRemove svg{width:13px;height:13px;stroke-width:2}
+#cxSource .cxRemove:hover:not(:disabled){background:color-mix(in srgb,var(--red) 13%,transparent);color:var(--bad)}
+
+/* Live local thresholds. */
+.cxGo{border-top:1px solid var(--bd);padding:9px 0;margin:0 14px;gap:9px;color:var(--softText)}
+.cxGo .cxCriteria{gap:16px}
+.cxCond{gap:7px;font-size:12.5px;white-space:nowrap;font-weight:490}
+.cxField{background:var(--inp);border:1px solid var(--border);height:30px;min-width:67px;border-radius:7px;padding:0 8px;color:var(--mut);gap:4px}
+.cxField input{appearance:textfield;background:none;border:none;min-width:0;color:var(--fg);width:60px;outline:none;padding:0;line-height:24px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.cxField input::placeholder{color:var(--dim);font-weight:450}
+.cxField input::-webkit-outer-spin-button,.cxField input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#cxMultiple{width:43px}
+.cxField:focus-within{border-color:var(--green)}.cxField:has(input[aria-invalid=true]){border-color:var(--red)}
+.cxStep{padding:0;gap:0;overflow:hidden}
+.cxStep input{text-align:center;width:28px}
+.cxStep button{height:100%;color:var(--mut);width:26px}
+.cxStep button svg,.cxReset svg{height:14px;width:14px}
+.cxStep button:hover:not(:disabled){background:var(--pale);color:var(--green)}
+.cxReset,.cxBotNote{font-size:12px;color:var(--mut);gap:4px}
+.cxRun{gap:13px;margin-left:auto}
+.cxSetup #cxFilterError,.cxSetup #cxMessage{margin:0 14px 9px}
+.cxTools .cxFlex{gap:11px}
+.cxBotNote svg{width:15px;height:15px;color:var(--green)}
+.cxTools .flat,.cxTools .iconBtn,#cxFoot .flat{height:29px;font-size:12.5px;gap:6px}
+.cxTools .flat svg{width:15px}
+#cxFoot{padding:6px 14px}
+#cxFoot .iconBtn{height:25px;width:25px}
+#cxFoot .iconBtn svg{height:16px;width:16px}
+#cxFoot .cxFlex{gap:5px}
+
+/* Sortable matrix. Narrow viewports leave enough space to scroll token columns. */
+#cxGrid{position:relative;width:100%;overflow:auto;max-height:670px;scrollbar-color:color-mix(in srgb,var(--mut) 40%,transparent) transparent;scrollbar-width:thin;--a:190px;--b:86px;--c:138px;--assetWidth:130px;background:var(--card);overscroll-behavior-x:contain}
+#cxGrid table{border-spacing:0;table-layout:fixed;width:100%;text-align:left;font-size:13px;line-height:1.28;font-weight:500}
+#cxGrid col:nth-child(1){width:var(--a)}#cxGrid col:nth-child(2){width:var(--b)}#cxGrid col:nth-child(3){width:var(--c)}
+#cxGrid th,#cxGrid td{white-space:nowrap;background:var(--card);border-bottom:1px solid var(--sep);padding:0 12px;vertical-align:middle}
+#cxGrid thead th{position:sticky;z-index:3;top:0;font-size:12px;font-weight:550;background:var(--bg2);color:var(--softText);height:36px;border-top:1px solid var(--bd)}
+#cxGrid th:first-child,#cxGrid td:first-child{padding-left:14px;padding-right:6px}
+#cxGrid th:nth-child(2),#cxGrid td:nth-child(2){text-align:center;border-inline:1px solid var(--sep);padding:0 6px}
+#cxGrid th:nth-child(n+3),#cxGrid td:nth-child(n+3){text-align:right}
+#cxGrid th:nth-child(3),#cxGrid td:nth-child(3){padding-right:15px}
+#cxGrid th:nth-child(n+4){padding:0 9px;background:color-mix(in srgb,var(--wash) 67%,var(--bg2));box-shadow:inset 0 2px 0 color-mix(in srgb,var(--brand) 80%,transparent)}
+#cxGrid th:nth-child(n+5){border-left:1px solid color-mix(in srgb,var(--bd) 66%,transparent)}
+#cxGrid th .cxAssetName{display:flex;align-items:center;justify-content:flex-end;gap:5px;min-width:0;--t-size:16px;overflow:hidden}
+#cxGrid .cxAssetName bdi{font-size:12.3px;color:var(--fg)}
+#cxGrid .cxAssetName .chainTag{font-size:10px;padding:0 4px}
+#cxGrid tr>:nth-child(-n+3){position:sticky;z-index:2}
+#cxGrid thead tr>:nth-child(-n+3){z-index:4}
+#cxGrid tr>:first-child{left:0}
+#cxGrid tr>:nth-child(2){left:var(--a)}
+#cxGrid tr>:nth-child(3){left:calc(var(--a) + var(--b));box-shadow:1px 0 var(--border),5px 0 7px -4px var(--sh)}
+#cxGrid tbody tr{cursor:pointer}
+#cxGrid tbody tr:hover td,#cxGrid tbody tr:focus-visible td{background:var(--hover)}
+#cxGrid tbody tr:last-child td{border-bottom:0}
+#cxGrid td{height:49px}
+#cxGrid td b{font-size:13px;font-weight:660}
+#cxGrid td small{font-size:11.5px;display:block;line-height:1.35;margin-top:1px;color:var(--mut)}
+#cxGrid th .cxSorter{justify-content:flex-end;width:100%;font-size:12.5px;gap:4px}
+#cxGrid th:nth-child(2) .cxSorter{justify-content:center}
+#cxGrid .cxSorter svg{width:14px;height:14px;stroke-width:1.9}
+#cxGrid th[aria-sort]:not([aria-sort=none]) .cxSorter{color:var(--green);font-weight:650}
+#cxGrid td:nth-child(2) b em{font-style:normal;font-weight:530;color:var(--mut);font-size:12px}
+#cxGrid .cxMeter{width:43px;background:var(--border);height:3px;display:block;margin:5px auto 0;border-radius:2px;overflow:hidden}
+#cxGrid .cxMeter i{display:block;height:100%;background:var(--green);border-radius:2px}
+
+#cxGrid table{border-collapse:separate}
+#cxGrid th.cxAsset .tbToken{width:16px;height:16px}
+#cxGrid th.cxAsset .cxAssetName{display:flex}
+#cxGrid .cxMuted{font-weight:460;color:var(--dim)}
+#cxGrid .cxLoss b{color:var(--bad);font-weight:540}
+#cxGrid .cxMuted b{font-weight:460}
+.cxGain{color:var(--gain)}
+#cxGrid td:nth-child(3) b{font-size:13.5px}
+#cxGrid td{overflow:hidden;text-overflow:ellipsis}
+#cxGrid .cxWho{justify-content:space-between;gap:3px}
+#cxGrid .person{flex:1;min-width:0;gap:7px}
+#cxGrid .portraitFrame{width:29px;height:29px}
+#cxGrid .xLine,#cxGrid .address{font-size:13px}
+#cxGrid .address{gap:3px}
+#cxGrid .hasX .address,#cxGrid .network{font-size:11.5px;line-height:16px}
+#cxGrid .address span{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#cxGrid .address .copy{padding:1px;flex:none}
+#cxGrid .address .copy svg{width:12px;height:12px}
+#cxGrid .iconBtn{width:23px;height:26px}
+#cxGrid .iconBtn svg{width:15px;height:15px}
+#cxGrid .marked svg,#detail .traceTitle .marked svg{stroke:var(--green);fill:var(--pale)}
+
+/* Apply the compact drawer to multi-token hits, not historical strategy details. */
+#detail[data-kind=cxWallet]{width:min(440px,100vw);border-left:1px solid var(--border);scrollbar-width:thin}
+#detail[data-kind=cxWallet] .traceTitle{height:45px;padding:0 14px 0 16px;gap:6px}
+#detail[data-kind=cxWallet] .traceTitle h2{margin-right:auto;font-size:16px}
+#detail[data-kind=cxWallet] .traceTitle .iconBtn{width:26px;height:26px}
+#detail[data-kind=cxWallet] .traceBody{padding:0}
+.cxWalletHead{padding:13px 16px 12px;background:var(--card);border-bottom:1px solid var(--bd)}
+#detail .cxWalletHead .idTop{gap:8px;flex-wrap:nowrap}
+#detail .cxWalletHead .person{flex:1 1 0;min-width:0;gap:8px}
+#detail .cxWalletHead .xLine{font-size:14px;line-height:18px;flex-wrap:nowrap}
+.cxWalletHead .xLine small{line-height:1.35;font-weight:490;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cxWalletHead .address span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cxWalletHead .badgeChains,.cxWalletHead .network{display:none}
+.cxWalletHead .walletLinks{justify-content:flex-end;flex-wrap:wrap;max-width:49%;gap:4px}
+.cxWalletHead .walletLinks a.flat{height:25px;background:var(--soft);border:none;color:var(--softText);font-size:11.5px;padding:0 7px;border-radius:6px}
+.cxWalletHead .walletLinks svg{width:12px;height:12px}
+#detail .cxWalletHead .identityHint{margin:5px 0 0;font-size:11.5px}
+.cxSummary{margin-top:13px;justify-content:space-between;gap:12px}
+.cxSummary>div{display:grid;gap:1px}
+.cxSummary>div:nth-child(2){text-align:center}
+.cxSummary>div:last-child{text-align:right}
+.cxSummary b{font-size:17px;letter-spacing:.01em;line-height:1.35;font-weight:680}
+.cxSummary em{font-size:13px;font-style:normal;color:var(--mut);font-weight:500}
+.cxProfits{padding:0 12px 12px}
+.cxGroup{color:var(--mut);font-size:12px;display:flex;align-items:center;gap:7px;padding:12px 3px 7px;line-height:1.3}
+.cxGroup strong{color:var(--fg);font-weight:650;font-size:13px}
+.cxGroup span{margin-left:auto;font-size:11.5px}
+.profitCard{position:relative;overflow:hidden;margin:0 0 5px;border-radius:8px;box-shadow:inset 2.5px 0 var(--brand);border:1px solid color-mix(in srgb,var(--brand) 13%,var(--bd));background:color-mix(in srgb,var(--wash) 60%,var(--card))}
+.profitCard summary{cursor:pointer;display:grid;list-style:none;grid-template-columns:minmax(0,1fr) auto 13px;grid-template-rows:20px 16px;align-items:center;padding:7px 9px 7px 11px;gap:2px 7px}
+.profitCard summary::-webkit-details-marker{display:none}
+.profitCard summary:hover{background:color-mix(in srgb,var(--asset) 6%,transparent)}
+.profitCard summary>svg{grid-column:3;grid-row:1/span 2;width:14px;height:14px;color:var(--mut)}
+.profitCard[open] summary>svg{transform:rotate(180deg)}
+.profitCard .cxTicker{gap:6px;min-width:0;overflow:hidden}
+.profitCard .cxTicker bdi{font-size:13px}
+.profitCard .cxMeta{gap:4px}
+.profitCard summary .cxGain{font-size:14px;font-weight:700;text-align:right}
+.profitCard summary small{font-size:11.5px;line-height:16px}
+.profitCard .cxRank{padding-left:26px;color:var(--softText)}
+.profitCard .cxRoi{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.profitCard .cxRoi b{color:var(--fg);font-size:12px;font-weight:590;margin-left:8px}
+.cxExpansion{padding:7px 0 8px;margin:0 10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid color-mix(in srgb,var(--mut) 21%,transparent)}
+.cxExpansion span{display:flex;flex-direction:column;gap:2px}
+.cxExpansion span:nth-child(2){text-align:right}
+.cxExpansion .cxBar,.cxExpansion>p{grid-column:1/-1;color:var(--mut);font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.cxExpansion button{font-size:11.5px;color:var(--softText)}
+.cxExpansion svg{width:13px;height:13px}
+.cxProfits>p{padding:3px 3px 6px;font-size:11.5px;color:var(--mut);line-height:1.55}
+@media(max-width:1020px){.criteria{gap:11px}.filterbar{gap:8px}.run{gap:8px}.cond{gap:6px}}
+
+#detail .cxProfits>p{font-size:11.5px;color:var(--mut);margin:5px 2px 0;padding-bottom:5px}
+#detail .cxExpansion .cxTokenId{grid-column:1/-1;font-size:11.5px;color:var(--mut)}
+#detail .cxExpansion a{color:var(--softText);display:inline-flex;align-items:center;gap:4px;font-size:12px}
+#detail .cxExpansion a:hover{color:var(--green)}
+#detail .profitCard .cxTicker .tbToken{height:20px;width:20px}
+#detail .profitCard summary small{margin-left:0;font-weight:490}
+#detail .profitCard .cxMeta{margin-left:0;min-width:0;flex-shrink:1}
+#detail .profitCard .cxMeta .tbPool,#detail .profitCard .cxMeta .tbPad{min-width:0;max-width:54px}
+#detail .profitCard .cxTicker bdi{min-width:24px}
+#detail .profitCard summary .cxRoi{text-align:right}
+#detail .profitCard summary .tbNet svg{transform:none}
+#detail .profitCard summary{grid-template-columns:minmax(0,1fr) minmax(0,max-content) 13px}
+#detail .cxSummary>div{min-width:0}
+#detail .cxSummary b{overflow-wrap:anywhere}
+#detail .profitCard summary .cxRoi,#detail .profitCard summary .cxGain{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+@media(max-width:1020px){
+ .cxGo .cxCriteria{gap:11px}.cxGo,.cxRun{gap:8px}.cxCond{gap:6px}
+}
+@media(max-width:900px){
+ #cxGrid{--a:177px;--b:72px;--c:125px;--assetWidth:120px}
+ #cxGrid th:first-child,#cxGrid td:first-child{padding-left:9px}
+ #cxGrid td,#cxGrid th{padding-inline:9px}
+ #cxGrid .portraitFrame{width:26px;height:26px}
+ #cxGrid .person{gap:6px}
+ .cxGo{display:grid;grid-template-columns:1fr auto}
+ .cxGo .cxRun small{display:none}
+ #cxSource{gap:5px}
+ .cxInner{font-size:12px;gap:4px}
+}
+@media(max-width:770px){
+ .cxGo{grid-template-columns:1fr}
+ .cxGo .cxRun{margin:0;justify-content:space-between}.cxGo .cxRun small{display:block}
+ .cxGo .cxCriteria{justify-content:space-between;gap:6px}
+ .cxCond{gap:5px;font-size:12px}.cxField:not(.cxStep){padding:0 5px}
+ .cxTitle,.cxTools,#cxFoot{padding-inline:10px}
+ .cxGo,#cxSource{margin-inline:10px}
+ .cxTitle .cxFlex,.cxTools .cxFlex{gap:7px}
+ .cxCard h2{font-size:15px}
+ .cxExports .flat{font-size:12px;padding:0 8px}
+ #cxGrid{--a:169px;--b:67px;--c:118px}
+ #cxGrid td:nth-child(3),#cxGrid th:nth-child(3){padding:0 10px 0 5px}
+ #cxGrid td:nth-child(3) b{font-size:12.5px}
+ #cxGrid .hasX .badgeChains{display:none}
+ .libRow{grid-template-columns:minmax(0,1fr) auto 32px;gap:7px}
+ .libRow>div:nth-child(2){display:none}
+ #cxStamp{font-size:11px}
+}
+@media(max-width:615px){
+ .cxGo .cxCriteria{display:grid;grid-template-columns:max-content max-content max-content 1fr;align-items:end;gap:9px}
+ .cxCond{align-items:flex-start;flex-direction:column;gap:3px}
+ .cxReset{height:30px;justify-self:end}
+ .cxField input{font-size:12px}
+ #cxSource{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #cxSource .cxPill .tbPad,#cxSource .cxPill .tbPool{display:none}
+ #cxSource .cxPill{height:30px}
+ .cxTitle button{font-size:12.5px}
+ #cxGrid{max-height:none}
+ #cxGrid tr>:nth-child(3){position:relative;left:auto;z-index:1;box-shadow:inset -1px 0 var(--bd)}
+ #cxGrid thead tr>:nth-child(3){position:sticky;z-index:3}
+ #cxGrid tr>:nth-child(2){box-shadow:4px 0 6px -3px var(--sh)}
+ .cxExports{margin-left:auto}
+ #cxStamp{display:none}
+ .bar .brand{gap:6px;font-size:15px}.bar .brand .eye{width:29px}
+ .bar .divider,.bar .crumb,#library svg{display:none}.bar .flat{font-size:12px;padding-inline:8px}
+ .libRow .portraitFrame,.libRow .network{display:none}
+ .libRow .address{font-size:11px}
+}
+@media(max-width:500px){
+ #cxGrid{--a:141px;--b:62px;--c:112px;--assetWidth:113px}
+ #cxGrid .person{gap:5px}
+ #cxGrid .xLine,#cxGrid .address{font-size:11px}
+ #cxGrid .hasX .address,#cxGrid .network{font-size:10.5px}
+ #cxGrid .portraitFrame{width:22px;height:22px}
+ #cxGrid .address .copy svg{width:10px;height:10px}
+ #cxGrid .iconBtn{width:17px}
+ .cxTitle:has(#cxMore:not([hidden])) .cxFlex{width:100%}
+ .cxTitle [data-cross=clear]{margin-left:auto;border:0}
+ .cxTitle button svg{height:14px;width:14px}
+ .cxTools .cxExports{gap:3px}
+ .cxTools .cxExports [data-cross=copy]{font-size:0;gap:0;width:29px;height:26px;padding:0}
+ .cxReset{font-size:0;gap:0;width:25px}
+ #cxSource>.cxPill{padding-left:7px;padding-right:2px;gap:1px}
+ #cxSource .cxInner .tbToken{height:15px;width:15px}
+ #cxSource .cxMeta .chainTag{font-size:10px;min-width:27px}
+ #cxFoot small{max-width:62%}
+ .cxWalletHead .walletLinks a.flat{padding-inline:5px}
+ .cxWalletHead .portraitFrame{width:30px;height:30px}
+}
+@media(max-width:370px){
+ #cxGrid{--a:137px;--b:60px;--c:109px}
+ #cxGrid tr>:nth-child(2){position:relative;left:auto;z-index:1}
+ #cxGrid thead tr>:nth-child(2){position:sticky;z-index:3}
+ .cxGo .cxCriteria{gap:4px}.cxStep button{width:21px}
+ .cxWalletHead{padding:10px}.cxSummary b{font-size:15px}
+ .cxWalletHead .walletLinks{max-width:46%}
+ .cxSummary small{font-size:11px}
+ .cxProfits{padding:0 7px 10px}
+ #detail .profitCard .tbPool,#detail .profitCard .tbPad{display:none}
+ #detail .profitCard summary .cxRoi{font-size:10px}
+ .cxTools{padding:7px 8px;gap:3px}
+ .cxTools .cxBotNote{font-size:11px;gap:2px}
+ .cxTools h2{font-size:14px}
+ .cxTools .cxExports{gap:1px}
+}
+
+
+/* The visible tray is measured after dense two-column ticker placement. */
+#cxSource{overflow:clip}
+#cxSource .cxPill[inert]{visibility:hidden}
+#cxDraft{align-items:center}
+.cxTitle .cxFold:disabled{opacity:1}
+.cxStep input{width:31px}
+.cxRun small{font-size:11.5px}
+#cxViews{display:inline-flex;align-items:center;padding:2px;gap:2px;background:var(--inp);border:1px solid var(--bd);border-radius:8px}
+#cxViews button{padding:0 10px;height:24px;color:var(--mut);font-size:12px;white-space:nowrap;border-radius:6px;font-weight:560}
+#cxViews button[aria-pressed=true]{background:var(--pale);color:var(--green)}
+#cxViews button:hover:not(:disabled){color:var(--green)}
+#cxGrid{font-variant-numeric:tabular-nums}
+#cxGrid col.cxFactor{width:114px}
+#cxGrid th[data-sort=multiple]{background:var(--bg2);box-shadow:none;padding-inline:6px 15px}
+#cxGrid td.cxFactor{padding-inline:6px 15px;border-left:1px solid var(--bd)}
+#cxGrid td.cxFactor b{font-size:13px;color:var(--fg)}
+#cxGrid[data-view=summary] col:nth-child(1){width:29%}
+#cxGrid[data-view=summary] col:nth-child(2){width:14%}
+#cxGrid[data-view=summary] col:nth-child(3){width:21%}
+#cxGrid[data-view=summary] col.cxWeekly{width:20%}
+#cxGrid[data-view=summary] col.cxFactor{width:16%}
+#cxGrid[data-view=summary] :is(td,th){box-shadow:none;left:auto}
+#cxGrid[data-view=summary] td{position:static}
+#cxGrid[data-view=summary] td:nth-child(n+3),#cxGrid[data-view=summary] th:nth-child(n+3){padding-right:clamp(9px,2.1vw,33px)}
+#cxGrid[data-view=summary] .cxMeter{width:min(62px,85%)}
+#cxGrid[data-view=summary] td:nth-child(3) b,#cxGrid[data-view=summary] td.cxWeekly b{font-size:14px}
+#cxGrid[data-view=summary] .cxWho{gap:6px}
+#cxGrid[data-view=summary] td:nth-child(2) b{font-size:14px}
+@media(max-width:1210px){
+  #crossPane .cxGo{display:grid;grid-template-columns:1fr}
+  #crossPane .cxRun{margin:0;justify-content:space-between}
+  .cxGo .cxCriteria{justify-content:space-between}
+}
+@media(max-width:840px){
+  #cxGrid[data-view=summary] td:nth-child(n+3),#cxGrid[data-view=summary] th:nth-child(n+3){padding-inline:4px 9px}
+  #cxGrid[data-view=summary] td:nth-child(3) b,#cxGrid[data-view=summary] td.cxWeekly b{font-size:12.5px}
+  #cxGrid th .cxSorter{font-size:12px;gap:2px}
+  #cxGrid th .cxSorter svg{width:12px}
+  #cxGrid[data-view=matrix]{--b:80px}
+  #cxGrid[data-view=summary] table{min-width:614px}
+  #cxGrid[data-view=summary] tr>:first-child{position:sticky;left:0;box-shadow:1px 0 var(--bd)}
+  #cxGrid[data-view=summary] tr>td:first-child{z-index:2}
+  .cxTools .cxExports{gap:6px}
+}
+@media(max-width:690px){
+  .cxTools .cxExports{width:100%;flex-wrap:nowrap}
+  .cxTools #cxViews{margin-right:auto}
+  .cxTools #cxStamp{display:none}
+  #cxViews button{padding:0 7px}
+  #cxGrid[data-view=summary] table{min-width:584px}
+  #cxGrid[data-view=summary] td:nth-child(2) b{font-size:12px}
+  #cxGrid[data-view=matrix]{--b:74px}
+  .cxTitle .cxFold{font-size:11px;white-space:nowrap}
+  .cxGo .cxRun{gap:5px}
+  .cxGo .cxRun .cxPrimary{padding-inline:9px}
+}
+
+#cxPage{background:var(--inp);color:var(--fg);width:42px;height:25px;border-radius:5px;text-align:center;border:1px solid var(--border);font:inherit}
+#cxPage:focus{outline:1px solid var(--green)}
+#cxGrid[data-view=summary] tbody td.cxWeekly,#cxGrid[data-view=summary] th[data-sort=week]{box-shadow:none;left:auto}
+@media(max-width:500px){
+ #cxFoot:has(#cxPage) small{width:100%;max-width:none}
+ #cxFoot:has(#cxPage) .cxFlex{margin-left:auto}
+}
+
+/* Local page size preference. Keep a stable viewport for long lists. */
+#cxGrid{max-height:min(670px,76vh);overflow-anchor:none}
+#cxGrid tbody tr.cxSpace td{position:static;box-shadow:none;border:0;padding:0;line-height:0;pointer-events:none}
+#cxFoot .cxPageLabel{display:inline-flex;align-items:center;gap:6px;margin-right:4px;white-space:nowrap}
+#cxPageSize{border:1px solid var(--bd);background:var(--inp);color:var(--fg);font:inherit;border-radius:6px;height:26px;padding:0 5px;cursor:pointer}
+#cxPageSize:focus-visible{outline:1px solid var(--green)}
+#cxPageSize option{color:var(--fg);background:var(--card)}
+@media(max-width:610px){
+ #cxFoot small span{display:none}
+ #cxFoot .cxFlex{margin-left:auto}
+ #cxFoot .cxPageLabel{margin:0}
+}

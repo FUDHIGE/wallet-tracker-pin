@@ -32,8 +32,8 @@
       if(now!==seq)return empty
       if(proof!==next)outstanding.clear()
       proof=next
-      const active=info?.me?.status==='active'
-      const state=await ask('bind',{proof,uid:active?info.me.id:null,room:active?info.roomId:null})
+      const active=info?.me?.status==='active'||!!info?.xLogin?.handle||info?.xBound===true
+      const state=await ask('bind',{proof,uid:active?info.me.id:null,room:active?(info.roomId??0):null,platform:info?.platformLogin===true})
       if(now===seq)await read()
       return state
     }catch{return empty}
@@ -85,6 +85,7 @@
       if(button.closest('.cmTopic')&&button.matches('.cmSymbol,.cmTitle,.cmDetails,.cmOpen'))kind='coins_open'
     }else{
       if(button.id==='add'&&location.pathname==='/popup.html')kind='alert_rule'
+      if(button.id==='tab-hotSearch')kind='hot_view'
       if(button.id==='tab-watch')kind='watch_view'
       if(button.id==='tab-compose')kind='pump_open'
     }

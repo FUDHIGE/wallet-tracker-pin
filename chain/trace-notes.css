@@ -1,0 +1,23 @@
+#cxNotes,#cxNoteChips,#cxNotes button{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#cxNotes{margin:0 14px 6px;gap:6px 12px;border-top:1px solid var(--bd);padding:7px 0 0}
+#cxNotes #cxNoteStatus{margin-left:auto;line-height:1.5;font-size:11.5px;overflow-wrap:anywhere}
+#cxNotes button{font-size:12px;min-height:26px;white-space:nowrap;flex-wrap:nowrap}
+#cxNotes .mnChip{padding:3px 8px;color:var(--mut);border-radius:6px;font-weight:550}
+#cxNotes .mnChip:hover,#cxNotes .mnChip[aria-pressed=true]{color:var(--green);background:var(--pale)}
+#cxNotes .mnChip[data-note=new]:only-child{border:1px solid var(--border);color:var(--fg)}
+#cxNotes .mnChip span{font-size:11px}
+#cxNotes .text,#mnProtected{color:var(--green)}
+#cxNotes .mnWarn{color:var(--gold)}
+#cxNotes .text:disabled svg{animation:mnCheck 1.4s linear infinite}
+@keyframes mnCheck{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#cxNotes .text:disabled svg{animation:none}}
+.cxExports [data-cross=copy]{color:var(--green);background:var(--pale);white-space:nowrap}
+.person .mnNoteTag{font-size:10px;line-height:16px;font-weight:580;color:var(--mut);background:color-mix(in srgb,currentColor 11%,transparent);border-radius:4px;padding:0 4px;flex:none;white-space:nowrap}
+.mnNoteTag[data-status=tracked]{color:var(--green)}
+.mnNoteTag[data-status=note]{color:light-dark(#245fa2,#9bcaff)}
+.mnNoteTag[data-status=pending]{color:var(--gold)}
+.mnNoteDetail{font-size:12px;font-weight:450;color:var(--mut);line-height:1.5;overflow-wrap:anywhere;white-space:normal;margin-top:3px}
+#detail .idBlock .xLine bdi{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#cxGrid .person .network{white-space:nowrap;overflow:hidden;gap:4px}
+@media(max-width:760px){#cxNotes{margin-inline:9px;gap:5px 9px}#cxNotes #cxNoteStatus{margin-left:0}#cxNotes .text{margin-left:auto}#cxNoteChips{gap:2px}#cxNotes .mnChip{padding:3px 5px}}
+#mnManual{display:block;width:100%;height:78px;resize:vertical;background:var(--inp);border:1px solid var(--border);border-radius:7px;padding:8px;color:var(--fg);margin-top:10px;word-break:break-all}

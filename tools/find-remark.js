@@ -1,6 +1,6 @@
 // 开发排查：只显示固定字段名和计数，不输出原值、地址、路径、存储键名或页面文字。
 (() => {
-  const SUFFIX = 'D3m9';
+  const SUFFIX = ''; // 设置为要核对的公开地址末尾 4–12 个字符后再运行。
   if (!/^[a-zA-Z0-9]{4,12}$/.test(SUFFIX)) return;
   const fields = ['mark','remark','name','following_name','wallet_remark','maker_remark','nick_name','emoji','color'];
   const address = v => typeof v === 'string' && v.endsWith(SUFFIX) &&

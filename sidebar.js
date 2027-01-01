@@ -59,7 +59,7 @@
       const signals=id==='signals';
       if(signals)undo=button(h,'back','恢复隐藏的共振卡片',()=>signalOps.undo?.());
       else button(h,'plus','添加重点钱包',()=>watchOps.add?.());
-      settings[id]=button(h,'gear',signals?'共振设置':'管理 / API',()=>signals?signalOps.gear?.():chrome.runtime.openOptionsPage());
+      settings[id]=button(h,'gear',signals?'共振设置':'API 设置',()=>signals?signalOps.gear?.():chrome.runtime.openOptionsPage());
       popButtons[id]=button(h,'out','弹出到 GMGN 页面',()=>pop(id,true));
       popButtons[id].insertAdjacentHTML('beforeend','<span>弹出</span>');
       folds[id]=button(h,'fold','折叠或展开',()=>signals?signalOps.fold?.():watchOps.fold?.());
@@ -126,7 +126,7 @@
     chainLabel:WtpResonance.chainLabel,
     async navigateToken(url){
       const r=await navigateToken(url);
-      if(!r.ok&&r.reason!=='superseded')toast('请在当前标签页打开 GMGN，或按住 ⌘ / Ctrl 点击另开',false,2600);
+      if(!r.ok&&r.reason!=='superseded')toast('暂未完成站内切换，点击重试',false,2600);
       return r;
     },
     async save(value,appearance){

@@ -4,7 +4,7 @@
   const keys=['enabled','resonance','resonancePopped','pvePopped'];
   let prefs={},revision=0;
   function apply(){
-    const active=prefs.enabled!==false;
+    const active=globalThis.WtpContentAccess?.open!==false&&prefs.enabled!==false;
     const signals=active&&prefs.resonance!==false&&prefs.resonancePopped===true;
     const watch=active&&prefs.pvePopped===true;
     WtpMonitor.hideOnPage(!signals,signals);
@@ -20,6 +20,7 @@
     if(key)chrome.storage.local.set({[key]:false});
   }};
   chrome.storage.onChanged.addListener((c,a)=>{if(a==='local'&&keys.some(k=>c[k]))read()});
+  globalThis.WtpContentAccess?.on(apply);
   read();
   chrome.runtime.onConnect.addListener(port=>{
     if(port.name!=='wtp-side'||port.sender?.id!==chrome.runtime.id)return;

@@ -168,7 +168,7 @@ function changeMarket(k,mode='auto'){
 function syncContext(){
   if(!ready||!can()||!insidePanel||!panelActive)return
   const c=lastContext
-  const k=c&&validAddress(c.chain,c.address)?tokenKey({...c,symbol:c.address.slice(0,5)+'..'+c.address.slice(-4)}):''
+  const k=c&&supportsDiscussion(c.chain)&&validAddress(c.chain,c.address)?tokenKey({...c,symbol:c.address.slice(0,5)+'..'+c.address.slice(-4)}):''
   if(k===current){if(k)rememberTax(k);updateChoices();return}
   const d=drafts.all
   // A draft started away from GMGN must also keep its original (empty)
@@ -193,6 +193,7 @@ window.addEventListener('message',e=>{
   // startup requests a fresh context as soon as all deferred scripts are ready.
   if(e.data?.circle!=='context'||typeof applyLight!=='function')return
   applyLight(!!e.data.light)
+  if(isGate)return
   const showing=!panelActive&&e.data.visible
   panelActive=!!e.data.visible
   if(!panelActive){stopCapClock();stopPriceTimer();lastContext=null;refreshTaxViews();persist();return}
@@ -419,11 +420,16 @@ async function refreshPrices(){
  if(now<pricePauseUntil){planPrices(pricePauseUntil-now);return}
  const focused=new Set([current,topic()].filter(k=>k&&customTokens[k]))
  const visible=visiblePriceKeys(menu?$('#overlay'):$('#page'))
- const detail=place==='story'&&arg===current&&customTokens[arg]&&net(arg)==='BSC'&&totalFor(arg)?arg:''
+ // Request pool tax components only for the active, independently matched
+ // GMGN header. An API snapshot must not stand in for a verified page total.
+ const detailChain=place==='story'&&arg===current&&customTokens[arg]?net(arg):''
+ const detailSupported=detailChain==='BSC'||(['XLAYER','INK'].includes(detailChain)&&hasChainFeature(session,'discussion',detailChain))
+ const detail=detailSupported&&totalFor(arg)?arg:''
  const plan=pollPlans[slowLevel]
  const candidates=[]
  let next=Infinity
  for(const k of new Set([...focused,...visible])){
+   if(!supportsDiscussion(net(k)))continue
    const last=priceStarts.get(k)??-Infinity
    const interval=focused.has(k)?plan.focused:plan.visible
    const wantDetail=(k===detail&&quotes.has(k)&&!quotes.get(k).detailChecked)||
@@ -546,7 +552,7 @@ window.addEventListener('pagehide',()=>{stopCapClock();stopPriceTimer()})
 function customForm(action){
  const preferred=current?net(current):walletShare.currentNetwork()||'BSC'
  return '<form id="tokenForm" data-mode="'+action+'"><label for="tokenChain">网络</label><div class="field"><select id="tokenChain">'+
- tokenNets.map(c=>netOption(c,preferred)).join('')+'</select></div><label for="tokenAddress">完整合约地址</label>'+
+ tokenNets.filter(supportsDiscussion).map(c=>netOption(c,preferred)).join('')+'</select></div><label for="tokenAddress">完整合约地址</label>'+
  '<div class="field"><input id="tokenAddress" autocomplete="off" spellcheck="false" placeholder="粘贴合约地址或 GMGN 代币链接" maxlength="512" required></div>'+
  '<label for="tokenName">代币名</label><div class="field"><input id="tokenName" maxlength="32" placeholder="'+(session.marketReady?'自动识别，也可手动填写':'输入代币名')+'"></div>'+
  '<p id="tokenHint" class="note" role="status">'+(session.marketReady?'按链和完整合约归档，同名代币分开讨论。':esc(circleMarketStatus()))+'</p>'+
@@ -555,7 +561,7 @@ function customForm(action){
 let lookupTimer
 async function lookupToken(form){
  const chain=form.querySelector('select').value,address=form.querySelector('#tokenAddress').value.trim()
- if(!validAddress(chain,address)||!session.marketReady)return null
+ if(!supportsDiscussion(chain)||!validAddress(chain,address)||!session.marketReady)return null
  const key=formatKey(chain,address)
  if(form.lookup?.key===key)return form.lookup.task
  const hint=form.querySelector('#tokenHint')
@@ -582,7 +588,7 @@ function onChangeToken(el){
  const input=a.value.trim()
  let link
  if(/^https?:\/\//i.test(input))try{link=tokenLinks.parse(new URL(input))}catch{}
- if(link?.kind==='token'){chain.value=link.chain;a.value=link.address}
+ if(link?.kind==='token'&&supportsDiscussion(link.chain)){chain.value=link.chain;a.value=link.address}
  else if(el===a&&networks.native(input))chain.value=networks.native(input)
  else if(el===a&&networks.sensitive(chain.value)&&validAddress('BSC',input))chain.value='BSC'
  form.lookup=null;$('#tokenName').value='';$('#tokenError').textContent=''
@@ -594,7 +600,7 @@ async function submitCustom(action){
  const form=$('#tokenForm')
  if(!form||form.dataset.busy)return
  const chain=$('#tokenChain').value,address=$('#tokenAddress').value.trim(),error=$('#tokenError')
- if(!validAddress(chain,address)){error.textContent='请输入与所选网络匹配的完整合约地址';return}
+ if(!supportsDiscussion(chain)||!validAddress(chain,address)){error.textContent='请输入与所选网络匹配的完整合约地址';return}
  const button=form.querySelector('button[type=submit]')
  form.dataset.busy='1';button.disabled=true
  try{

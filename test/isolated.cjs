@@ -22,7 +22,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   let change,request;
   const notices=[];
   const chrome={
-    runtime:{id:'mock',onMessage:{addListener:fn=>request=fn},sendMessage:async m=>notices.push(m)},
+    runtime:{id:'mock',onMessage:{addListener:fn=>request=fn},sendMessage:async m=>m.accountCheckV1?{ok:true}:notices.push(m)},
     storage:{local:{get:(keys,cb)=>{
       const data=structuredClone(keys==null?config:Object.fromEntries([].concat(keys).map(k=>[k,config[k]])));
       return cb?cb(data):Promise.resolve(data);

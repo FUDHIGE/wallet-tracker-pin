@@ -41,7 +41,7 @@
     if(!d)return ''
     const room=d.roomName?'「'+esc(d.roomName)+'」':'原群组'
     return '<span class="mnBlocked">'+
-      (d.kind==='kick'?'已被移出'+room+'。重新加入需要新的邀请码和审核。':
+      (d.kind==='kick'?'已被移出'+room+(s.platformLogin?'。重新加入需要新的邀请码。':'。重新加入需要新的邀请码和审核。'):
        '已被'+room+'永久封禁。群主解除封禁后可以重新申请。')+
       '<span class="mnReason">'+esc(d.reason)+'</span></span>'
   }

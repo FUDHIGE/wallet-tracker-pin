@@ -52,7 +52,7 @@ const walletShare=(()=>{
     }
     if(typeof raw.xName==='string'&&raw.xName.trim())w.xName=[...raw.xName.trim()].slice(0,50).join('')
     // Market search can identify a wallet, but it cannot attest holdings.
-    if(!networks.portfolio.includes(w.chain))return w
+    if(!supportsPortfolio(w.chain))return w
     const position=asset(w.chain,raw.position)
     if(position)w.position=position
     if(Array.isArray(raw.holdings)){
@@ -115,7 +115,7 @@ const walletShare=(()=>{
     return t.logo&&!badLogos.has(t.logo)?'<span class="tokenArt">'+I('Coins',15)+'<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(t.logo)+'"></span>':''
   }
   function linkedPosition(w,k){
-    if(!networks.portfolio.includes(w.chain))return chunk(logoSz(k,16)+tokenPair(k)+'<span class="mut">暂不支持持仓</span>','wsTrade')
+    if(!supportsPortfolio(w.chain))return chunk(logoSz(k,16)+tokenPair(k)+'<span class="mut">暂不支持持仓</span>','wsTrade')
     const p=w.position?.address===full(k)?w.position:null
     const status=!p?'暂无持仓数据':p.balance===0?'未持有':value(p.usd)?'持仓 '+usd(p.usd):p.balance>0?'持有中':'暂无持仓数据'
     const pair=pairMarkup(p?.symbol||name(k),p?.quote||quotes.get(k)?.quote)
@@ -160,7 +160,7 @@ const walletShare=(()=>{
   function footer(w,id,detail=false){
     const key=id||''
     const monitor=available()?B('wsGroups:'+key,I('Bell',14)+'强提醒','','添加到本机强提醒名单')+
-      (!networks.portfolio.includes(w.chain)?'':B('wsWatch:'+key,I('Eye',14)+watchLabel(w),'wsWatch','加入贴身盯防')):''
+      (!supportsPortfolio(w.chain)?'':B('wsWatch:'+key,I('Eye',14)+watchLabel(w),'wsWatch','加入贴身盯防')):''
     const label=detail&&refreshed.get(id)?.wallet===w?'查询于':'快照'
     const at=stamp(w.at)
     const when='<small class="wsStamp" title="'+label+' '+at+' · 北京时间，仅代表采样时刻">'+
@@ -212,7 +212,7 @@ const walletShare=(()=>{
     const p=parts[0],[hint,address]=p.ref.split('/')
     const fallback=preferred(d)
     const chain=hint||networks.native(address)||(nets.includes(fallback)&&!networks.sensitive(fallback)?fallback:'BSC')
-    if(!validAddress(chain,address)||p.kind!=='token'&&!nets.includes(chain))return
+    if(!supportsDiscussion(chain)||!validAddress(chain,address))return
     return {chain,address,kind:p.kind,ref:p.ref}
   }
   // A bare CA may belong to a different network from the open chart.
@@ -237,14 +237,14 @@ const walletShare=(()=>{
   function selector(w,id='wsPickChain'){
     if(networks.sensitive(w.chain)||!nets.includes(w.chain))return badge(w)
     return '<label class="wsChain"><select id="'+id+'" aria-label="选择钱包网络" title="'+networks.title(w.chain)+'">'+
-      nets.filter(c=>!networks.sensitive(c)).map(c=>netOption(c,w.chain,true)).join('')+
+      nets.filter(c=>supportsDiscussion(c)&&!networks.sensitive(c)).map(c=>netOption(c,w.chain,true)).join('')+
       '</select>'+I('ChevronDown',11)+'</label>'
   }
   function input(){
     const p=parsed(draft())
     const chain=p?.chain||preferred(draft())
     return '<label for="wsAddress">钱包公开地址</label><div class="field"><input autocomplete="off" id="wsAddress" maxlength="512" spellcheck="false" placeholder="钱包地址或 GMGN 钱包链接" value="'+esc(p?.address||'')+'"></div>'+
-      '<div class="field"><select id="wsNetwork" aria-label="钱包网络">'+nets.map(c=>netOption(c,chain)).join('')+'</select></div>'+
+      '<div class="field"><select id="wsNetwork" aria-label="钱包网络">'+nets.filter(supportsDiscussion).map(c=>netOption(c,chain)).join('')+'</select></div>'+
       '<p class="note">只分享公开地址和行情快照。个人备注、提醒名单不会发到群里。</p>'+btn('wsFromForm','预览钱包','primary full')
   }
   function formChange(el){
@@ -256,6 +256,7 @@ const walletShare=(()=>{
     if(p.kind||networks.sensitive(p.chain)||networks.sensitive(select.value))select.value=p.chain
   }
   function request(w,k,identify=false){
+    if(!supportsDiscussion(w.chain))throw Error('当前群组服务暂不支持这条链')
     return api('/api/wallet-preview',{...identity(w),...(k&&net(k)===w.chain?{tokenAddress:full(k)}:{}),identify})
   }
   function plan(d,p,kind,attached=false){
@@ -329,6 +330,7 @@ const walletShare=(()=>{
       if(!session.marketReady)throw Error(circleMarketStatus())
       const token=identity(s),key=statusKey(token)
       if(s.source==='token'&&s.ref!==key)throw Error('合约链接与所选网络不匹配')
+      if(!supportsDiscussion(token.chain))throw Error('当前群组服务暂不支持这条链')
       const data=await api('/api/market',{tokens:[token]})
       unchanged()
       const t=data.tokens?.[0]
@@ -549,7 +551,7 @@ const walletShare=(()=>{
       case 'wsSave':return act('save:'+id)
       case 'wsFind':
         authorSearch=null;resultPage=searchDays=0;filter='全部'
-        walletSearch=!networks.portfolio.includes(w.chain)||timeline.some(m=>m.wallet?.address===w.address&&m.wallet.chain!==w.chain)?identity(w):null
+        walletSearch=!networks.legacyWallet.includes(w.chain)||timeline.some(m=>m.wallet?.address===w.address&&m.wallet.chain!==w.chain)?identity(w):null
         query=walletSearch?netLabel(w.chain)+' '+w.address:w.address
         return go('find','','push')
       case 'wsGroups':{
@@ -570,6 +572,7 @@ const walletShare=(()=>{
         return
       }
       case 'wsWatch':{
+        if(!supportsPortfolio(w.chain))return toast('当前群组服务暂不支持该网络的持仓查询')
         const r=await walletActions.watch(w.chain,w.address)
         if(epoch!==revision)return
         toast(!r.added?'该钱包已在盯防列表':r.enabled?'已加入贴身盯防':'已加入名单，盯防处于暂停状态')

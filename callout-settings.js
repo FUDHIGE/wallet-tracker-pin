@@ -48,14 +48,37 @@
     $('pass').value=$('key').value=$('unlockPass').value='';
     await reload();
   }
-  async function target(){
-    const t=(await ask('state')).target;
-    $('targetInfo').textContent=t?'已绑定 Pump 标签页 '+t.id+' · 使用当前登录账号':'尚未绑定';
-    $('unbind').hidden=!t;$('tabsWrap').hidden=true;await reload();
+  const restartText={
+    waiting:'已记住账号，等待可用的 Pump 页面',
+    ambiguous:'有多个 Pump 页面，请选择要使用的标签页',
+    mismatch:'Pump 账号已切换，已暂停绑定。请核对账号后重新选择',
+    disabled:'已暂停自动恢复，请检查监测开关和 Pump 授权',
+    unverified:'暂时无法核对 Pump 账号，请检查登录状态和页面是否加载完成'
+  };
+  let targetRevision=0;
+  async function target(keepList=false){
+    const rev=++targetRevision;
+    const {target:t,restart:r}=await ask('state');
+    if(rev!==targetRevision)return;
+    $('targetInfo').textContent=t?'已绑定 Pump 标签页 '+t.id+' · '+(r?.status==='restored'?'重启后已恢复原账号':'账号已核对，重启后自动恢复'):
+      (restartText[r?.status]||'尚未绑定');
+    $('unbind').hidden=!t&&!r?.remembered;
+    if(!keepList)$('tabsWrap').hidden=true;
+    if(!keepList)await reload();
   }
+  const names={bsc:'BSC',xlayer:'X Layer',hyperevm:'HyperEVM',megaeth:'MegaETH',pulsechain:'PulseChain'};
+  $('callNetworkList').textContent=CallNet.chains.map(c=>{
+    const n=CallNet.slug(c);return names[n]||n[0].toUpperCase()+n.slice(1);
+  }).join(' · ');
+  let refresh;
+  chrome.storage.onChanged.addListener((d,area)=>{
+    if(area==='session'&&(d.callBinding||d.callPumpStatusV1)||area==='local'&&(d.callCfg||d.enabled||d.callPumpAccountV1)){
+      clearTimeout(refresh);refresh=setTimeout(()=>target(true).catch(()=>{}),120);
+    }
+  });
   action('save','cfgNote',async()=>{
     await ask('saveConfig',{on:$('on').checked,wallet:$('wallet').value.trim().toLowerCase(),auto:$('auto').checked,picture:$('picture').checked,seconds:parseInt($('seconds').value,10)});
-    await reload();return '已保存。新安装后请刷新已打开的 GMGN 页面。';
+    await reload();return '已保存。保持 GMGN 追踪页开启即可。';
   });
   action('scan','pumpNote',async()=>{
     if(!await chrome.permissions.request({origins:['https://pump.fun/*']}))throw Error('未授权，仍可复制文案并手动打开币页');
@@ -97,7 +120,7 @@
     const {callCfg:c}=await chrome.storage.local.get('callCfg');
     if(!c)return;
     for(const key of ['auto','picture','on'])$(key).checked=key==='on'?c.on!==false:!!c[key];
-    $('seconds').value=c.seconds+' 秒';$('wallet').value=c.wallet||'';
+    $('seconds').value=([10,15,30,60].includes(c.seconds)?c.seconds:15)+' 秒';$('wallet').value=c.wallet||'';
   }
   CallDesk.loadCallSettings=loadCallSettings;
   async function init(){

@@ -74,9 +74,14 @@ const sessionReady=extensionPage?withCircleLock(async()=>{
   sessionToken=await restoreTicket().catch(()=>'')
   if(sessionToken)await chrome.storage.session.set({[sessionName]:sessionToken})
 }):Promise.resolve()
-async function replaceTicket(previous,next,remember=false){
+async function replaceTicket(previous,next,remember=false,clearHistory=false){
   return withCircleLock(async()=>{
     if(previous!==sessionToken||previous!==await activeTicket())return
+    // The host reloads on ticket removal. Purge local history while we
+    // still hold the old session lock, only for an explicit sign-out.
+    if(clearHistory){
+      try{await globalThis.historyCache?.purgeAll()}catch{}
+    }
     if(canRememberCircle){
       try{
         if(next&&remember)await rememberTicket(next)
@@ -97,6 +102,9 @@ if(extensionPage)chrome.storage.onChanged.addListener((changes,area)=>{
   const next=changes[sessionName].newValue||''
   if(next===sessionToken)return
   sessionToken=next
+  // A second window replaced our ticket. Do not authorize an earlier
+  // response, or retain an in-progress account prompt for a different user.
+  if(insidePanel&&new URLSearchParams(location.search).get('global')==='1')return location.reload()
   if(typeof sync==='function'){stream?.close();stream=null;sync()}
 })
 async function requestCircle(path,init,{remember=false}={}){
@@ -113,13 +121,21 @@ async function requestCircle(path,init,{remember=false}={}){
     headers.set('X-Circle-Client','extension')
     if(token)headers.set('Authorization','Bearer '+token)
   }
-  const res=await fetch(serverOrigin+path,{...init,redirect:'error',cache:'no-store',credentials:extensionPage?'omit':'same-origin',headers})
+  // Negotiate only message-bearing routes. Auth, settings, event stream
+  // and all path-based checks below continue to use the original path.
+  const view=path==='/api/me'||path==='/api/admin/stats'||/^\/api\/(?:history|state|messages|wallet-preview|calls|market)(?:\?|$)/.test(path)
+  const target=view?path+(path.includes('?')?'&':'?')+'chainView=2':path
+  // Chrome may omit Origin on a permitted GET. The server uses this
+  // public extension ID only to choose the corresponding X redirect hint.
+  const urlPath=extensionPage && path==='/api/me' ? target+'&extensionId='+chrome.runtime.id : target
+  const res=await fetch(serverOrigin+urlPath,{...init,redirect:'error',cache:'no-store',credentials:extensionPage?'omit':'same-origin',headers})
   // A network sign-in page can return HTML even for a 200 or a 401. It
   // cannot establish, revoke or replace a member session.
   if(groupStoragePrefix && (path!=='/api/events'||!res.ok) &&
      !/^application\/json(?:\s*;|$)/i.test(res.headers.get('Content-Type')||'')){
     throw new Error(connectionHelp)
   }
+  if(extensionPage&&token!==sessionToken&&path==='/api/me')throw Error('账号已变化，请重试。')
   if(!extensionPage||token!==sessionToken)return res
   const login=authPaths.includes(path)||path==='/api/x/finish'
   const next=res.headers.get('X-Circle-Session')
@@ -127,10 +143,11 @@ async function requestCircle(path,init,{remember=false}={}){
     await replaceTicket(token,next,remember)
   }else if(token&&!login&&!path.startsWith('/api/x/')){
     // A 403 may mean a member is awaiting review. Only remove invalid sessions.
-    const rejected=res.status===401||(path==='/api/logout'&&res.ok)||
-      (path==='/api/devices/revoke'&&res.ok&&(await res.clone().json()).signedOut===true)||
+    const signedOut=(path==='/api/logout'&&res.ok)||
+      (path==='/api/devices/revoke'&&res.ok&&(await res.clone().json()).signedOut===true)
+    const rejected=res.status===401||signedOut||
       (path==='/api/me'&&res.ok&&(await res.clone().json()).me===null)
-    if(rejected)await replaceTicket(token,'')
+    if(rejected)await replaceTicket(token,'',false,signedOut)
   }
   return res
 }
@@ -161,7 +178,7 @@ async function api(path,body,options){
     if(path==='/api/market'&&data.retryAfterMs>0)err.retryAfterMs=data.retryAfterMs
     throw err
   }
-  if(path==='/api/logout'||path==='/api/rooms/leave'||(path==='/api/devices/revoke'&&data.signedOut))await window.historyCache?.purge()
+  if(path==='/api/rooms/leave'||(!extensionPage&&(path==='/api/logout'||(path==='/api/devices/revoke'&&data.signedOut))))await window.historyCache?.purge()
   return data
 }
 // Preserve SSE behavior without putting a session token in the URL.

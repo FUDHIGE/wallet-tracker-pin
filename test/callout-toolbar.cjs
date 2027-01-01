@@ -7,6 +7,7 @@ async function test(supported){
  let popup,registered;
  const chrome={action:{setPopup:async p=>{popup=p.popup}},sidePanel:supported?{setPanelBehavior:async o=>{registered=o.openPanelOnActionClick}}:undefined};
  await vm.runInNewContext(worker,{chrome,importScripts(){}});
+ await new Promise(resolve=>setImmediate(resolve));
  if(supported)assert(registered);
  assert.equal(popup,supported?'':'popup.html')
 }

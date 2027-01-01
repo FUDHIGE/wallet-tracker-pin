@@ -1,6 +1,7 @@
+@import url("../tide-palette.css");
 *{box-sizing:border-box}
-:root{color-scheme:dark;--bg:#101715;--rail:#161d1b;--card:#1b2321;--hover:#26312e;--line:#2e3936;--ink:#eff5f3;--mut:#9cacA7;--dim:#81938e;--ok:#67e2b6;--btn:#111c19;--active:#c6f7db;--red:#ff7385;--gold:#ffcc70;--market:#0c1113;--head:#12191b;--grid:#202a2b;--soft:#172825;--up:#36d8a6;--dn:#ff627b;--shadow:#0006;--p:#c5afff;--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
-:root.light{color-scheme:light;--bg:#f6f8f7;--rail:#eff3f1;--card:#fff;--hover:#e6eeea;--line:#dce4e0;--ink:#16251f;--mut:#586b64;--dim:#64766e;--ok:#007959;--btn:#fff;--active:#152e24;--red:#c13353;--gold:#a7690e;--market:#fafcfb;--head:#fff;--grid:#e6ebe9;--soft:#def3e9;--up:#069970;--dn:#de4960;--shadow:#164c3426;--p:#7651c3}
+:root{color-scheme:dark;--bg:var(--tide-bg);--rail:light-dark(#eff3f1,#161d1b);--card:var(--tide-card);--hover:var(--tide-field);--line:var(--tide-line);--ink:var(--tide-text);--mut:var(--tide-muted);--dim:light-dark(#60736a,#8ea19a);--ok:var(--tide-accent);--btn:var(--tide-on-primary);--active:var(--tide-selection);--red:var(--tide-danger);--gold:light-dark(#905907,#ffcc70);--market:#0c1113;--head:#12191b;--grid:#202a2b;--soft:color-mix(in srgb,var(--ok) 11%,var(--card));--up:#36d8a6;--dn:#ff627b;--shadow:#0006;--p:#c5afff;--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+:root.light{color-scheme:light;--market:#fafcfb;--head:#fff;--grid:#e6ebe9;--up:#007755;--dn:#bd2941;--shadow:#164c3426;--p:#7651c3}
 body{margin:0;background:var(--market);color:var(--ink);font:13px/1.5 var(--font);height:100vh;height:100dvh;display:flex;font-variant-numeric:tabular-nums;overflow:hidden}
 button,input,textarea,select{appearance:none;font:inherit;line-height:inherit;background:none;border:0;color:inherit;padding:0;min-width:0;outline:none}
 button,a,[data-do]{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -20,7 +21,7 @@ small,.small,time{font-size:11.5px;color:var(--mut);font-weight:400}.mut{color:v
 .icon{color:var(--mut);width:25px;height:26px;flex:none}.link{color:var(--ok);padding:3px 0;font-size:12px}.link:hover{color:var(--ok);background:transparent;text-decoration:underline}
 main{min-width:0;flex:1;display:flex;flex-direction:column}
 #bar{background:var(--head);padding:0 22px;height:57px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex:none}
-.logo{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}html:not(.light) .logo{filter:hue-rotate(126deg) saturate(1.1) brightness(1.58)}
+.logo{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
 #bar b{font-size:17px;letter-spacing:1px}#bar .btn,#bar .sub{font-size:12px;height:30px}.demo{font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:6px}.dot{width:6px;height:6px;background:var(--ok);border-radius:50%;display:inline-block;flex:none}
 #market{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
 .strip,.mktHead,.charttools,.mktTabs,.ticks,.marketnote{display:flex;align-items:center;gap:14px;padding:0 22px;flex:none}
@@ -101,12 +102,14 @@ output{bottom:154px}.sheet~output{bottom:170px}.scroll{scroll-padding-block:10px
  --megaeth:light-dark(#3b5269,#bad2df);
  --monad:light-dark(#6032bb,#b79aff);
  --tron:light-dark(#b1292e,#ff7a84);
+ --chain-ink:light-dark(#5726a6,#c6a7ff);
  --xlayer:light-dark(#303840,#e2e7ed);
  --rbh:light-dark(#496e01,#bcf850);--four:light-dark(#2a7123,#9be378);
  --flap:light-dark(#6935a4,#d0afff);--bscEdge:#f0b90b;--solEdge:#9945ff;
 }
 .sol{--tone:var(--sol);--edge:var(--sol)}.bsc{--tone:var(--bsc);--edge:var(--bsc)}
 .eth{--tone:var(--eth)}.base{--tone:var(--base)}.rbh{--tone:var(--rbh)}
+.ink{--tone:var(--chain-ink)}
 .xlayer{--tone:var(--xlayer)}
 .arbitrum{--tone:var(--arbitrum)}
 .hyperevm{--tone:var(--hyperevm)}
@@ -332,7 +335,7 @@ output{bottom:154px}.sheet~output{bottom:170px}.scroll{scroll-padding-block:10px
 .shareActions{display:grid;grid-template-columns:1fr 1.65fr;gap:9px;padding-top:14px}
 .shareActions button{height:34px}
 .marketSkin{
- --shade:var(--accent);--stripe:linear-gradient(var(--accent),var(--accent));
+ --accent:var(--ok);--shade:var(--accent);--stripe:linear-gradient(var(--accent),var(--accent));
  --surface:linear-gradient(105deg,color-mix(in srgb,var(--shade) 10%,var(--card)),color-mix(in srgb,var(--shade) 2%,var(--card)) 85%);
 }
 .marketSkin.arbitrum{--accent:#28a0f0}
@@ -349,6 +352,7 @@ output{bottom:154px}.sheet~output{bottom:170px}.scroll{scroll-padding-block:10px
 .marketSkin.eth{--accent:#627eea}
 .marketSkin.base{--accent:light-dark(#0000ff,#3c8aff)}
 .marketSkin.rbh{--accent:light-dark(#83b400,#c1fa18)}
+.marketSkin.ink{--accent:var(--chain-ink)}
 .marketSkin.xlayer{--accent:light-dark(#303840,#d2dae3)}
 /* A BSC launchpad changes only the surface, leaving the chain stripe intact. */
 .marketSkin.bsc.four,.marketSkin.bsc.flap{

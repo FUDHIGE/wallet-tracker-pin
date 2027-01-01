@@ -1,7 +1,13 @@
 // The original worker and all its listeners remain intact.
 importScripts('i18n/en.js','i18n/lang.js');
+importScripts('account-worker.js');
+importScripts('chain/trace-settings.js','chain/read-quota.js');
 importScripts('background.js');
-importScripts('callout-ai.js','callout-pump.js','callout-worker.js');
+importScripts('callout-net.js','callout-ai.js','callout-account.js','callout-pump.js','callout-restart.js','callout-worker.js','callout-recovery.js');
+importScripts('chain/ledger.js','chain/engine.js','chain/worker.js');
+
+importScripts('chain/hunt-db.js','chain/hunt-api.js',
+  'chain/hunt-scan.js','chain/hunt-watch.js','chain/hunt-worker.js');
 
 // Chrome handles the toolbar gesture directly, including the first click after an update.
 async function configureToolbar(){
@@ -14,3 +20,5 @@ async function configureToolbar(){
   }
 }
 configureToolbar();
+
+importScripts('hot/data.js','hot/worker.js');

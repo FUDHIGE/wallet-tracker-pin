@@ -39,6 +39,7 @@ function open(kind,other=e){
  w.matchMedia??=()=>({matches:false,addEventListener(){}});
 w.chrome={extension:{inIncognitoContext:false},storage:{local,onChanged:{addListener:f=>subs.add(f)}},runtime:{getManifest:()=>JSON.parse(read('manifest.json')),onConnect:{addListener(){}},id:'test',getURL,onMessage:{addListener:f=>{const previous=status;status=(...args)=>previous?.(...args)||f(...args)}},
    sendMessage:m=>new Promise(resolve=>{
+    if(m.accountCheckV1)return resolve({ok:true});
     if(!receive(structuredClone(m),{id:'test',frameId:0,tab:{id:1},url,origin:w.location.origin},resolve))resolve(null);
    })}};
  if(popup){run('roster-ui.js');return id=>d.getElementById('roster'+id);}

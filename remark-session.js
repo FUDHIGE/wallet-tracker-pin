@@ -45,7 +45,7 @@
     if(msg?.type!=='pinky-labels'||sender.id!==chrome.runtime.id||sender.frameId!==0||
         sender.origin!=='https://gmgn.ai'||!Number.isInteger(id)||id<0||sender.tab.incognito)return;
     if(msg.op!=='read'&&!(msg.op==='put'&&Array.isArray(msg.rows)&&msg.rows.length<=limit))return;
-    run(()=>handle(keyFor(id),msg.op==='put'?msg.rows:null)).then(reply);
+    run(async()=>!globalThis.WtpAccess||await WtpAccess.ok()?handle(keyFor(id),msg.op==='put'?msg.rows:null):null).then(reply);
     return true;
   });
   chrome.tabs.onRemoved.addListener(id=>run(async()=>{

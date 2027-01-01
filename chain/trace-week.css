@@ -1,0 +1,42 @@
+/* Keep the wallet metrics adjacent, distinct from the per-token columns. */
+#cxGrid col.cxWeekly{width:138px}
+#cxGrid th[data-sort=week]{padding:0 14px 0 6px;background:var(--bg2);box-shadow:none}
+#cxGrid td.cxWeekly{padding:0 14px 0 6px}
+#cxGrid td.cxWeekly,#cxGrid th[data-sort=week]{border-left:1px solid var(--sep)}
+#cxWeekLine{display:flex;align-items:center;gap:6px 12px;margin:0 14px 8px;flex-wrap:wrap}
+#cxWeekLine small{font-size:11.5px}
+#cxWeekLoad{font-size:12px;font-weight:600;color:var(--green)}
+.cxGo .cxWeekField{gap:5px}
+.cxGo .cxWeekField .cxField{padding:0 6px 0 2px;gap:3px}
+.cxWeekField .cxCompare{width:23px;border-radius:5px;height:23px;color:var(--green);background:var(--pale);font-size:14px}
+#cxWeek{width:54px}
+@media(min-width:980px){
+ #cxGrid tbody td.cxWeekly,#cxGrid th[data-sort=week]{position:sticky;left:calc(var(--a) + var(--b) + var(--c));z-index:2;box-shadow:1px 0 var(--border),5px 0 7px -4px var(--sh)}
+ #cxGrid th[data-sort=week]{z-index:4}
+ #cxGrid tr>:nth-child(3){box-shadow:none}
+}
+@media(max-width:1220px){
+ .cxGo .cxCriteria{gap:9px}.cxGo .cxCond{gap:4px}
+ .cxRun{gap:8px}
+}
+@media(max-width:1140px){
+ .cxGo{display:grid;grid-template-columns:1fr}
+ .cxGo .cxRun{margin:0;justify-content:space-between}.cxGo .cxRun small{display:block}
+ .cxGo .cxCriteria{justify-content:space-between;gap:6px}
+}
+@media(max-width:830px){
+ #cxGrid col.cxWeekly{width:117px}
+ #cxGrid td.cxWeekly,#cxGrid th[data-sort=week]{padding-inline:6px 9px}
+ .cxGo .cxCriteria{display:flex;align-items:flex-end;gap:6px}
+ .cxGo .cxCond{flex-direction:column;align-items:flex-start;gap:4px}
+ .cxGo .cxReset{height:30px}
+ #cxWeekLine{margin-inline:10px}
+}
+@media(max-width:500px){
+ .cxGo .cxCriteria{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 25px;gap:7px}
+ .cxGo .cxCriteria .cxReset{grid-row:1/3;grid-column:3;align-self:center}
+ .cxGo .cxField{width:100%}.cxGo .cxField input:not(#cxHits){flex:1;width:10px}
+ .cxGo .cxStep{justify-content:space-between}.cxStep #cxHits{flex:1}
+ #cxGrid td.cxWeekly b{font-size:12.5px}
+ .cxGo .cxRun small{font-size:11px}
+}

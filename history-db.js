@@ -81,7 +81,7 @@
     if(msg?.type!=='wtp-history'||sender.id!==chrome.runtime.id||sender.origin!=='https://gmgn.ai'||
        sender.frameId!==0||!Number.isInteger(sender.tab?.id)||sender.tab.incognito)return;
     if(msg.op!=='read' && !(msg.op==='put'&&Array.isArray(msg.rows)&&msg.rows.length<=500))return;
-    enqueue(msg).then(reply);return true;
+    (globalThis.WtpAccess?WtpAccess.ok():Promise.resolve(true)).then(ok=>ok?enqueue(msg):null).then(reply);return true;
   });
   const prune=()=>enqueue({op:'prune'});
   chrome.alarms.onAlarm.addListener(a=>{ if(a.name===ALARM)prune(); });

@@ -6,19 +6,22 @@
   const labels=Object.freeze({
     BSC:'BSC',SOL:'SOL',ETH:'ETH',BASE:'BASE',RBH:'RBH',XLAYER:'X Layer',
     ARBITRUM:'ARB',HYPEREVM:'HYPE',ARC:'ARC',STABLE:'STABLE',AVALANCHE:'AVAX',
-    ELYSIUM:'ELY',MEGAETH:'MEGA',MONAD:'MON',TRON:'TRON'
+    ELYSIUM:'ELY',MEGAETH:'MEGA',MONAD:'MON',TRON:'TRON',INK:'Ink'
   })
   const fullNames={SOL:'Solana',ETH:'Ethereum',BASE:'Base',RBH:'Robinhood',ARBITRUM:'Arbitrum',
     HYPEREVM:'HyperEVM',AVALANCHE:'Avalanche',ELYSIUM:'Elysium',MEGAETH:'MegaETH',MONAD:'Monad'}
   const all=Object.freeze(Object.keys(labels))
-  const portfolio=Object.freeze(['SOL','BSC','BASE','ETH','ARBITRUM','HYPEREVM','RBH','ARC','STABLE','AVALANCHE','ELYSIUM'])
+  // Services predating feature negotiation support the original 11 networks.
+  const legacyWallet=Object.freeze(['SOL','BSC','BASE','ETH','ARBITRUM','HYPEREVM','RBH','ARC','STABLE','AVALANCHE','ELYSIUM'])
+  const portfolio=Object.freeze([...legacyWallet,'XLAYER','INK'])
+  const verification=Object.freeze([...legacyWallet,'XLAYER','INK'])
   const aliases=new Map(Object.entries({
     SOLANA:'SOL',BNB:'BSC',BNBCHAIN:'BSC',ETHEREUM:'ETH',ROBINHOOD:'RBH',ROBINHOODCHAIN:'RBH',
     ARB:'ARBITRUM',AVAX:'AVALANCHE',HYPER:'HYPEREVM',HYPE:'HYPEREVM',MEGA:'MEGAETH',
-    MON:'MONAD',ELY:'ELYSIUM',TRX:'TRON'
+    MON:'MONAD',ELY:'ELYSIUM',TRX:'TRON','196':'XLAYER','57073':'INK'
   }))
   function code(value){
-    const raw=typeof value==='string'?value.trim().toUpperCase():''
+    const raw=typeof value==='string'?value.trim().toUpperCase():Number.isSafeInteger(value)?String(value):''
     const key=/^(?:X[ _-]LAYER|HYPER[ _-]EVM|MEGA[ _-]ETH|(?:ROBINHOOD|BNB)[ _-]CHAIN)$/.test(raw)
       ?raw.replace(/[ _-]/g,''):raw
     return aliases.get(key)||(Object.hasOwn(labels,key)?key:'')
@@ -40,7 +43,7 @@
   }
   const native=value=>valid('TRON',value)?'TRON':valid('SOL',value)?'SOL':''
   function route(path){
-    const match=/^\/([a-z_-]+)\/(token|address|wallet)\/(?:[a-z0-9-]{1,32}_)?([a-z0-9]+)\/?$/i.exec(path)
+    const match=/^\/([a-z0-9_-]+)\/(token|address|wallet)\/(?:[a-z0-9-]{1,32}_)?([a-z0-9]+)\/?$/i.exec(path)
     if(!match)return null
     const chain=code(match[1])
     if(!valid(chain,match[3]))return null
@@ -50,5 +53,5 @@
     const r=route(path)
     return r?.kind==='token'?{chain:r.chain,address:r.address}:null
   }
-  globalThis.WtpCircleNetworks=Object.freeze({all,portfolio,code,slug,label,title,sensitive,normalize,valid,native,route,token})
+  globalThis.WtpCircleNetworks=Object.freeze({all,legacyWallet,portfolio,verification,code,slug,label,title,sensitive,normalize,valid,native,route,token})
 })()

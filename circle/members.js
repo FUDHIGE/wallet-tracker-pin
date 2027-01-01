@@ -40,6 +40,9 @@
   function mount({root, session, api, onChange, onClose, view = 'auth', initialPage}) {
     destroy()
     let me = session.me
+    const globalView=view==='global',tr=(zh,en)=>globalView?platformGate.tr(zh,en):zh
+    const platform=globalView&&session.platformLogin===true
+    const xExtras=()=>platform?{platform:true}:{}
     const owner = me?.role === 'owner', admitted = me?.status === 'active'
     const host = document.createElement('div')
     host.className = 'mc-screen'
@@ -97,18 +100,18 @@
       ? {...me,xHandle:session.xLogin.handle,xAvatar:session.xLogin.avatar} : me
     let xVerified=null, xApplication=null
     function discardX(){
-      if(xVerified)api('/api/x/cancel',{intent:me?xVerified.action:'login',ticket:xVerified.ticket}).catch(()=>{})
+      if(xVerified)api('/api/x/cancel',{...xExtras(),intent:me?xVerified.action:'login',ticket:xVerified.ticket}).catch(()=>{})
       xVerified=xApplication=null
     }
     async function xRequest(path,body){
-      try {return await api('/api/x/'+path,body,{remember})}
+      try {return await api('/api/x/'+path,{...xExtras(),...body},{remember})}
       catch(e){
         // Recheck the original group session when it expires during the X popup.
         // A denied X grant must never log a valid group account out.
         if(me && [401,403].includes(e.status) && alive())await sync()
         if(alive() && path==='finish' && e.status===409 && /重新授权/.test(e.message)){
           discardX()
-          display(me?'xAccount':invite?'xContinue':'xWelcome')
+          display(me?(globalView?'platformBind':'xAccount'):invite?'xContinue':'xWelcome')
         }
         throw e
       }
@@ -117,7 +120,7 @@
     // decides whether it opens a group or applies for a seat in an existing one.
     const cleanCode = value => value.replace(/[\s-]/g,'').toUpperCase()
     const xRemember = () => canRememberCircle
-      ? '<label class="mc-check entryRemember"><input id="mc-xRemember" type="checkbox" '+(remember?'checked':'')+'>在此设备保持登录 90 天</label>' : ''
+      ? '<label class="mc-check entryRemember"><input id="mc-xRemember" type="checkbox" '+(remember?'checked':'')+'>' + tr('在此设备保持登录 90 天','Stay signed in for 90 days')+'</label>' : ''
     const entryTitle = text => '<h2 class="entryTitle">'+esc(text)+'</h2>'
     const entrySteps = (step,opening=false) => {
       const titles=opening?['开群码','X 登录','群组名称']:['邀请码','X 登录','实盘钱包']
@@ -144,7 +147,40 @@
         message('')
       })
     }
+    function globalWelcome(){
+      const migration=platform?
+        '<div class="entryAlternates">'+button('login',tr('未绑定 X 的老成员？关联原账号','Link an existing account without X'),'mc-xReturn')+'</div>':''
+      const hero='<div class="innHero" role="img" aria-label="'+tr('猫宁古耐 · 水面之下','Morning Goodnight')+'"></div>'
+      const disclosure='<div class="card"><b>'+I('ShieldCheck',16)+tr('登录用到哪些信息？','What is used for sign-in?')+'</b><p>'+
+        tr('香港服务用 X ID 登录，昵称、头像和用户名用于个人资料。按账号代号保留最近访问日期 30 天，用于统计活跃人数。功能统计另行征求同意。','Our Hong Kong service uses your X ID to sign you in and your name, avatar and handle for your profile. We keep a pseudonymous last access date for 30 days to count active accounts. Feature analytics is optional.')+'</p></div>'
+      screen('',hero+'<div id="globalWelcome" class="innEntry">'+entryTitle(tr('欢迎使用猫宁古耐','Welcome to Morning Goodnight'))+
+        '<p class="entryHelp">'+tr('使用 X 登录，开启 GMGN 扩展工具箱。老成员会自动回到原群，保留原有记录与权限。','Sign in with X to unlock the GMGN toolkit. Returning members keep their group, history and permissions.')+'</p>'+
+        xRemember()+xStart(tr('使用 X 登录','Sign in with X'))+
+        (canX()?'':'<p class="entryHelp">'+esc(xUnavailable())+'</p>')+
+        disclosure+migration+'</div>')
+    }
+    function platformBind(){
+      if(!platform)return screen(top(tr('关联原账号','Link your account'),exit()),
+        '<p class="entryHelp">'+tr('服务正在升级，稍后可关联原账号。已绑定的老账号可以照常登录。','Account linking will be available after the service update. Existing X accounts can sign in.')+'</p>')
+      screen(top(tr('关联原账号','Link your account'),exit()),
+        '<div class="card">'+userHead(me)+'</div><div class="innEntry">'+
+        entryTitle(tr('用 X 继续登录','Continue with X'))+
+        '<p class="entryHelp">'+tr('请用你本人的 X 账号绑定一次。原有群组、权限、发言和钱包保持不变，不会自动公开你的 X 资料。','Link your X account once. Your group, permissions, posts and wallets are preserved. Your X profile will not be displayed automatically.')+'</p>'+
+        xStart(tr('授权并核对 X 账号','Verify my X account'))+
+        (canX()?'':'<p class="entryHelp">'+esc(xUnavailable())+'</p>')+'</div>')
+    }
+    function platformConfirm(){
+      const linking=!!me
+      const copy=linking?tr('绑定后，此 X 账号将能登录原账号并使用它的全部权限。请确认是你本人。','This X account will gain access to your existing account and all its permissions. Confirm it belongs to you.'):
+        tr('这个 X 账号还没有关联猫宁古耐。开通后无需邀请码即可使用工具，加入群组时再填写邀请码。','This X account is new to Morning Goodnight. Use tools without an invite and enter a code only when joining a group.')
+      screen(top(tr('确认账号','Confirm account'),'','platformCancel'),
+        xProfile(xVerified)+'<div class="innEntry">'+(linking?'<div class="card">'+userHead(me)+'</div>':'')+
+        '<p class="entryHelp">'+copy+'</p>'+
+        button('xConfirm',linking?tr('确认绑定原账号','Link my existing account'):tr('开通插件账号','Create account'),'primary full entrySubmit')+
+        (!linking?'<div class="entryMember">'+button('login',tr('已有群组账号，先关联','Link my existing group account'))+'</div>':'')+'</div>')
+    }
     function xWelcomePage() {
+      if(globalView)return globalWelcome()
       const ready=canX(),open=capacityUI.admissionOpen(session)
       const desc=!open?'新成员加入已暂停，已有账号仍可登录。':
         '已入群或等待审核？登录原账号即可。'
@@ -311,14 +347,14 @@
         if(!callback || callback.origin+callback.pathname!==redirect || callback.username || callback.password ||
            callback.hash || callback.searchParams.getAll('state').length!==1 || callback.searchParams.get('state')!==flow.state)
           throw Error('X 授权校验未通过，请重新登录。')
-        if(callback.searchParams.has('error'))throw Error('未获得 X 授权。你可以重新授权或使用密码登录。')
+        if(callback.searchParams.has('error'))throw Error(tr('未获得 X 授权，请重试。','X authorization was canceled. Try again.'))
         const codes=callback.searchParams.getAll('code')
         if(codes.length!==1||!codes[0])throw Error('未获得 X 授权码，请重试。')
         message('正在核对 X 身份…',false)
         const verified=await xRequest('exchange',{...input,code:codes[0]})
         exchanged=true
         if(!alive()){
-          api('/api/x/cancel',{intent,ticket:verified.ticket}).catch(()=>{})
+          api('/api/x/cancel',{...xExtras(),intent,ticket:verified.ticket}).catch(()=>{})
           return
         }
         if(token!==sessionToken || !(me ? verified.action===intent : ['login','register'].includes(verified.action)) ||
@@ -327,7 +363,14 @@
         if(verified.action==='login')return xFinish()
         if(verified.action==='register' && !capacityUI.admissionOpen(session)){
           discardX()
-          throw Error('平台已暂停新成员加入，请使用已绑定的 X 或原有账号登录。')
+          throw Error(tr('平台已暂停新成员加入，请使用已绑定的 X 或原有账号登录。','New accounts are paused. Sign in with an existing account.'))
+        }
+        if(globalView){
+          if(!platform){
+            discardX()
+            throw Error(tr('服务正在升级，新账号请稍后重试。已绑定的老账号可以照常登录。','New accounts will be available after the service update. Existing X accounts can sign in.'))
+          }
+          return display('platformConfirm')
         }
         if(verified.action==='register' && (!invite || page!=='xContinue')){
           discardX()
@@ -335,17 +378,21 @@
         }
         return display(me?'xConfirm':'xJoin')
       } finally {
-        if(!exchanged)api('/api/x/cancel',input).catch(()=>{})
+        if(!exchanged)api('/api/x/cancel',{...xExtras(),...input}).catch(()=>{})
       }
     }
     async function xFinish(){
-      if(!xVerified || (xVerified.action==='register' && !xApplication))return
+      if(!xVerified || (xVerified.action==='register' && !xApplication && !platform))return
       const keep=qs('#mc-xKeepName')
       const intent=me?xVerified.action:'login'
       const body={intent,ticket:xVerified.ticket,...xApplication,
-        ...(me?{share:true,nickname:keep?.checked?keep.value:''}:{})}
+        ...(platform?{share:false}:me?{share:true,nickname:keep?.checked?keep.value:''}:{})}
       const result=await xRequest('finish',body)
       if(!alive())return
+      if(globalView){
+        xApplication=xVerified=null
+        return onChange()
+      }
       if(me){
         session.xLogin=result.xLogin
         xVerified=null
@@ -374,20 +421,20 @@
     function accountPage() {
       const setup = page === 'setup' && firstRun, login = page === 'login', opening = page === 'signup' && invite?.kind === 'create'
       const header = setup ? setup.header :
-        login ? top('登录群组',capacityUI.admissionOpen(session)?button('invite','使用邀请码注册'):'','xWelcome') : top(opening ? '创建群组' : '注册账号',button('login','已有账号？登录'),'invite') + steps(1,opening)
+        login ? globalView ? top(tr('关联原账号','Link existing account'),'','xWelcome') : top('登录群组',capacityUI.admissionOpen(session)?button('invite','使用邀请码注册'):'','xWelcome') : top(opening ? '创建群组' : '注册账号',button('login','已有账号？登录'),'invite') + steps(1,opening)
       const intro = setup ? setup.intro()
-        : login ? bannerImage() : opening
+        : login ? globalView ? '<p class="note">'+tr('仅供还未绑定 X 的老成员使用。验证原密码后，再绑定你的 X 账号。','For members without a linked X account. Verify your old password, then link X.')+'</p>' : bannerImage() : opening
           ? '<div class="joinEyebrow">'+I('ShieldCheck')+' 开群码已验证</div>' +
             field('roomName','群组名称','输入 1–20 个字符','autocomplete="off" maxlength="40"','',I('Users',15))
           : scope('申请加入「'+(invite?.roomName || roomName)+'」')+'<p class="note">'+historyNote(invite?.shareHistory)+'</p>'
       screen(header, intro +
-        field('username','登录名', login ? '输入你的登录名' : '3–24 位字母、数字或下划线','autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" title="3–24 位字母、数字或下划线"',account.username,I('AtSign',15)) +
+        field('username',tr('登录名','Username'), login ? tr('输入你的登录名','Enter your username') : '3–24 位字母、数字或下划线','autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" title="3–24 位字母、数字或下划线"',account.username,I('AtSign',15)) +
         (login ? '' : field('name','昵称','群友将看到这个名字','autocomplete="nickname" maxlength="20"',account.name,I('UserRound',15))) +
-        field('password','密码',login ? '输入群组账号的密码' : '至少 8 位',`type="password" autocomplete="${login ? 'current-password' : 'new-password'}" minlength="8" maxlength="128"`,'',I('LockKeyhole',15),
+        field('password',tr('密码','Password'),login ? tr('输入群组账号的密码','Enter your group account password') : '至少 8 位',`type="password" autocomplete="${login ? 'current-password' : 'new-password'}" minlength="8" maxlength="128"`,'',I('LockKeyhole',15),
           button('eye',I('Eye',15),'icon','aria-label="显示密码" title="显示密码"')) +
-        (login ? button('recover','用恢复码找回账号','link dv-recover') : '<p class="note">一个账号同时只能加入一个群组。请记住登录名和密码，注册后可在账号设置中生成恢复码。</p>'),
-        setup ? setup.label : login ? '登录' : opening ? '注册并创建群组' : '下一步，填写实盘钱包 '+I('ArrowRight',15),
-        canRememberCircle ? `<label class="mc-check"><input type="checkbox" id="mc-remember" ${remember?'checked':''}><span>在此设备保持登录 90 天</span></label>` : '')
+        (login ? button('recover',tr('用恢复码找回账号','Recover account'),'link dv-recover') : '<p class="note">一个账号同时只能加入一个群组。请记住登录名和密码，注册后可在账号设置中生成恢复码。</p>'),
+        setup ? setup.label : login ? globalView?tr('验证原账号','Verify account'):'登录' : opening ? '注册并创建群组' : '下一步，填写实盘钱包 '+I('ArrowRight',15),
+        canRememberCircle ? `<label class="mc-check"><input type="checkbox" id="mc-remember" ${remember?'checked':''}><span>${tr('在此设备保持登录 90 天','Stay signed in for 90 days')}</span></label>` : '')
       if (!login) qs('#mc-password').value = account.password
     }
     function walletPage() {
@@ -438,6 +485,46 @@
       return '<div class="between">'+(item?.status==='rejected'?'<span class="small">换绑已退回，原钱包有效</span>':'<span></span>')+
         button('replace:'+w.chain,'更换钱包','link','aria-label="更换 '+w.chain+' 钱包"')+'</div>'
     }
+    function platformJoinPage(){
+      const open=capacityUI.admissionOpen(session)
+      const departure=window.moderationState?.departure?.(session)
+      const input='<label class="field entryCode" for="mc-code">'+I('Ticket',18)+
+        '<input required id="mc-code" name="code" aria-label="群组邀请码" placeholder="粘贴群组邀请码" '+
+        'autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" value="'+esc(code)+'"></label>'
+      screen(top('群组',button('devices',I('LockKeyhole',15)+' 登录设备')),
+        entry(entryTitle('加入群组')+
+        '<p class="entryHelp">已登录 '+esc('@'+session.xLogin.handle)+'，每个账号只能加入一个群组。</p>'+
+        (departure?'<p class="note">'+departure+'</p>':'')+
+        (open?input+entrySubmit('验证邀请码 '+I('ArrowRight',17))+
+          '<p class="entryNote">入群后即可讨论，首次实盘 Call 再绑定钱包。</p>':'<p class="note">平台已暂停新成员加入。</p>')+
+        '<div class="entryMember">'+button('groups:create','使用开群码创建群组')+'</div>'+
+        '<div class="entryAlt">'+exit()+'</div>'))
+      if(!open)return
+      const field=qs('#mc-code'),submit=qs('button[type=submit]')
+      submit.disabled=!cleanCode(code)
+      field.addEventListener('input',()=>{code=field.value;submit.disabled=!cleanCode(code);message('')})
+    }
+    function joinConfirm(){
+      screen(top('群组','','platformJoin'),entry(entryTitle('确认加入群组')+
+        '<div class="entryRoom"><strong>'+esc(invite.roomName)+'</strong><small>'+I('Check',14)+'邀请码有效</small></div>'+
+        '<p class="entryHelp">'+(invite.shareHistory?'可查看入群前的历史消息。':'只能查看入群后的新消息。')+
+        '聊天无需绑定钱包。</p>'+xProfile(session.xLogin,true)+
+        '<p class="entryHelp">选择展示时，群成员将看到你的 X 头像、昵称和 @用户名。隐藏后群主和获授权的管理员仍可核对你的 X 账号。</p>'+
+        entrySubmit('加入并展示 X 资料')+
+        '<div class="entryAlt">'+button('joinPrivate','隐藏 X 资料并加入')+'</div>'))
+    }
+    async function joinPlatform(share){
+      if(page!=='joinConfirm'||!code||!invite||!me||session.roomId)return
+      const checked=await api('/api/check-invite',{code})
+      if(!alive())return
+      if(checked.kind!=='join'||checked.roomId!==invite.roomId||checked.roomName!==invite.roomName||
+         checked.shareHistory!==invite.shareHistory){
+        display('platformJoin')
+        throw Error('群组信息已变化，请重新验证邀请码。')
+      }
+      await api('/api/rooms/join',{code,inviteOnly:true,share})
+      if(alive())reloadGroup()
+    }
     function statusPage() {
       const suspended = me.status === 'suspended'
       const paused = me.status === 'paused'
@@ -456,7 +543,7 @@
       main += '<div class="card">'+userHead(myProfile())+'</div>'
       main += button('devices',I('LockKeyhole',15)+'登录设备与恢复码'+I('ChevronRight',14),'between full dv-link')
       if (!suspended && !paused && !empty) {
-        main += '<h3>实盘钱包</h3><p class="small mc-walletLimit">'+(owner?'群主可直接聊天，实盘 Call 需先绑定钱包。':'')+
+        main += '<h3>实盘钱包</h3><p class="small mc-walletLimit">'+(admitted?'聊天无需钱包，实盘 Call 需先绑定钱包。':'')+
           '可绑定 1 个 SOL 地址和 1 个 EVM 地址。10 条 EVM 链共用同一地址。</p><div class="card">' + chains.map(c=>{
           const w = me.wallets.find(x=>x.chain===c)
           const edit = !w || w.status==='rejected'
@@ -543,9 +630,9 @@
         '<div class="card">'+userHead(u)+u.wallets.filter(inReview).map(w=>{
           const ref = u.id+':'+w.chain
           const item=w.change?.status==='pending'?w.change:null
-          const netList=w.chain==='SOL'?['SOL']:networks.portfolio.filter(n=>n!=='SOL')
+          const netList=w.chain==='SOL'?['SOL']:networks.verification.filter(n=>n!=='SOL'&&supportsVerification(n,session))
           const stats=netList.map(n=>walletStats.get(u.id+':'+n+':'+(item?.address||w.address))||'').filter(Boolean).join('<br>')
-          const selected=item&&(changeNetworks.get(item.id)||netList[0])
+          const selected=item&&netList.includes(changeNetworks.get(item.id))?changeNetworks.get(item.id):netList[0]
           const choose=item?'<div class="row mc-changeQuery"><small>近 7 天</small>'+
             (netList.length===1?'<b>SOL</b>':'<select data-wallet-request="'+item.id+'" data-applicant="'+u.id+'" aria-label="新钱包查询网络">'+
               netList.map(n=>netOption(n,selected)).join('')+'</select>')+
@@ -844,10 +931,10 @@
       }
       me=next.me
       if(!admitted){
-        if(!busy && page==='status' && ((me.status==='pending' && session.shareHistory!==next.shareHistory) ||
+        if(!busy && ['status','platformJoin'].includes(page) && ((me.status==='pending' && session.shareHistory!==next.shareHistory) ||
             (me.status==='none' && capacityUI.admissionOpen(session)!==capacityUI.admissionOpen(next)))) {
           session=next
-          statusPage()
+          display(page)
         }
         return
       }
@@ -868,11 +955,17 @@
           }
         }
       }
+      if(view==='admin'&&page==='review'&&!busy&&!confirmAction&&admin&&!mod.active()&&
+         networks.verification.some(n=>supportsVerification(n,previous)!==supportsVerification(n,next)))adminPage(true)
       if(view==='admin')return fetchAdmin()
     }
     function display(next) {
       page = next
       notice = confirmAction = ''
+      if (page==='platformJoin')return platformJoinPage()
+      if (page==='joinConfirm')return joinConfirm()
+      if (page==='platformConfirm')return platformConfirm()
+      if (page==='platformBind')return platformBind()
       if (page==='xWelcome') return xWelcomePage()
       if (page==='xContinue') return xContinuePage()
       if (page==='xAccount') return xAccountPage()
@@ -887,6 +980,17 @@
     async function submit(form) {
       const values = new FormData(form)
       const read = k=>String(values.get(k) || '').trim()
+      if(page==='joinConfirm')return joinPlatform(true)
+      if(page==='platformJoin'){
+        const value=cleanCode(read('code'))
+        if(!value)throw Error('请输入群组邀请码。')
+        const result=await api('/api/check-invite',{code:value})
+        if(!alive()||page!=='platformJoin'||cleanCode(qs('#mc-code').value)!==value)return
+        if(result.kind!=='join'||!result.roomName)throw Error('这是开群码，请点击下方「使用开群码创建群组」。')
+        code=value
+        invite=result
+        return display('joinConfirm')
+      }
       if (page==='invite') {
         const value=cleanCode(read('code'))
         if(!value)throw Error('请输入邀请码。')
@@ -909,13 +1013,23 @@
           toast(owner?'钱包已更换，历史 Call 保留原地址':'换绑已提交，审核前原钱包继续生效')
           return sync()
         }
-        if (editChain) await api('/api/wallets',payload)
+        if (editChain) {
+          await api('/api/wallets',payload)
+          if(admitted){
+            toast(owner?'已绑定，请返回聊天发起实盘 Call':'钱包已提交审核，期间可正常聊天')
+            onClose()
+            return sync()
+          }
+        }
         else await api('/api/register',{code,...account,...payload},{remember})
       } else {
         const username=read('username'), name=read('name'), password=String(values.get('password')||'')
         if (!password.trim() || [...password].length < 8) throw Error('请使用至少 8 位的密码。')
         remember=!!qs('#mc-remember')?.checked
-        if (page==='login') await api('/api/login',{username,password},{remember})
+        if (page==='login') {
+          if(globalView&&!platform)throw Error('服务升级后再关联原账号')
+          await api('/api/login',{username,password,...xExtras()},{remember})
+        }
         else {
           if(!name)throw Error('请填写昵称。')
           if(page==='signup' && invite?.kind==='create') {
@@ -950,6 +1064,7 @@
         return wallet
       }
       if(action==='checkStats'){
+        if(!supportsVerification(chain,session))throw Error('当前服务暂不支持该网络的审核查询')
         const wallet=pendingWallet(chain==='SOL' ? 'SOL' : 'EVM')
         const check=wallet.change||wallet
         const s=await api('/api/admin/stats',{userId:ref,chain,changeId:wallet.change?.id,expectedAddress:check.address})
@@ -1030,6 +1145,12 @@
       })
       notice=''
       if(action==='close')return onClose()
+      if(action==='joinPrivate')return joinPlatform(false)
+      if(action==='platformJoin'&&me&&!session.roomId)return display('platformJoin')
+      if(action==='platformCancel'&&globalView){
+        discardX()
+        return display(me?'platformBind':'xWelcome')
+      }
       if(action==='xWelcome' || action==='xBack'){
         discardX()
         if(action==='xBack' && invite)return display('xContinue')
@@ -1037,8 +1158,8 @@
         account.password=''
         return display('xWelcome')
       }
-      if(action==='xStart' && ['xWelcome','xContinue','xAccount'].includes(page))return xAuthorize()
-      if(action==='xConfirm' && page==='xConfirm')return xFinish()
+      if(action==='xStart' && ['xWelcome','xContinue','xAccount','platformBind'].includes(page))return xAuthorize()
+      if(action==='xConfirm' && ['xConfirm','platformConfirm'].includes(page))return xFinish()
       if(action==='xSave' && page==='xAccount')return saveXProfile()
       if(action==='xFollow' && page==='xAccount'){
         const input=qs('#mc-xNickname')
@@ -1054,6 +1175,7 @@
       }
       if(action==='groups') return openGroups(id)
       if(action==='logout') {
+        if(!confirm(tr('退出后插件功能和后台提醒将暂停。本机聊天缓存会清除，云端记录和本机草稿保留。确认退出？','Sign out and pause extension features and alerts? Local chat cache will be cleared. Cloud messages and drafts are kept.')))return
         await api('/api/logout',{})
         if(alive())await onChange()
         return
@@ -1163,7 +1285,7 @@
       if(page==='invites' && manager('invite') && view==='admin' && admin && qs('[data-member=generate]'))return run(issueInvites)
       if(page==='callRules' && owner && view==='admin')return run(saveRules)
       if(page==='recruit' && owner && view==='admin' && admin?.limits)return run(()=>saveRecruitment(e.target))
-      if(['invite','login','signup','setup','wallet'].includes(page))run(()=>submit(e.target))
+      if(['invite','login','signup','setup','wallet','platformJoin','joinConfirm'].includes(page))run(()=>submit(e.target))
     })
     function input(e) {
       if(view==='admin'&&page==='users')mod.input(e)
@@ -1209,7 +1331,19 @@
       account.password=code=''
       host.remove()
     }}
+    if(globalView)return display(me?'platformBind':'xWelcome')
     if(!me)return display(firstRun?'setup':capacityUI.admissionOpen(session)?'invite':'xWelcome')
+    if(me.status==='none'&&!session.roomId&&session.platformLogin&&session.xLogin?.handle)return display('platformJoin')
+    if(admitted&&view==='account'&&chains.includes(initialPage?.wallet)){
+      const chain=initialPage.wallet
+      const existing=me.wallets.find(w=>w.chain===chain)
+      if(!existing||existing.status==='rejected'){
+        editChain=chain
+        chosen.clear();chosen.add(chain)
+        address[chain]=existing?.address||''
+        return display('wallet')
+      }
+    }
     if(admitted && view==='xAccount')return display('xAccount')
     if(!admitted || view!=='admin' || !manager())return display('status')
     display(shortcut?'users':initialPage==='invites'?'invites':'review')

@@ -3,7 +3,8 @@ body.tide,:root[data-theme=light] body.tide{
  --bg:var(--tide-bg);--card:var(--tide-card);--fg:var(--tide-text);
  --bd:var(--tide-line);--mut:var(--tide-muted);--in:var(--tide-field);
  --hov:var(--in);--ok:var(--tide-accent);--accent:var(--ok);--ink:var(--ok);--knob:var(--card);
- --tab:light-dark(#142b24,#c8f7da);--contrast:light-dark(white,#14241e);--cta:light-dark(#153f34,#73e0b8);
+ --tab:var(--tide-selection);--contrast:var(--tide-on-primary);--cta:var(--tide-primary);
+ --warn:var(--tide-warn);--danger:var(--tide-danger);
  --rail:light-dark(white,#161d1b);--sh:0 1px 2px #10252105;--space:11px;--action:30px;--inline:24px;
  padding:0;margin:0;overflow:hidden;font-variant-numeric:tabular-nums
 }
@@ -13,6 +14,10 @@ body.tide.mini{width:380px}
 .mini #tideShell{height:562px}
 #dashboard{min-height:0;display:flex;flex-direction:column;position:relative;min-width:0}
 #viewport{overflow:auto;overflow-x:hidden;flex:1;overscroll-behavior:contain;padding:0 var(--space) 10px;scrollbar-width:thin;scrollbar-color:var(--bd) transparent}
+#viewport:has(> #hotSearch:not([hidden])){padding:0;overflow:hidden}
+#hotSearch,#hotSearch iframe{width:100%;height:100%;min-height:0;border:0;background:var(--bg)}
+#hotSearch iframe{display:block}
+#dashboard:has(#hotSearch:not([hidden])) #signature{display:none}
 .stretch{flex:1;min-width:0}
 #rail,#routes{display:flex;flex-direction:column;align-items:center;gap:7px}
 #rail{background:var(--rail);border-right:1px solid var(--bd);padding:10px 0 7px;min-height:0;overflow:auto;scrollbar-width:none}
@@ -143,8 +148,7 @@ body.tide.mini{width:380px}
 #setup button:hover{filter:brightness(.93)}
 #setup button:disabled{opacity:.6}
 #setup summary{cursor:pointer}
-#setup section:nth-child(3){padding:0;background:none;border:0}
-#setup section:nth-child(3) :is(input,select,textarea){background-color:var(--card)}
+#setup section:nth-child(3) :is(input,select,textarea){background-color:var(--in)}
 #setup section:nth-child(3) h2{display:none}
 #setup section:nth-child(3)>.row:first-child{margin:0}
 #setup #aiState{margin:0;color:var(--ok)}
@@ -155,6 +159,12 @@ body.tide.mini{width:380px}
 .tide #walletStatus .st{padding:0;gap:5px;min-height:32px;font-size:11.5px}
 .tide #walletStatus #roster .monitor{padding:5px 0;gap:4px}
 .tide .card{border-radius:13px}
+.tide #cards .card:not(.off)>.hd{background:linear-gradient(105deg,color-mix(in srgb,var(--c,var(--ok)) 9%,transparent),transparent 88%)}
+.tide #cards .card:not(.off)>.hd:hover{background-color:var(--hov)}
+.tide .hd .ib.armed{background:light-dark(#b2203e,#a61f39);color:white}
+.tide .sideTools button,.tide .sheet .pref{min-width:0}
+.tide .sheet .pref{flex-wrap:wrap;gap:5px}
+.tide .sheet .pref select{min-width:0;max-width:100%;margin-left:auto}
 .tide .hd .dot{height:27px;width:4px;border-radius:4px}
 .tide .bd{padding-inline:9px;grid-template-columns:1fr}
 .tide .hd .ib{display:flex}
@@ -178,7 +188,7 @@ body.tide.mini{width:380px}
 .tide .subLine{white-space:nowrap;gap:6px}
 .tide #allCoins[aria-expanded=true] svg{transform:rotate(180deg)}
 .tide #stack #watch .partHead .fold{display:none}
-.tide .toast{bottom:48px;max-width:90vw;white-space:normal}
+.tide #toast{left:calc(50% + 22px);bottom:62px;max-width:calc(100vw - 64px);white-space:normal;pointer-events:none}
 .tide #stack .outside .partHead{display:none}
 .tide .returnBoard{padding:6px 10px;border-radius:8px;align-items:center}
 .tide .f{gap:5px}
@@ -232,3 +242,18 @@ body.tide.mini{width:380px}
 #buildRunning{font-size:11px;color:var(--mut)}
 #buildLoad{font-weight:650;font-size:12px;line-height:1.3;padding:7px 10px;border-radius:8px;color:var(--contrast);background:var(--tab)}
 #buildLoad:hover{filter:brightness(.94)}
+
+/* Layout scoped to the enabled Wallet Watch page only. */
+.tide #viewport:has(>#stack:not([hidden])>#watch:not([hidden],.outside,.disabledBoard)){
+  overflow:hidden;padding-bottom:0;min-height:0;
+}
+.tide #stack:has(>#watch:not([hidden],.outside,.disabledBoard)){
+  height:100%;min-height:0
+}
+.tide #stack>#watch:not([hidden],.outside,.disabledBoard){
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column
+}
+.tide #watch>.partHead,.tide #watch>.subLine{flex:none}
+.tide #watch #pveMount{flex:1 1 auto;min-height:0}
+.tide #stack>#watch:not([hidden],.outside,.disabledBoard)>.partHead{min-height:44px}
+.tide #watch>.subLine{min-height:22px;margin:0 1px 4px}

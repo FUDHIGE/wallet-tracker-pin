@@ -1,11 +1,12 @@
-// 仅按实际网络识别。同一 EVM 地址可以分别关注。
+// 每个网络独立识别。仅在展示时按同一地址归组。
 const Pv = (()=>{
   // Wallet Watch requires both portfolio holdings and activity. Search-only
   // networks may appear in chat but must never fall back to another EVM chain.
   const markets=new Map([
     ['sol','SOL'],['bsc','BSC'],['base','BASE'],['eth','ETH'],
     ['arbitrum','ARB'],['hyperevm','HyperEVM'],['robinhood','RBH'],
-    ['arc','ARC'],['stable','STABLE'],['avalanche','AVAX'],['elysium','ELYSIUM']
+    ['arc','ARC'],['stable','STABLE'],['avalanche','AVAX'],['elysium','ELYSIUM'],
+    ['xlayer','X Layer'],['ink','Ink']
   ]);
   const chains=Object.freeze([...markets.keys()]);
   const label=net=>markets.get(net)||'—';
@@ -14,9 +15,12 @@ const Pv = (()=>{
   const aliases=new Map([['arb','arbitrum'],['rbh','robinhood'],['avax','avalanche'],
     ['hype','hyperevm'],['hyper','hyperevm'],['hyper-evm','hyperevm'],['hyper_evm','hyperevm'],
     ['1','eth'],['56','bsc'],['8453','base'],['101','sol'],['42161','arbitrum'],['43114','avalanche'],['999','hyperevm'],
+    ['4663','robinhood'],['5042','arc'],['988','stable'],['99901','elysium'],
+    ['196','xlayer'],['57073','ink'],['x-layer','xlayer'],['x_layer','xlayer'],['x layer','xlayer'],
     ['solana','sol'],['ethereum','eth'],['bnb','bsc']]);
   function network(value){
-    const n=typeof value==='string'||Number.isSafeInteger(value)?String(value).toLowerCase():'';
+    let n=typeof value==='string'||Number.isSafeInteger(value)?String(value).trim().toLowerCase():'';
+    if(/^0x[0-9a-f]{1,8}$/.test(n))n=String(Number(n));
     return aliases.get(n)||(markets.has(n)?n:'');
   }
   function walletLink(raw){

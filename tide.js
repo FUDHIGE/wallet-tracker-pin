@@ -4,6 +4,7 @@
   const {parts,heads,contents,returns,draw,gear,collapse,refreshWatch}=TideBoards;
   const shell=$('tideShell'),rail=$('rail'),nav=$('routes'),view=$('viewport'),footer=$('signature');
   const paths={
+    hotSearch:'M12 2c1 4 7.6 6 7.6 12a7.6 7.6 0 1 1-15.2 0c0-3 1.7-5.5 3.6-7 .1 2 1 3.2 2 3.6C12 8 12.5 5.2 12 2Z M12 13.5c1.3 2.1 3 3 3 5a3 3 0 0 1-6 0c0-1.9 1.8-3 3-5Z',
     circle:'M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4.2-1L3 21l1.5-4.6A9 9 0 1 1 21 11.5Z M8 11.5h.1m3.9 0h.1m3.9 0h.1',
     watch:'M2 11Q12 -3 22 11Q12 25 2 11Z M15 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M5 20h14',
     compose:'M3 9h5l12-5v16L8 15H3z M5 15l2 5h3l-2-5 M8 9v6',
@@ -16,10 +17,12 @@
   function button(parent,title,k,fn){
     const b=document.createElement('button');b.title=title;b.setAttribute('aria-label',title);b.innerHTML=icon(k);b.onclick=fn;parent.append(b);return b;
   }
-  const ids=['rules','signals','watch','compose','circle'],names=['强提醒设置','共振面板','贴身盯防','PUMP喊单助手','群组'];
+  const ids=['rules','signals','watch','compose','circle','chainTools','hotSearch'];
+  const names=['强提醒设置','共振面板','贴身盯防','PUMP喊单助手','群组','链上工具','全网热搜'];
+  const tabIcons={signals:'pulse',chainTools:'layers'};
   let current='',trail=[],restored=false;
   const tabs=ids.map((id,i)=>{
-    const b=button(nav,names[i],id==='signals'?'pulse':id,()=>show(id));
+    const b=button(nav,names[i],tabIcons[id]||id,()=>show(id));
     b.id='tab-'+id;b.dataset.grip='';b.dataset.sortItem='';b.dataset.key=id;
     b.setAttribute('role','tab');b.setAttribute('aria-controls',id);
     const section=parts[id]||$(id);section.id=id;section.setAttribute('role','tabpanel');section.setAttribute('aria-labelledby',b.id);
@@ -57,7 +60,7 @@
   document.querySelectorAll('[data-page]').forEach(b=>{b.innerHTML+=icon('right');b.onclick=()=>show(b.dataset.page)});
   $('accessPage').innerHTML+=icon('open');
   $('composePrefs').innerHTML=icon('sliders');$('composePrefs').onclick=()=>show('pump');
-  $('deskTab').innerHTML=icon('open');$('deskTab').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('callout.html')+(current==='ai'?'#ai':'')});
+  $('deskTab').innerHTML=icon('open');$('deskTab').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('callout.html')+(current==='ai'?'#ai':globalThis.CallDesk?.fragment?.()||'')});
   for(const b of document.querySelectorAll('.previous')){b.innerHTML=icon('left');b.onclick=back}
   view.prepend($('stack'));
   $('quickSwitch').parentElement.title='喊单助手开关 · 只控制快捷喊单';
@@ -95,6 +98,10 @@
   $('enabled').addEventListener('change',status);$('volume').addEventListener('input',status);
   const mini=document.body.classList.contains('mini');
   const memory=mini?'tidePopup':'tideSide';
+  // Consume the one-shot link before the callout editor reads contract hashes.
+  const deepLink=location.search==='?side=1'&&['#chainTools','#hotSearch'].includes(location.hash)
+    ?location.hash.slice(1):'';
+  if(deepLink)history.replaceState(history.state,'',location.pathname+location.search);
   function show(id,goingBack=false){
     if(!ids.includes(id)&&!['preferences','pump','ai','backup'].includes(id))return;
     restored=true;
@@ -105,6 +112,9 @@
     }
     if(current==='ai')for(const k of ['key','pass','unlockPass'])$(k).value='';
     if(current==='compose')globalThis.CallDesk?.leave();
+    // The feed refreshes only while the board is mounted. Other panels
+    // neither load its scripts nor keep an invisible refresh timer alive.
+    if(current==='hotSearch')$('hotSearch').replaceChildren();
     const watchChanged=current==='watch'||id==='watch';
     current=id;hideVolume();
     footer.classList.toggle('settingsMode',!ids.includes(id));
@@ -120,6 +130,13 @@
     if(id==='pump'||id==='ai')globalThis.refreshCallSettings?.(id);
     if(ids.includes(id)&&!goingBack)chrome.storage.local.set({[memory]:id});
     globalThis.CircleHost?.show(id==='circle');
+    globalThis.ChainTools?.show(id==='chainTools');
+    if(id==='hotSearch'){
+      const frame=document.createElement('iframe');
+      frame.title='全网热搜';
+      frame.src=chrome.runtime.getURL('hot/index.html');
+      $('hotSearch').append(frame);
+    }
     view.scrollTop=0;draw();status();
     if(watchChanged)refreshWatch();
   }
@@ -132,7 +149,7 @@
       const next=['rules',...saved.filter(k=>k!=='rules')];order(next);
       chrome.storage.local.set({tideOrder18:true,tideTabs:next});
     }else order(saved||ids);
-    if(!restored)show(ids.includes(v[memory])?v[memory]:'rules');
+    if(!restored)show(deepLink||(ids.includes(v[memory])?v[memory]:'rules'));
     shell.hidden=false;applyTheme()
   });
 })();

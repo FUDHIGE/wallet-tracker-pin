@@ -16,13 +16,17 @@ const chatLinks=(()=>{
     }catch{return}
   }
   function classify(u){
+    // Cleartext links remain part of the message. Never rewrite them as X
+    // previews or extract a wallet or contract for a background lookup.
+    if(u.protocol!=='https:')return {kind:'plain'}
     if(xHost.test(u.hostname)&&!u.port){
       const post=/^\/(i\/web|[a-z0-9_]{1,15})\/status(?:es)?\/([1-9]\d{0,19})(?:\/(?:photo|video)\/\d+)?\/?$/i.exec(u.pathname)
       if(post)return {kind:'post',handle:/^i(?:\/web)?$/i.test(post[1])?'':post[1],id:post[2]}
       const handle=/^\/([a-z0-9_]{1,15})\/?$/i.exec(u.pathname)?.[1]
       if(handle&&!reserved.has(handle.toLowerCase()))return {kind:'profile',handle}
     }
-    return tokenLinks.parse(u)||{kind:'web'}
+    const link=tokenLinks.parse(u)
+    return link&&supportsDiscussion(link.chain)?link:{kind:'web'}
   }
   function trim(raw){
     let end=raw.length

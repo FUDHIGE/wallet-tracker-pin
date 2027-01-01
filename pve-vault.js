@@ -76,7 +76,10 @@ const PveVault=(()=>{
     }catch{}
     fail('文件内的 GMGN API 公钥无效或与 GMGN API 签名私钥不匹配，请核对 keypair.pem');
   }
-  async function prepare({api,priv,pass,generated,pub}){
+  // Keep only a binding to the shared key. Clearing it must not leave a usable
+  // copy of that key in the signing vault, even after restarting the worker.
+  const keyRef=async api=>api?b64(await subtle.digest('SHA-256',enc.encode('mn-pve-shared-v1\0'+api))):'';
+  async function prepare({api,priv,pass,generated,pub,shared}){
     let spki;
     if(generated){
       const p=await record('pending');
@@ -87,7 +90,10 @@ const PveVault=(()=>{
     }
     const cred=await parse({priv,api});
     if(spki)await checkPair(cred,spki);
-    return {cred,...await seal({priv,api},pass)};
+    if(!shared)return {cred,...await seal({priv,api},pass)};
+    const ref=await keyRef(api);
+    const {box,raw}=await seal({priv,ref},pass);
+    return {cred:{...cred,shared:true},box:{...box,sharedRef:ref},raw};
   }
   async function session(raw){
     const until=Date.now()+8*3600000;
@@ -100,18 +106,25 @@ const PveVault=(()=>{
     if(generated)await record('pending',null);
     return {cred,until:await session(raw)};
   }
-  async function unlock(pass){
+  async function unlock(pass,sharedKey){
     const box=await record('active');
     if(!box)return null;
     const saved=(await chrome.storage.session.get('pveUnlock')).pveUnlock;
     if(pass==null&&!(saved?.until>Date.now()))return null;
     const raw=pass==null?un64(saved.k):await derive(pass,box.salt);
-    const cred=await parse(await unseal(box,raw));
+    const payload=await unseal(box,raw);
+    if(box.sharedRef||payload.ref){
+      if(!sharedKey||!box.sharedRef||payload.ref!==box.sharedRef||payload.ref!==await keyRef(sharedKey))
+        fail('共用 Key 已变更，请重新匹配持仓签名');
+      payload.api=sharedKey;
+    }
+    const cred=await parse(payload);
+    if(payload.ref)cred.shared=true;
     return {cred,until:pass==null?saved.until:await session(raw)};
   }
   async function lock(){
     await chrome.storage.session.remove('pveUnlock');
     await chrome.alarms.clear('wtp-pve-lock');
   }
-  return {fail,record,generate,prepare,commit,unlock,lock,b64};
+  return {fail,record,keyRef,generate,prepare,commit,unlock,lock,b64};
 })();

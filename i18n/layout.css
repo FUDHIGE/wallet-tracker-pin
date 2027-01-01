@@ -69,7 +69,6 @@ html .tide .hd .sum{white-space:normal;overflow-wrap:anywhere;line-height:1.35;m
 .tide #setup .row:has(>#save){margin:9px 0 0;gap:12px}
 .tide #setup #seconds{min-height:30px}
 .tide #setup .row:has(>#scan){align-items:stretch}
-.tide .toast{bottom:10px;pointer-events:none}
 .tide #stack .subLine{gap:5px}
 .tide #resSummary{white-space:normal;text-align:right;line-height:1.35}
 .tide .subLine button{flex:none;max-width:100%}

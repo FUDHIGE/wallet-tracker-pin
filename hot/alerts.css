@@ -1,0 +1,152 @@
+/* Paint inside the existing row. New arrivals take priority over a simultaneous rise. */
+#boards .pinDock .rank {
+  --pin-color:var(--amber);
+  border-radius:0;
+  background:color-mix(in srgb,var(--pin-color) 12%,var(--card));
+  box-shadow:inset 2px 0 var(--pin-color)
+}
+#boards .pinDock .rank:first-child { border-top-left-radius:6px;border-top-right-radius:6px }
+#boards .pinDock .rank:last-child { border-bottom-left-radius:6px;border-bottom-right-radius:6px }
+#boards .pinDock .rank:has(.rapid) { --pin-color:var(--coral) }
+#boards .pinDock .rank:is(.freshPin,.newTop) { --pin-color:var(--accent) }
+#boards .pinDock .rank:is(:hover,:focus-within) {
+  background:color-mix(in srgb,var(--pin-color) 18%,var(--card))
+}
+#boards .rank.freshPin .name { color:var(--accent) }
+#boards .rank.newTop:not(.freshPin) .name{color:var(--accent);font-weight:600}
+#boards .rank:is(.newTop,.freshPin) .topicLink::before{
+  content:"新";flex:none;font-size:10.5px;line-height:17px;border-radius:5px;
+  padding:0 4px;color:var(--accent);font-weight:650;background:color-mix(in srgb,var(--accent) 12%,transparent)
+}
+#hotAlertDialog { width:min(394px,94vw);font-size:13px;overscroll-behavior:contain;scroll-padding-bottom:62px }
+#hotAlertDialog form { container-type:inline-size }
+#hotAlertDialog p { color:var(--mut);font-size:12px;line-height:1.6 }
+#hotAlertDialog .ha-group {
+  --ha-width:108px;--ha-test:66px;
+  display:grid;grid-template-columns:minmax(0,1fr);row-gap:10px;padding:14px 0
+}
+#hotAlertDialog .ha-group + .ha-group { border-top:1px solid var(--line) }
+#hotAlertDialog .ha-field {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;font-weight:500
+}
+#hotAlertDialog .ha-control { display:flex;align-items:center;gap:6px;font-weight:400;min-width:0 }
+/* Match the popup's numeric control and native selects, including the inner arrow gutter. */
+#hotAlertDialog select,#hotAlertDialog .ha-control:has(input[type=number]) {
+  width:var(--ha-width);height:30px;flex:none;font-size:12.5px;font-weight:400;
+  background-color:var(--field);border:1px solid var(--line);border-radius:8px
+}
+#hotAlertDialog .ha-control:has(input[type=number]) { color:var(--mut);padding-inline:9px }
+#hotAlertDialog input[type=number] {
+  min-width:0;width:100%;height:28px;margin:0;padding:0;border:0;background:none;
+  text-align:center;outline:none;font-variant-numeric:tabular-nums;color:var(--fg)
+}
+#hotAlertDialog input[type=number]::-webkit-inner-spin-button,
+#hotAlertDialog input[type=number]::-webkit-outer-spin-button { appearance:none;margin:0 }
+#hotAlertDialog select {
+  appearance:none;cursor:pointer;padding:0 26px 0 9px;line-height:normal;color:var(--fg);
+  background-image:var(--select-arrow);
+  background-repeat:no-repeat;background-size:14px;background-position:right 7px center
+}
+#hotAlertDialog select:focus,#hotAlertDialog .ha-control:has(input[type=number]:focus) {
+  outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--tint)
+}
+#hotAlertDialog select:disabled { opacity:.55;cursor:default }
+@media(forced-colors:active){
+  #hotAlertDialog select { appearance:auto;background-image:none;padding-right:3px }
+  #hotAlertDialog select:focus,#hotAlertDialog .ha-control:has(input[type=number]:focus) { outline:2px solid Highlight }
+}
+#hotAlertDialog input[type=range] {
+  width:calc(var(--ha-width) + var(--ha-test) - 34px);min-width:0;height:18px;
+  margin:0;cursor:pointer;accent-color:var(--accent)
+}
+@media(forced-colors:none){
+  #ha-volume { appearance:none;background:none }
+  #ha-volume::-webkit-slider-runnable-track {
+    height:4px;border-radius:2px;
+    background:linear-gradient(90deg,var(--fg) var(--level),var(--line) var(--level))
+  }
+  #ha-volume::-webkit-slider-thumb {
+    appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;
+    background:var(--card);border:2px solid var(--fg);box-shadow:0 1px 3px #0004
+  }
+}
+#hotAlertDialog output { font-size:12px;color:var(--mut);width:34px;flex:none;text-align:right }
+#hotAlertDialog .ha-actions { display:flex;align-items:center;gap:8px;margin-top:14px }
+#hotAlertDialog .ha-actions button { height:30px;font-size:12.5px;border-radius:7px;padding:0 12px }
+#hotAlertDialog .ha-reset { margin-right:auto;color:var(--mut);padding-inline:2px }
+#hotAlertDialog .ha-feedback:not(:empty) { margin-top:8px;color:var(--accent);font-size:12px }
+#hotAlertDialog .ha-note { background:var(--field);padding:8px 10px;border-radius:8px }
+#hotAlertDialog .ha-audio-title {gap:6px;flex-wrap:wrap}
+.ha-audio-title strong {font-weight:600}
+#ha-voice-style {color:var(--mut);font-size:11.5px}
+.ha-channel {--cue:var(--accent)}
+.ha-channel[data-kind=rise] {--cue:var(--amber)}
+#hotAlertDialog .ha-channel .ha-field {gap:9px;min-width:0}
+.ha-channel .ha-kind {display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.ha-kind::before {content:"";width:7px;height:7px;background:var(--cue);border-radius:50%}
+.ha-channel .ha-control {margin-left:auto}
+.ha-channel input[type=checkbox] {flex:none}
+.ha-voices {margin-top:7px}
+.ha-samples {display:grid;grid-template-columns: .8fr 1fr 1fr;gap:5px}
+.ha-voices button {
+  padding:0 2px;height:28px;gap:3px;font-size:11.5px;background:var(--field);
+  border:1px solid transparent;border-radius:6px;white-space:nowrap
+}
+.ha-voices svg {width:10px;height:11px;color:var(--cue);flex:none}
+.ha-voices button:hover {color:var(--cue);border-color:var(--cue)}
+.ha-voices button[aria-pressed=true] {background:color-mix(in srgb,var(--cue) 12%,var(--card));color:var(--cue);border-color:var(--cue)}
+.ha-voices button[aria-pressed=true] svg path {d:path("M4 4H12V12H4Z")}
+#hotAlertDialog .ha-test {
+  width:var(--ha-test);height:30px;padding:0 4px;color:var(--cue);font-weight:500;
+  font-size:12px;border-radius:7px
+}
+#hotAlertDialog .ha-test:is(:hover,[aria-pressed=true]) {background:color-mix(in srgb,var(--cue) 10%,var(--card))}
+#hotAlertDialog .ha-actions {
+  position:sticky;bottom:-16px;background:var(--card);padding:10px 0 16px;
+  margin:3px 0 -16px;z-index:1
+}
+@media(max-width:440px){
+  #hotAlertDialog .ha-actions {bottom:-13px;padding-bottom:13px;margin-bottom:-13px}
+}
+@container(max-width:321px){
+  .ha-suffix {display:none}
+  .ha-samples {grid-template-columns:1fr 1fr 1fr}
+  #hotAlertDialog .ha-channel .ha-field {gap:6px}
+  #hotAlertDialog .ha-channel select {width:94px;font-size:12px;padding-left:7px}
+}
+@container(max-width:268px){
+  #hotAlertDialog .ha-channel .ha-field {display:grid;grid-template-columns:1fr auto}
+  #hotAlertDialog .ha-channel .ha-control {grid-row:2;grid-column:1/-1;width:100%}
+  #hotAlertDialog .ha-channel select {width:auto;flex:1;min-width:0}
+  .ha-samples {gap:3px}
+  .ha-voices button {font-size:11px;gap:2px}
+}
+@container(max-width:253px){
+  #hotAlertDialog .ha-group { --ha-width:92px;--ha-test:60px }
+  #hotAlertDialog select { padding-inline:7px 22px;background-position:right 5px center }
+  .ha-samples { grid-template-columns:.75fr 1fr 1fr }
+  #hotAlertDialog .ha-actions { gap:4px }
+  #hotAlertDialog .ha-actions :is(.bordered,.filled) { padding-inline:8px }
+}
+@container(max-width:208px){
+  .ha-voices svg {display:none}
+  #hotAlertDialog .ha-actions {flex-wrap:wrap}
+}
+@container(max-width:181px){
+  .ha-samples {grid-template-columns:1fr}
+  #hotAlertDialog .ha-actions .ha-reset { width:100% }
+  #hotAlertDialog .ha-actions :is(.bordered,.filled) { flex:1 }
+}
+@media(max-height:710px){
+  #hotAlertDialog .ha-group { row-gap:8px;padding:10px 0 }
+  #hotAlertDialog .ha-actions { margin-top:10px }
+}
+/* Keep a newly marked row reachable even if it sits below the visible part of a compact card. */
+.section-bar .newJump {
+  margin-right:auto; flex:none; border-radius:5px; padding:2px 6px;
+  background:color-mix(in srgb,var(--accent) 12%,var(--card)); color:var(--accent);
+  font-weight:620;font-size:11px;white-space:nowrap;
+}
+.section-bar .newJump:hover{background:var(--accent);color:var(--card)}
+.section-bar:has(.newJump) .observed{display:none}
+@media(max-width:320px){.section-bar:has(.newJump) .expand{font-size:0;gap:0}}

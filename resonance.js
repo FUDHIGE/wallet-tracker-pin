@@ -5,7 +5,7 @@ const WtpResonance = (() => {
     '1':'eth', ethereum:'eth','56':'bsc',bnb:'bsc',bnbchain:'bsc',binance:'bsc',
     '8453':'base',solana:'sol','101':'sol','42161':'arbitrum',arb:'arbitrum',
     '10':'optimism',op:'optimism','137':'polygon',matic:'polygon',
-    '43114':'avalanche',avax:'avalanche','143':'monad','196':'xlayer','999':'hyperevm',
+    '43114':'avalanche',avax:'avalanche','143':'monad','196':'xlayer','57073':'ink','999':'hyperevm',
     mon:'monad',ely:'elysium',robinhoodchain:'robinhood',rbh:'robinhood','robinhood-chain':'robinhood',robinhood_chain:'robinhood',
     'x-layer':'xlayer',x_layer:'xlayer','x layer':'xlayer',trx:'tron',
     hype:'hyperevm',hyper:'hyperevm','hyper-evm':'hyperevm',hyper_evm:'hyperevm',
@@ -14,12 +14,12 @@ const WtpResonance = (() => {
     '81457':'blast','130':'unichain','146':'sonic'
   }));
   // Panel and popup must show the same label for each GMGN route.
-  const labels=new Map(Object.entries({sol:'SOL',bsc:'BSC',base:'BASE',eth:'ETH',robinhood:'RBH',xlayer:'X Layer',
+  const labels=new Map(Object.entries({sol:'SOL',bsc:'BSC',base:'BASE',eth:'ETH',robinhood:'RBH',xlayer:'X Layer',ink:'Ink',
     arbitrum:'ARB',hyperevm:'HYPE',arc:'ARC',stable:'STABLE',avalanche:'AVAX',elysium:'ELY',
     megaeth:'MEGA',monad:'MON',tron:'TRON',optimism:'OP',polygon:'POL'}));
   const shades=new Map(Object.entries({
     bsc:['#ffd24c','#805800'],eth:['#b5bcff','#4a4cb5'],sol:['#62efd0','#006a59'],base:['#79b9ff','#1458bd'],
-    robinhood:['#acf966','#346e08'],xlayer:['#d7deec','#39435b'],arbitrum:['#6dbdfa','#08649d'],
+    robinhood:['#acf966','#346e08'],xlayer:['#d7deec','#39435b'],ink:['#c6a7ff','#5726a6'],arbitrum:['#6dbdfa','#08649d'],
     hyperevm:['#50e3c2','#00674f'],arc:['#9ab5ff','#294da7'],stable:['#62dfc5','#036859'],
     avalanche:['#ff8b8c','#b42932'],elysium:['#d9a1ff','#7933aa'],megaeth:['#99deff','#176989'],
     monad:['#bba5ff','#6030bd'],tron:['#ff8a90','#b82531']

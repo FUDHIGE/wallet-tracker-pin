@@ -13,7 +13,7 @@ function pageChoice(pick){
  return B(pick+':'+k,logoSz(k,26)+detail+'<span class="pageMark">当前页面</span>'+I('ChevronRight',14),'pageToken','当前页面 · '+esc(pairText(k))+' · '+net(k)+' · '+short(k))
 }
 function coinRows(pick,query=''){
- return keys.filter(k=>k!==current&&tokenMatch(k,query)).map(k=>
+ return keys.filter(k=>k!==current&&supportsDiscussion(net(k))&&tokenMatch(k,query)).map(k=>
    B(pick+':'+k,logoSz(k,20)+'<span class="row grow choiceIdentity">'+tokenPair(k)+chain(k)+'</span>'+mut(short(k)),
      'line',esc(pairText(k))+' · '+net(k)+' · '+short(k))).join('')
 }
@@ -98,7 +98,7 @@ case 'draftList':renderSheet('已暂存的草稿',draftList());break;
 
 case 'more':renderSheet(esc(roomName),row('groups','群组资料','Users')+accountActions()+row('members','群内成员','Users')+row('go:favorites','收藏成员','BellRing',mut(follows.size+' 人'+bellInfo()))+row('go:mine','我的实盘 Call','Flag')+row('saved','收藏消息','Bookmark')+row('settings','群组设置','Settings')+row('logout','退出登录','LogOut'));break
 case 'historyConfirm':renderSheet('清空本机聊天记录？',hint('将关闭本机保存并删除本机聊天副本。群内原文、草稿和收藏不受影响。')+bottom(btn('close','取消','btn')+btn('historyConfirm','清空并关闭')));break
-case 'logout':renderSheet('退出当前账号',hint('退出后将清除本机聊天记录。草稿会保留，重新登录同一账号可继续编辑。')+bottom(btn('close','取消','btn')+btn('exit','确认退出')));break
+case 'logout':renderSheet('退出当前账号',hint('退出后插件功能和后台提醒将暂停。本机聊天缓存会清除，云端记录和本机草稿保留。')+bottom(btn('close','取消','btn')+btn('exit','确认退出')));break
 case 'custom':renderSheet('添加代币',customForm(a));break
 case 'switcher':case 'choose':{
  const pick=choiceAction()
@@ -130,7 +130,7 @@ case 'msg':renderSheet(names[m.n]+' · '+m.t,hint(quotedMessage(m))+(shownCall(m
 case 'scopes':{
 let f=editingFilter;
 const opt=(op,t,cls,on,c=false)=>B(op,(c?check(on):'')+t,'toneBtn '+cls+' '+active(on)).replace('<button ','<button aria-pressed="'+!!on+'" ');
-renderSheet('筛选代币', '<h3>讨论时间</h3>'+chunk([1,24,168,0].map(h=>opt('picktime:'+h,h===0?'全部':h===168?'7 天':h+' 小时','any',h===f.hours)).join(''),'scopebar')+mut('只显示这段时间内有相关讨论的代币。')+'<h3>按链</h3>'+chunk(opt('chainpick:','全部链','any',!f.chain)+tokenNets.map(c=>opt('chainpick:'+c,netLabel(c),c.toLowerCase(),f.chain===c).replace('<button ','<button title="'+networks.title(c)+'" ')).join(''),'scopebar networks')+'<h3>BSC 发射平台　'+mut('可多选')+'</h3>'+chunk(['Four.meme','Flap'].map((p,i)=>opt('padpick:'+p,p,i?'flap':'four',f.pads.has(p),true)).join(''),'scopebar')+mut('任一勾选平台均可显示。都不勾选时不限平台。')+gap+bottom(btn('resetfilter','重置','btn')+btn('applyfilter','应用筛选','primary wide')));break}
+renderSheet('筛选代币', '<h3>讨论时间</h3>'+chunk([1,24,168,0].map(h=>opt('picktime:'+h,h===0?'全部':h===168?'7 天':h+' 小时','any',h===f.hours)).join(''),'scopebar')+mut('只显示这段时间内有相关讨论的代币。')+'<h3>按链</h3>'+chunk(opt('chainpick:','全部链','any',!f.chain)+tokenNets.filter(supportsDiscussion).map(c=>opt('chainpick:'+c,netLabel(c),c.toLowerCase(),f.chain===c).replace('<button ','<button title="'+networks.title(c)+'" ')).join(''),'scopebar networks')+'<h3>BSC 发射平台　'+mut('可多选')+'</h3>'+chunk(['Four.meme','Flap'].map((p,i)=>opt('padpick:'+p,p,i?'flap':'four',f.pads.has(p),true)).join(''),'scopebar')+mut('任一勾选平台均可显示。都不勾选时不限平台。')+gap+bottom(btn('resetfilter','重置','btn')+btn('applyfilter','应用筛选','primary wide')));break}
 case 'sort':renderSheet('按币排序',['最新发言','讨论人数'].map(t=>row('order:'+t,t,t==='讨论人数'?'Users':'Clock',t===sortBy?I('Check'):'')).join(''));break;
 case 'coinsearch':renderSheet('搜索代币',chunk(I('Search')+'<input id="findcoin" placeholder="币名或合约地址" value="'+esc(search)+'">','field')+gap+btn('searchCoin','查看讨论','primary full'));break;
 case 'rankmode':renderSheet('榜单排序',['当前','峰值'].map(t=>row('rank:'+t,t+'倍数','TrendingUp',rankMode===t?I('Check'):'')).join(''));break;
@@ -168,6 +168,12 @@ function act(action,mode='auto'){
    if(!menu)$('#draft')?.focus({preventScroll:true})
    else $('#overlay [data-do=discussOnly]')?.focus({preventScroll:true})
    return
+ }
+ if(op==='bindCall'){
+   if(sending||!coin()||!supportsCallToken(coin())||type(coin())!==a||d.wallet)return
+   positions[place]=scrollPos()
+   closeMenu()
+   return showMembers('account',{wallet:a})
  }
  if(op==='callMode')return chooseCallMode(a)
  if(op==='dismissAutoCall')return dismissAutoCall()

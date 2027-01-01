@@ -17,7 +17,7 @@
 .xOriginal:before,.attachJump:before{content:"";position:absolute;left:0;width:1px;height:14px;background:var(--line)}
 .linkCard .xToggle:hover,.linkCard .xOriginal:hover,.attachJump:hover{background:var(--hover);color:var(--ok)}
 .linkCard :focus-visible{outline-offset:-2px}
-.xBody{padding:9px;border-top:1px solid var(--line);background:var(--bg)}
+.xBody{padding:9px;border-top:1px solid var(--line);background:var(--card)}
 .xLocal{display:flex;align-items:center;gap:8px;min-width:0}
 .xLocal a{min-width:0;flex:1;color:var(--ink);text-decoration:none}
 .xLocal a:hover{color:var(--ok);text-decoration:underline}

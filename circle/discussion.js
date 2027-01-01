@@ -235,6 +235,7 @@ function contractMatches(refs){
  for(const ref of refs){
    const [hint,address]=ref.split('/')
    for(const chain of hint?[hint]:tokenNets){
+     if(!supportsDiscussion(chain))continue
      const k=contracts.get(chain+'/'+address)
      if(k)matches.add(k)
    }
@@ -466,7 +467,7 @@ document.addEventListener('click',e=>{if(e.target.id==='draft')atOptions()})
 document.addEventListener('keyup',e=>{if(e.target.id==='draft'&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key))atOptions()})
 
 function growInput(){if(window.moderationState?.muted())return;let el=$('#draft');if(!el)return;el.style.height='auto';el.style.height=Math.min(88,Math.max(44,el.scrollHeight))+'px';$('[data-do="send"]').disabled=sending||(!draft().wallet&&!selectedCard(draft())&&!el.value.trim());$('.picker')?.remove();
-const quick=$('.tools .quickCall');if(quick)quick.disabled=sending||!session.marketReady||!el.value.trim();
+const quick=$('.tools .quickCall');if(quick)quick.disabled=sending||(!quick.classList.contains('bindCall')&&(!session.marketReady||!el.value.trim()));
 const d=draft(),refs=messageAddresses(el.value)
 if(d.textRef&&!textAddress(d,refs))delete d.textRef
 if(d.cardCA&&(refs.length||d.manual!==d.cardCA||d.wallet))delete d.cardCA

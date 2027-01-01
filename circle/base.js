@@ -2,9 +2,21 @@
 let roomName='中途客栈'
 const networks=WtpCircleNetworks
 const tokenNets=networks.all,walletNets=tokenNets,netLabel=networks.label
+// The original service knows X Layer addresses but cannot supply holdings.
+const hasChainFeature=(data,feature,chain)=>{
+  const chains=data?.chainFeatures?.[feature]
+  return Array.isArray(chains)&&chains.includes(chain)
+}
+const discussionAvailable=(chain,data)=>tokenNets.includes(chain)&&(chain!=='INK'||hasChainFeature(data,'discussion',chain))
+const supportsDiscussion=chain=>discussionAvailable(chain,session)
+const supportsPortfolio=chain=>networks.legacyWallet.includes(chain)||
+  (networks.portfolio.includes(chain)&&supportsDiscussion(chain)&&hasChainFeature(session,'portfolio',chain))
+// Portfolio availability never opts a wallet into verification.
+const supportsVerification=(chain,data=session)=>networks.legacyWallet.includes(chain)||
+  (networks.verification.includes(chain)&&discussionAvailable(chain,data)&&hasChainFeature(data,'verification',chain))
 const netOption=(c,selected,compact=false)=>'<option value="'+c+'"'+(selected===c?' selected':'')+'>'+(compact?netLabel(c):networks.title(c))+'</option>'
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),I=(n,w=16)=>'<svg class="i" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" aria-hidden="true">'+icons[n]+'</svg>',B=(a,t,c='',title='',disabled=false)=>'<button type="button" data-do="'+a+'" class="'+c+'" '+(title?'title="'+title+'" aria-label="'+title+'"':'')+(disabled?' disabled':'')+'>'+t+'</button>',ic=(a,i,title,w=16)=>B(a,I(i,w),'icon',title),link=(a,t)=>B(a,t,'link'),btn=(a,t,c='primary',d=false)=>B(a,t,c,'',d),row=(a,t,i='',right=I('ChevronRight',14))=>B(a,(i?I(i,17):'')+'<span class="grow ell">'+t+'</span>'+right,'line'),wrap=(a,body,c='card')=>'<div data-do="'+a+'" role="button" tabindex="0" class="'+c+'">'+body+'</div>',chunk=(t,c='')=>'<div class="'+c+'">'+t+'</div>',scroll=t=>chunk(t,'scroll area'),bottom=t=>chunk(t,'bottom'),flex='<div class="grow"></div>',gap=chunk('','gap'),sep=chunk('','sep'),pill=t=>'<span class="badge">'+t+'</span>',mut=t=>'<small>'+t+'</small>',hint=t=>chunk(t,'hint'),sw=v=>'<i class="switch '+(v?'on':'')+'"></i>',check=v=>'<i class="check '+(v?'on':'')+'">'+(v?I('Check',13):'')+'</i>',active=v=>v?'active':'';
-const keys=[],names=[],handles=[],name=k=>tok[k][0],net=k=>tok[k][1],short=k=>tok[k][2],tail=k=>short(k).slice(-4),type=k=>networks.sensitive(net(k))?net(k):'EVM',full=k=>customTokens[k].address,logoSz=(k,s)=>'<span style="--size:'+s+'px">'+logo(k)+'</span>',addr=k=>B('copy:'+k,short(k)+I('Copy',12),'small',customTokens[k]?'复制合约':'复制示例合约'),color=k=>'var(--'+net(k).toLowerCase()+')',chain=k=>'<span class="net '+net(k).toLowerCase()+'">'+netLabel(net(k))+'</span>', pairText=k=>[name(k),quotes.get(k)?.quote].filter(Boolean).join(' ');
+const keys=[],names=[],handles=[],name=k=>tok[k][0],net=k=>tok[k][1],short=k=>tok[k][2],tail=k=>short(k).slice(-4),type=k=>networks.sensitive(net(k))?net(k):'EVM',full=k=>customTokens[k].address,logoSz=(k,s)=>'<span style="--size:'+s+'px">'+logo(k)+'</span>',addr=k=>B('copy:'+k,short(k)+I('Copy',12),'small',customTokens[k]?'复制合约':'复制示例合约'),color=k=>net(k)==='INK'?'var(--chain-ink)':'var(--'+net(k).toLowerCase()+')',chain=k=>'<span class="net '+net(k).toLowerCase()+'">'+netLabel(net(k))+'</span>', pairText=k=>[name(k),quotes.get(k)?.quote].filter(Boolean).join(' ');
 function pairMarkup(symbol,pool,k=''){
  const label=[symbol,pool].filter(Boolean).join(' ')
  return '<span class="tickerPair"'+(k?' data-market-key="'+esc(k)+'"':'')+' title="'+esc(label)+'"><span class="chatSymbol">'+esc(symbol)+'</span>'+(pool?' <small class="chatPool">'+esc(pool)+'</small>':'')+'</span>'

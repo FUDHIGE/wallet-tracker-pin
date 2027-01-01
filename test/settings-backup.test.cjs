@@ -68,7 +68,10 @@ test('设置备份只导出白名单和当前登录群偏好，兼容部分字�
   assert.deepEqual(JSON.parse(raw),structuredClone(api.parse('\uFEFF'+raw)))
   assert.equal(data.sections.rules.rules[0].list,a+' 关注')
   assert.equal(data.sections.rules.rules[0].pinSec,10)
-  assert.equal(data.sections.general.tideTabs.length,5)
+  assert.deepEqual(Array.from(data.sections.general.tideTabs),['watch','rules','signals','compose','circle','chainTools','hotSearch'])
+  const legacy=JSON.parse(raw)
+  legacy.sections.general.tideTabs=legacy.sections.general.tideTabs.slice(0,5)
+  assert.deepEqual(Array.from(api.parse(JSON.stringify(legacy)).sections.general.tideTabs),Array.from(data.sections.general.tideTabs))
   assert.equal(data.sections.group.discussionOnly,true)
   assert.equal(data.sections.resonance.resonanceOptions.windowSec,100)
   state.key=''

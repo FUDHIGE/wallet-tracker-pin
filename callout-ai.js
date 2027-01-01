@@ -99,7 +99,7 @@ const CallAI=(()=>{
     return status(true);
   }
   async function run(m,owner){
-    const token=owner+':'+m.request;
+    const token=JSON.stringify([owner,m.wallet,m.chain,m.ca,m.request]);
     if(m.op==='translate'&&/(?:^|\s)(?:0x)?[a-f\d]{64}(?:$|\s)|\bsk-[a-z\d_-]{16,}|BEGIN .*PRIVATE KEY/i.test(m.text))fail('内容疑似包含密钥，未发送');
     if(m.op==='cancel'){pending.get(token)?.abort();return {}}
     const {cred}=await state();if(!cred)fail('请在快捷喊单设置中解锁 AI');

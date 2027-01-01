@@ -1,0 +1,277 @@
+/* Network cards shared by the ranking picker and per-chain CA entry. */
+#pickNets,#cxChain{display:grid;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.tpChain{height:32px;padding:0 9px;gap:6px;min-width:0;border-radius:7px;font-size:13px;font-weight:580;justify-content:flex-start;color:var(--mut);background:var(--inp);border:1px solid var(--bd)}
+.tpChain i{display:grid;place-items:center;color:var(--card);background:var(--tone);width:13px;height:13px;border-radius:50%;margin-left:auto}
+.tpChain i svg{width:10px;height:10px;stroke-width:3.2}
+.tpChain[aria-pressed=false] i{display:none}
+.tpChain .tbNet{width:17px;height:17px;font-size:10px}
+.tpChain[aria-pressed=false] .tbNet{filter:grayscale(1);opacity:.67}
+.tpChain[aria-pressed=false]:hover:not(:disabled){background:var(--soft);border-color:color-mix(in srgb,var(--mut) 35%,var(--bd));color:var(--fg)}
+.tpChain[aria-pressed=true],.tpChain[aria-pressed=true]:hover:not(:disabled){background:color-mix(in srgb,var(--brand) 14%,var(--card));border-color:color-mix(in srgb,var(--tone) 82%,var(--bd));color:var(--tone);font-weight:680}
+
+.tpChain:disabled{opacity:.78}
+#modal[data-kind="cxEdit"]{width:min(620px,96vw)}
+#cxChain{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:9px}
+#cxChain .tpChain{height:31px}
+#tracePick{width:min(878px,calc(100vw - 22px));max-height:min(770px,calc(100dvh - 24px));font-variant-numeric:tabular-nums;--tpText:light-dark(#456158,#b3c2bc);--tp-pad:17px;border-radius:14px;overscroll-behavior:contain;scrollbar-width:thin;font-size:13px;box-shadow:0 16px 65px #0004}
+#tracePick[open]{display:flex;flex-direction:column}
+#tracePick :where(.tpHead,.tpFoot,.tpLine,#pickBands,#pickRange){display:flex;align-items:center;gap:10px}
+#tracePick .tpHead,#tracePick .tpFoot{flex:none;padding:8px var(--tp-pad)}
+#tracePick .tpHead{padding-block:6px;gap:8px;border-bottom:1px solid var(--bd)}
+#pickClose{height:30px;margin-right:-6px}
+#pickTitle{font-size:17px}
+#pickTitle svg{width:18px;height:18px;color:var(--green)}
+#tracePick .tpSettings{padding:8px var(--tp-pad) 0;flex:none;overflow:auto;max-height:52dvh;scrollbar-width:thin}
+#tracePick .tpLabel{font-size:12px;color:var(--mut);gap:8px;margin-bottom:6px;min-height:20px}
+#tracePick .tpLabel b{font-size:13px;color:var(--fg)}
+#netCount{color:var(--green);margin-right:auto}
+#tracePick .tpLabel i{height:11px;border-left:1px solid var(--border)}
+#tracePick .tpFilters{margin-top:8px;gap:8px}
+#tracePick .tpFilters strong{font-size:13px;font-weight:570}
+#pickBands{min-width:0;border:1px solid var(--bd);background:var(--inp);padding:2px;border-radius:7px}
+#tracePick #pickBands{gap:2px}
+#pickBands button{border-radius:6px;padding:0 10px;font-size:12px;height:23px;color:var(--mut)}
+#pickBands button[aria-pressed=true]{background:var(--pale);color:var(--green);font-weight:650}
+#pickBands button:hover{color:var(--green)}
+#pickCost{margin-left:auto;font-size:11.5px;color:var(--mut);text-align:right;line-height:1.3}
+#pickLoad{color:var(--green);font-weight:600;height:28px;background:var(--pale);border-radius:7px;padding:0 10px;font-size:12px;flex:none}
+#pickLoad:hover:not(:disabled){filter:brightness(1.1)}
+#pickLoad svg{width:15px;height:15px}
+#pickRange{margin-top:10px;color:var(--mut);font-size:12px;flex-wrap:wrap}
+#pickRange input,#pickRange select{width:79px;border:1px solid var(--border);height:30px;background:var(--inp);color:var(--fg);border-radius:7px;padding:0 7px;min-width:0}
+#pickRange select{width:66px}
+#pickRange button{height:30px}
+#tracePick .tpMeta{color:var(--mut);padding:7px var(--tp-pad);font-size:12px;gap:6px;flex:none}
+#pickBatch,.tpQuick button{height:25px;border-radius:6px;font-size:12px}
+#pickBatch{flex:none;gap:5px;padding:0 8px;background:var(--pale);color:var(--green);font-weight:620}
+#pickBatch[aria-expanded=true],#pickBatch:hover:not(:disabled){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--green) 46%,var(--bd))}
+#pickBatch svg{width:15px;height:15px}
+#pickBatch svg:last-child{width:13px}
+#pickBatch[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.tpQuick{display:flex;gap:2px;flex:none}
+.tpQuick button{color:var(--fg);padding:0 8px}
+.tpQuick button:hover:not(:disabled){background:var(--soft);color:var(--green)}
+#pickInfo{margin-left:auto;text-align:right;line-height:1.35;overflow-wrap:anywhere}
+#pickMenu{position:absolute;left:var(--tp-pad);z-index:4;width:208px;border:1px solid var(--border);box-shadow:0 12px 32px #0003,0 2px 6px #0001;border-radius:10px;padding:5px;background:var(--card);overflow:auto;scrollbar-width:thin}
+#pickHint{font-size:11.5px;color:var(--mut);padding:5px 8px 7px}
+#pickMenu button{width:100%;padding:0 8px;justify-content:space-between;font-size:13px;height:30px;border-radius:6px;color:var(--fg)}
+#pickMenu small{font-size:11px;color:var(--green)}
+#pickMenu button:hover:not(:disabled){background:var(--pale)}
+#pickMenu [data-batch=clear]{border-top:1px solid var(--bd);color:var(--mut);margin-top:4px;border-radius:4px}
+#pickMenu [data-batch=clear]:hover:not(:disabled){background:var(--soft);color:var(--fg)}
+#pickAlert{color:var(--gold);font-size:12px;overflow-wrap:anywhere;max-height:49px;overflow:auto}
+#pickAlert:not(:empty){margin-top:7px}
+#pickList{min-height:88px;scroll-padding-top:30px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--border) transparent;border-block:1px solid var(--bd)}
+.tpRow{display:grid;align-items:center;grid-template-columns:16px minmax(0,1fr) 64px 82px 84px 101px 91px;gap:9px;padding:0 var(--tp-pad);min-height:36px;font-size:13px}
+.tpRow>:nth-last-child(-n+4){justify-content:flex-end;text-align:right;white-space:nowrap}
+.tpLabels{position:sticky;top:0;z-index:2;min-height:30px;background:var(--soft);color:var(--mut);font-size:12px}
+.tpLabels button{font-size:12px;gap:3px}
+.tpLabels svg{width:14px;height:14px}
+.tpLabels .sorted{color:var(--green)}
+.tpRow input[type=checkbox]{cursor:pointer;accent-color:var(--green);width:15px;height:15px;margin:0}
+#pickRows label{user-select:none;cursor:pointer;background:linear-gradient(90deg,color-mix(in srgb,var(--wash) 55%,transparent),color-mix(in srgb,var(--wash) 16%,transparent));box-shadow:inset 2px 0 color-mix(in srgb,var(--brand) 78%,var(--bd))}
+#pickRows .tbToken{width:20px;height:20px}
+#pickRows label+label{border-top:1px solid var(--bd)}
+#pickRows label:hover{background:var(--soft)}
+#pickRows label:has(:checked){background:color-mix(in srgb,var(--green) 9%,var(--card))}
+#pickRows label:hover:has(:checked){background:color-mix(in srgb,var(--green) 15%,var(--card))}
+#pickRows label:has(:disabled){cursor:default;opacity:.63}
+.tpName{display:flex;min-width:0;align-items:center;gap:6px}
+.tpName bdi{font-weight:640;white-space:nowrap;min-width:25px;overflow:hidden;text-overflow:ellipsis}
+.tpName small{font-size:11.5px;white-space:nowrap}
+.tpName .tbPool,.tpName .tbPad{flex-shrink:0;max-width:82px}
+.tpTag{color:var(--tone);background:color-mix(in srgb,var(--brand) 14%,var(--card));border-radius:5px;line-height:1.45;font-size:11px;font-weight:650;justify-self:start;padding:1px 5px}
+.tpAge{color:var(--mut);font-size:12.5px}
+.tpValue{font-weight:640}
+.tpEmpty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:14px;color:var(--mut);min-height:min(170px,24dvh)}
+.tpEmpty svg{width:26px;height:26px;color:var(--green)}
+#pickReset{font-size:12px;color:var(--green)}
+#pickOnly{font-size:12px;padding:5px 4px;color:var(--mut);border-radius:7px}
+#pickOnly:before{content:"";width:11px;height:11px;border:1px solid var(--border);background:var(--inp);border-radius:3px}
+#pickOnly[aria-pressed=true]{color:var(--green);background:var(--pale)}
+#pickOnly[aria-pressed=true]:before{background:var(--green);box-shadow:inset 0 0 0 2px var(--pale);border-color:var(--green)}
+#pickSummary b{color:var(--green);font-size:16px}#pickSummary span{color:var(--mut)}
+#tracePick .tpSelection,#pickMode{display:flex;align-items:center;gap:10px}
+#tracePick #pickMode{gap:2px;padding:2px;background:var(--inp);border:1px solid var(--bd);border-radius:7px}
+#pickMode button{height:24px;padding:0 8px;border-radius:5px;font-size:12px;color:var(--mut)}
+#pickMode button[aria-pressed=true]{color:var(--green);background:var(--pale);font-weight:650}
+#pickMode button:hover:not(:disabled){color:var(--green)}
+#pickSummary{line-height:1.3;white-space:nowrap}
+#pickSummary small{display:block;color:var(--mut);font-size:11px}
+#tracePick .tpFoot button{white-space:nowrap}
+@media(max-width:690px){
+ .tpQuick button:is([data-batch="5"],[data-batch="10"]){display:none}
+ #tracePick .tpSelection{gap:6px}
+ #pickMode button{padding:0 6px}
+ #pickReset{display:none}
+}
+@media(max-width:590px){
+ #tracePick .tpFoot{flex-wrap:wrap;gap:5px}
+ #tracePick .tpSelection{flex-basis:100%;justify-content:space-between}
+ #pickSummary{line-height:1.25}
+ #pickSummary small{font-size:10.5px}
+ #pickMode:not([hidden])+#pickSummary{text-align:right}
+ .tpQuick button[data-batch="each"]{display:none}
+}
+@media(max-width:468px){
+ .tpQuick button[data-batch="30"]{display:none}
+}
+@media(max-width:390px){
+ .tpQuick button[data-batch="50"]{display:none}
+ #pickMode button{font-size:11px;padding:0 4px}
+}
+@media(max-height:520px){
+ #tracePick .tpSettings{max-height:36dvh}
+}
+#pickCancel{margin-left:auto;color:var(--mut);height:32px;border-radius:7px;padding:0 15px}
+#pickAdd{height:32px;border-radius:7px;min-width:111px;font-size:13px;padding:0 15px}
+#pickCancel:hover{color:var(--fg)}
+/* Keep the same token identity through the selection, matrix and detail sheet. */
+#cxSource .cxPill{background:var(--wash);border-color:color-mix(in srgb,var(--brand) 36%,var(--bd));box-shadow:inset 3px 0 var(--brand)}
+#cxSource .cxPill:hover{border-color:var(--tone)}
+#cxSource .cxPill .tbToken,#cxGrid .tbToken,#detail .tbToken{width:19px;height:19px}
+#cxSource .cxCoin{max-width:calc(100% - 28px);gap:5px}
+#cxSource .cxCoin bdi{min-width:30px}
+#cxSource .cxCoin .tbPad,#cxSource .cxCoin .tbPool{max-width:80px}
+#cxGrid th.cxAsset{background:var(--wash);box-shadow:inset 0 2px var(--brand)}
+.cxAsset .cxAssetName{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+#detail .metric.cxAsset{background:var(--wash);box-shadow:inset 3px 0 var(--brand);padding-left:12px}
+#detail .cxAsset .metricHead{flex-wrap:wrap;gap:5px}
+#detail .cxAsset .metricHead a{flex-wrap:wrap;min-width:0}
+@media(max-width:775px){
+ #tracePick{--tp-pad:12px}
+ .tpChain{padding-inline:6px;gap:4px;font-size:12px}
+ .tpName .tbPad,.tpName .tbPool{max-width:73px}
+ #pickBands button{padding-inline:7px}
+ #tracePick .tpFilters{gap:6px}
+}
+@media(max-width:685px){
+ #pickNets{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .tpName{flex-wrap:wrap;align-content:center;gap:2px 5px;padding:4px 0}
+ #pickRows .tbToken{width:18px;height:18px}
+ .tpName bdi{min-width:0;max-width:calc(100% - 23px)}
+ .tpName .tbPad,.tpName .tbPool{max-width:min(73px,100%);font-size:10.5px;padding-inline:4px}
+ .tpName small{max-width:100%;font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
+ #pickCost{font-size:11px}
+ #tracePick .tpFilters{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+ #pickBands{grid-column:1/-1;grid-row:2}
+ #pickBands button{flex:1}
+ #pickCost{grid-column:2;grid-row:1}
+ #pickLoad{grid-column:3;grid-row:1;height:25px}
+ #tracePick .tpFoot{gap:6px}
+ #pickCancel,#pickAdd{padding-inline:9px}
+}
+@media(max-width:570px){
+ #tracePick{--tp-pad:10px}
+ #tracePick .tpHead{padding-block:4px;gap:6px}
+ #pickTitle{font-size:16px}
+ #tracePick .tpHead small{font-size:10px}
+ #pickNets,#cxChain{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #tracePick .tpSettings{padding-top:6px}
+ .tpChain .tbNet{width:15px;height:15px}
+ .tpChain,#cxChain .tpChain{height:29px}
+ #pickBands button{font-size:11.5px;padding:0 3px}
+ #tracePick .tpMeta{padding-block:6px;font-size:11px;gap:5px}
+ .tpQuick button,#pickBatch{font-size:11.5px;padding:0 6px;height:24px}
+ #pickRange input{flex:1}
+ .tpTag,.tpLabels button,.tpLabels,.tpAge{font-size:11px}
+ .tpLabels button{gap:0}
+ .tpTag{padding-inline:3px}
+ .tpName .tbPad,.tpName .tbPool{font-size:10px;padding-inline:3px}
+ .tpAge{white-space:normal!important;line-height:1.3}
+ #tracePick .tpFoot{gap:5px;padding-block:7px}
+ #pickSummary small{display:block;font-size:10px;margin:0}
+ #pickReset{display:none}
+ #pickOnly{padding:4px;font-size:11px}
+ #pickCancel{padding-inline:8px;font-size:12px}
+ #pickAdd{min-width:82px;padding:0 9px}
+ #cxSource .cxCoin{padding-left:7px;gap:4px}
+ .cxTitle{gap:3px}
+ .cxTitle h2{font-size:15px}
+ .cxTitle h2 svg{width:13px}
+ .cxTitle .cxFlex{gap:5px}
+ .cxTitle .text{font-size:12px}
+}
+@media(max-width:416px){
+ #pickCancel,.tpQuick [data-batch="10"]{display:none}
+ #pickAdd{margin-left:auto}
+ .tpQuick{gap:0}
+ #pickInfo{font-size:10.5px}
+ #tracePick .tpHead{gap:5px}
+ #pickTitle{font-size:15px}
+ .tpAge,.tpTag,.tpLabels button{font-size:10.5px}
+ .tpLabels svg{width:11px}
+}
+@media(max-width:373px){
+ #tracePick{--tp-pad:8px}
+ #pickTitle svg,.tpQuick [data-batch="5"],.tpName .tbToken{display:none}
+ .tpChain{padding-inline:4px;gap:3px;font-size:11px}
+ #pickBands button{font-size:10.5px}
+ .tpName bdi{max-width:100%}
+ #pickList .tpRow input{width:14px;height:14px}
+ .tpLabels button,.tpTag{font-size:10px}
+ #cxSource .cxCoin .tbPad,#cxSource .cxCoin .tbPool{max-width:38px}
+}
+@media(max-height:680px){
+ #tracePick .tpHead{padding-block:2px}
+ #tracePick .tpFoot,#tracePick .tpMeta{padding-block:5px}
+ #tracePick .tpSettings{padding-top:5px}
+ #tracePick .tpFilters{margin-top:5px}
+}
+
+/* Volume rank filters live only in the picker. */
+#tracePick .tpHead small{font-size:12px;color:var(--mut)}
+#hotTheme{margin-left:auto;height:29px;width:29px}
+#rankFilters{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px}
+#rankFilters .caps,#foldHot{display:grid;grid-template-columns:1fr 1.74fr 1.25fr 1.24fr auto auto;align-items:end;gap:12px}
+#foldHot{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:9px}
+#foldHot[hidden]{display:none}
+#rankFilters :is(label,.capHot){display:grid;gap:4px;color:var(--tpText);font-size:12px;font-weight:500;min-width:0}
+#rankFilters :is(input,select,.values),#moreHot{font:inherit;min-width:0;border:1px solid var(--border);border-radius:7px;color:var(--fg);height:29px;padding-inline:8px;background:var(--inp);width:100%}
+#rankFilters .values{display:flex;align-items:center;padding:0}
+#rankFilters .values input{border:0;height:25px;flex:1;text-align:center;background:transparent;padding:0 4px}
+#rankFilters .values i{color:var(--mut);font-style:normal}
+#rankFilters :is(input,select):focus,#rankFilters .values:focus-within{outline:1px solid var(--green);outline-offset:-1px}
+#rankFilters .values input:focus{outline:none}
+#rankFilters input[aria-invalid=true]{color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+#rankFilters #zeroHot{color:var(--mut);font-size:12px;height:29px}
+#moreHot{color:var(--tpText);font-size:12px;justify-content:center}
+#moreHot span:empty{display:none}
+#moreHot[aria-expanded=true],#moreHot:has(span:not(:empty)){color:var(--green);background:var(--pale);border-color:transparent}
+#moreHot[aria-expanded=true] svg{transform:rotate(180deg)}
+#moreHot svg{width:13px}
+#foldHot p{grid-column:1/-1;color:var(--mut);font-size:11px;margin:-5px 0 0}
+#tracePick .tpLabels button{white-space:nowrap}
+#tracePick .priceCol{font-weight:545}
+#tracePick label .priceCol{color:var(--tpText)}
+@media(max-width:810px){
+ #rankFilters .caps,#foldHot{gap:7px}
+ #tracePick .tpRow{grid-template-columns:16px minmax(0,1fr) 56px 74px 77px 92px 83px;gap:6px}
+ #tracePick .tpName small{display:none}
+}
+@media(max-width:690px){
+ #tracePick .tpRow{grid-template-columns:15px minmax(0,1fr) 55px 64px 76px 90px 76px;gap:4px;font-size:11.5px}
+ #tracePick .tpLabels button{font-size:11px}
+ #tracePick .tpName :is(.tbPool,.tbPad){display:none}
+ #rankFilters .caps{grid-template-columns:.9fr 1.45fr 1fr 1fr}
+ #moreHot{grid-column:1/3}#rankFilters #zeroHot{grid-column:3/5;justify-content:end}
+ #foldHot{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tracePick .tpHead small{font-size:10px}
+}
+@media(max-width:550px){
+ #tracePick{width:calc(100vw - 10px)}
+ #tracePick .tpRow{grid-template-columns:15px minmax(0,1fr) 50px 54px 63px 72px;gap:4px}
+ #tracePick .tpRow>:nth-child(5){display:none}
+ #rankFilters .caps{grid-template-columns:1fr 1.35fr}
+ #rankFilters #moreHot,#rankFilters #zeroHot{grid-column:auto}
+ #tracePick .tpHead small{font-size:0}
+ #tracePick .tpHead small:before{content:"每链前 100";font-size:11px}
+}
+@media(max-width:430px){
+ #tracePick .tpRow{grid-template-columns:15px minmax(0,1fr) 50px 50px 66px}
+ #tracePick .tpRow .priceCol{display:none}
+ #foldHot{grid-template-columns:1fr 1fr}
+ #tracePick .tpSettings{max-height:48dvh}
+ #tracePick .tpAge{white-space:normal;overflow-wrap:anywhere}
+}
+#tracePick .tpChain,#tracePick .tpHead button,#tracePick .tpSettings button,#tracePick .tpFoot button,#tracePick .tpMeta button{transition:none}

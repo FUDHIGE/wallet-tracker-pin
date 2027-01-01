@@ -31,7 +31,7 @@ function showMembers(view,initialPage){
  window.membersUI.destroy()
  const root=$('#page')
  root.replaceChildren()
- window.membersUI.mount({root,session,api,onChange:async()=>establish(await api('/api/me')),onClose:closeMembers,view,initialPage})
+ window.membersUI.mount({root,session,api,onChange:isGate?boot:async()=>establish(await api('/api/me')),onClose:closeMembers,view,initialPage})
  rail();market()
 }
 function closeMembers(){
@@ -40,7 +40,6 @@ function closeMembers(){
  memberView='';market();render(positions[place]??null);sync()
 }
 function resetRoom(){
- globalThis.usageNotice?.stop()
  globalThis.moderationState?.reset()
  xPreview.reset()
  chatAttachments.reset()
@@ -85,8 +84,8 @@ async function reloadGroup(next){
    try{
      if(next.me.ban)await historyCache.pause()
      else if(next.me.status!=='active')await historyCache.purge()
-     else if(session.historyScope===next.historyScope&&next.historyEpoch!==session.historyEpoch)
-       await historyCache.enter(next.historyScope,next.historyEpoch)
+     else if(session.historyScope===next.historyScope&&localHistoryEpoch(next)!==localHistoryEpoch(session))
+       await historyCache.enter(next.historyScope,localHistoryEpoch(next))
    }catch{} // The new document validates access and cache identity again.
  }
  location.reload()
@@ -95,7 +94,12 @@ async function establish(next){
  persist()
  resetRoom()
  session=next
- const usageState=globalThis.WtpUsage?.bind(next,sessionToken)?.catch(()=>{})
+ if(isGate)return platformGate.start(next)
+ if(insidePanel&&(!sessionToken||!session?.xLogin?.handle)){
+   $('#page').innerHTML=hint('请先在插件首页登录 X')
+   return
+ }
+ globalThis.WtpUsage?.bind(next,sessionToken)?.catch(()=>{})
  globalThis.moderationState?.update()
  roomName=next.roomName||(next.me?'群组':'中途客栈')
  document.title=next.me&&next.roomId?roomName+' · 群组':'猫宁古耐 · 群组'
@@ -106,7 +110,6 @@ async function establish(next){
     return
  }
  activeId=session.me.id
- globalThis.usageNotice?.start(next,usageState)
  memberNumber(session.me)
  rail();market()
  await updateState()
@@ -118,14 +121,14 @@ async function logout(){
  await establish(await api('/api/me'))
 }
 async function boot(){
- try{theme=localStorage.getItem('night.light')==='1'}catch{}
+ try{theme=insidePanel?parent.document.documentElement.dataset.theme==='light':localStorage.getItem('night.light')==='1'}catch{}
  document.documentElement.classList.toggle('light',theme)
  minute=Math.floor(Date.now()/60000)+480
  try{await establish(await api('/api/me'))}
  catch(e){
-   if(historyRejected(e))return
+   if(!isGate&&historyRejected(e))return
    setLive(false)
-   $('#page').innerHTML=chunk('暂时无法连接群组'+gap+esc(e.message)+gap+btn('retry','重新连接'),'card')
+   $('#page').innerHTML=chunk((isGate?platformGate.tr('暂时无法验证登录状态','Sign-in is temporarily unavailable'):'暂时无法连接群组')+gap+esc(e.message)+gap+btn('retry',isGate?platformGate.tr('重新连接','Reconnect'):'重新连接'),'card')
  }
 }
 document.addEventListener('compositionstart',e=>{if(e.target.id==='draft')composing=true})

@@ -22,7 +22,7 @@ const WtpPreferences=(()=>{
   .prefs input::-webkit-inner-spin-button{appearance:none}
   .prefs input[role=switch]{appearance:none;background:var(--hov);border:1px solid var(--bd);border-radius:12px;width:30px;height:18px;cursor:pointer;display:grid;align-items:center;padding:2px}
   .prefs input[role=switch]::after{content:'';width:12px;height:12px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0003}
-  .prefs input[role=switch]:checked{background:#20bf75}
+  .prefs input[role=switch]:checked{background:var(--ok)}
   .prefs input[role=switch]:checked::after{transform:translateX(12px)}
   .prefs .layout-mode{display:flex;gap:4px;flex-wrap:wrap}
   .prefs .layout-mode button{height:26px;padding:0 8px}
@@ -37,8 +37,8 @@ const WtpPreferences=(()=>{
   @container(max-width:278px){.prefs .bar{padding:7px 2px}.prefs .bar button{padding-inline:6px}.prefs .bar .link{padding-inline:2px}}
   @container(max-width:224px){.prefs .bar button{font-size:11px;padding-inline:3px}}
   .prefs button:hover{background:var(--hov);border-color:var(--mut)}.prefs button:disabled{opacity:.45;cursor:default}
-  .prefs .primary{background:#29d586;color:#072216;border-color:transparent;font-weight:700;padding:0 13px}
-  .prefs .primary:hover{background:#56e29f}
+  .prefs .primary{background:light-dark(#153f34,#73e0b8);color:light-dark(white,#14241e);border-color:transparent;font-weight:700;padding:0 13px}
+  .prefs .primary:hover{background:light-dark(#1e5344,#8ceac8)}
   .prefs .link{background:none;color:var(--mut);border:0;margin-right:auto}
   .prefs .warn{color:var(--danger);margin-top:4px}.prefs .warn:empty{display:none}
   .prefs .tone{flex:1}

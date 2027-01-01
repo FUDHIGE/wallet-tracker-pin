@@ -2,7 +2,7 @@
 const WtpRoster = (() => {
   const families = ['sol','evm'];
   const keys={sol:'rosterSol',evm:'rosterEvm'};
-  const uuid=/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:@(sol|evm|bsc|eth|base|robinhood|xlayer|arbitrum|hyperevm|arc|stable|avalanche|elysium|megaeth|monad))?$/i;
+  const uuid=/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:@(sol|evm|bsc|eth|base|robinhood|xlayer|ink|arbitrum|hyperevm|arc|stable|avalanche|elysium|megaeth|monad))?$/i;
   const groupId=/^[\w-]{1,60}(?:@[\w-]{1,18})?$/;
   const clean=(s,n)=>typeof s==='string'?s.replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,n):'';
   const family=a=>typeof a!=='string'?'':/^0x[\da-f]{40}$/i.test(a)?'evm':

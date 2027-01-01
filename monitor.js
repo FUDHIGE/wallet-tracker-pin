@@ -33,7 +33,7 @@ const WtpMonitor = (() => {
   const colors = new Map(Object.entries({bsc:'#f0b90b',sol:'#9945ff',base:'#0052ff',eth:'#627eea',
     arbitrum:'#28a0f0',optimism:'#ff4257',polygon:'#8247e5',avalanche:'#e84142',monad:'#967aff',
     robinhood:'#acf966',arc:'#668cff',stable:'#26bd9d',elysium:'#ca76ff',megaeth:'#79bedf',
-    hyperevm:'#50e3c2',xlayer:'#b7c1cd',linea:'#62d8ed',tron:'#f3484e'}));
+    hyperevm:'#50e3c2',xlayer:'#b7c1cd',ink:'#7132f5',linea:'#62d8ed',tron:'#f3484e'}));
   function selected() {
     try {
       const data=JSON.parse(localStorage.getItem('chain-multi-select')||'null');
@@ -223,10 +223,10 @@ const WtpMonitor = (() => {
     .edge::before{content:"";display:block;width:3px;height:26px;border-radius:4px;background:var(--grip,#85929c);opacity:.42;transition:opacity .12s}
     .edge:is(:hover,:focus-visible,.resizing)::before{opacity:1;background:#2bd586}
     .size-tip{position:absolute;left:50%;transform:translateX(-50%);top:-2px;z-index:3;background:#1b242a;color:#ecf2f4;white-space:nowrap;padding:5px 9px;border-radius:7px;font:600 11.5px/16px system-ui;pointer-events:none;box-shadow:0 1px 5px #0002}
-    .board{--bg:#0d0f12;--card:#15181d;--bd:#272d34;--fg:#e8ecf1;--mut:#9aa4b2;--hov:#222831;--in:#1b1f25;--ok:#42dc8b;--danger:#ff758b;--flap:#967aff;--four:#6cff32;color-scheme:dark;
+    .board{--bg:light-dark(#f4f6f5,#111716);--card:light-dark(#fff,#1b2221);--bd:light-dark(#e3e8e6,#303936);--fg:light-dark(#151d1c,#f2f5f4);--mut:light-dark(#62706b,#a2b0ab);--hov:light-dark(#edf1ef,#252d2b);--in:var(--hov);--ok:light-dark(#007a58,#64e3b2);--danger:light-dark(#bd2342,#ff8293);--flap:light-dark(#7b59ff,#967aff);--four:#6cff32;color-scheme:dark;
       background:var(--bg);color:var(--fg);font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
       border:1px solid var(--bd);border-radius:14px;box-shadow:0 12px 18px #0003,0 3px 6px #0001;overflow:hidden;container-type:inline-size;-webkit-font-smoothing:antialiased}
-    .board.light{--bg:#f4f5f7;--card:#fff;--bd:#dfe3ea;--fg:#14171c;--mut:#626e7c;--hov:#e8ecf1;--in:#f0f2f6;--ok:#08794a;--danger:#bc2543;--flap:#7b59ff;color-scheme:light}
+    .board.light{color-scheme:light}
     [hidden]{display:none!important}
     svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     button{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--mut);background:none;min-width:25px;height:26px;padding:0 4px;border:0;border-radius:7px;cursor:pointer}
@@ -243,7 +243,7 @@ const WtpMonitor = (() => {
     .count{font-size:11px;color:var(--ok);font-weight:650;background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:6px;padding:2px 6px}
     .body{padding:0 8px 8px;display:grid;gap:7px;overflow-y:auto;max-height:min(68vh,var(--space,68vh));scrollbar-width:thin;scrollbar-color:var(--bd) transparent;overscroll-behavior:contain}
     .empty{padding:12px 6px;background:var(--card);border-radius:9px;color:var(--mut);text-align:center;font-size:12px}
-    article{min-width:0;--surface:var(--card);border:1px solid color-mix(in srgb,var(--edge) 55%,var(--bd));border-left:3px solid var(--edge);border-radius:12px;background:var(--surface);padding:9px 9px 10px 10px;box-shadow:0 1px 0 #ffffff06 inset}
+    article{min-width:0;--surface:color-mix(in srgb,var(--edge,var(--ok)) 6%,var(--card));border:1px solid color-mix(in srgb,var(--edge) 55%,var(--bd));border-left:3px solid var(--edge);border-radius:12px;background:var(--surface);padding:9px 9px 10px 10px;box-shadow:0 1px 0 #ffffff06 inset}
     article.flap{--surface:color-mix(in srgb,var(--flap) 16%,var(--card));--pad:#cebfff}
     article.four{--surface:color-mix(in srgb,var(--four) 12%,var(--card));--pad:#a0fc79}
     .light .four{--pad:#28630c}.light .flap{--pad:#6336b8}
@@ -251,8 +251,10 @@ const WtpMonitor = (() => {
     .line{padding:6px 8px 5px 10px;min-height:40px;background:linear-gradient(90deg,color-mix(in srgb,var(--edge) 11%,transparent),transparent 77%)}
     .title{flex:1 1 0;min-width:0;gap:5px}
     .trade{display:flex;align-items:center;min-width:0;max-width:100%;gap:5px;color:inherit;text-decoration:none;border-radius:4px;flex-wrap:wrap;row-gap:3px;outline-offset:2px}
-    a.trade:hover .symbol,a.trade:focus-visible .symbol{text-decoration:underline;text-underline-offset:3px}
-    a.trade:focus-visible{outline:2px solid var(--ok)}
+    button.trade{justify-content:flex-start;height:auto;padding:0;text-align:left}
+    button.trade:hover .symbol,button.trade:focus-visible .symbol{text-decoration:underline;text-underline-offset:3px}
+    button.trade[aria-busy]{cursor:progress}
+    .switch-error{font-size:12px;color:var(--danger);margin:4px 8px}
     .asset{flex:1 1 105px;max-width:max-content}
     .details{flex:none;max-width:100%;flex-wrap:wrap;row-gap:3px}
     .details .badge{max-width:88px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -439,7 +441,7 @@ const WtpMonitor = (() => {
       board.style.setProperty('--space','50vh');board.style.boxShadow='none';
       header.hidden=true;
       shadow.append(make('style','',`
-        .board{border:none;background:none;border-radius:0}
+        .board{border:none;background:none;border-radius:0;--bg:var(--tide-bg);--card:var(--tide-card);--bd:var(--tide-line);--fg:var(--tide-text);--mut:var(--tide-muted);--hov:var(--tide-field);--ok:var(--tide-accent);--danger:var(--tide-danger)}
         .body{padding:0;max-height:none;overflow:visible}
         .board:has(.prefs:not([hidden])){height:100%}
         .board .prefs{height:100%;max-height:none}
@@ -620,16 +622,19 @@ const WtpMonitor = (() => {
         const [ink,day]=R.shades(c.chain);
         chain.style.setProperty('--ink',ink);chain.style.setProperty('--day',day);
         const url=R.tokenUrl(c.chain,c.ca);
-        const trade=make(url?'a':'span','trade');
+        const trade=make(url?'button':'span','trade');
         if(url){
-          trade.href=url;trade.target='_self';trade.rel='noreferrer noopener';
+          trade.type='button';
+          const error=make('div','switch-error');
+          error.setAttribute('role','status');error.hidden=true;
           let navigationAttempt = 0;
-          // 普通点击始终交给页面路由，历史卡片也不降级为浏览器整页导航。
+          // 没有原生链接的默认跳转，即使路由暂不可用也保留当前文档。
           trade.addEventListener('click',async e=>{
             if(e.isTrusted&&!e.defaultPrevented)globalThis.WtpUsage?.record('active','resonance_open');
-            if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+            if(e.defaultPrevented||e.button!==0)return;
             e.preventDefault();
             const attempt=++navigationAttempt;
+            error.hidden=true;
             trade.setAttribute('aria-busy','true');
             trade.title='正在切换代币…';
             let result;
@@ -637,7 +642,13 @@ const WtpMonitor = (() => {
             if(attempt!==navigationAttempt)return;
             trade.removeAttribute('aria-busy');
             trade.title=result?.ok||result?.reason==='superseded' ? c.symbol+' · 打开 GMGN 交易页' : '暂未完成站内切换，点击重试';
+            if(!mount&&!result?.ok&&result?.reason!=='superseded'){
+              error.textContent=trade.title;
+              error.hidden=false;
+              setTimeout(()=>{if(attempt===navigationAttempt)error.hidden=true},3600);
+            }
           });
+          if(!mount)node.append(error);
           trade.setAttribute('aria-label','在 GMGN 查看 '+api.chainLabel(c.chain)+' 代币 '+c.ca);
         }
         asset.append(chain,logo,sym);trade.append(asset,details);title.append(trade);
@@ -930,10 +941,12 @@ const WtpMonitor = (() => {
         config={...config,resonanceOptions:value};dirty=scan=refresh=true;
       }
     };
-    async function restore(){
+    async function restore(merge=false){
       if(!canStore()||reading)return;
       const epoch=generation;
-      loading=reading=true;dbState='读取中';lastRead=Date.now();
+      reading=true;
+      if(!merge){loading=true;dbState='读取中';}
+      lastRead=Date.now();
       try{
         let after=null;
         do{
@@ -950,7 +963,7 @@ const WtpMonitor = (() => {
         }while(after);
         dbState='本地缓存';
       }catch{if(epoch===generation)dbState='仅内存';}
-      finally{if(epoch===generation){dirty=refresh=true;loading=reading=false;}}
+      finally{if(epoch===generation){dirty=true;if(!merge)refresh=true;loading=reading=false;}}
     }
     function flush(force=false){
       if(!canStore())return;
@@ -978,8 +991,17 @@ const WtpMonitor = (() => {
     }
     function onHide(){if(active){saveNotes();flush(true);}}
     window.addEventListener('pagehide',onHide);
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)onHide();});
+    // The previous tab flushes on hide. Merge after it has had a chance to
+    // commit. Preserve this tab's live cards, hidden state and alert warmup.
+    let syncTimer;
+    document.addEventListener('visibilitychange',()=>{
+      clearTimeout(syncTimer);
+      if(document.hidden){onHide();return;}
+      scan=true;
+      syncTimer=setTimeout(()=>{if(active&&!document.hidden)restore(true);},650);
+    });
     function reset(){
+      clearTimeout(syncTimer);
       if(active)flush(true);
       clearTimeout(saveTimer);saveTimer=null;
       notes.clear();changedNotes.clear();notesDirty=false;expiry=Infinity;
@@ -1025,10 +1047,14 @@ const WtpMonitor = (() => {
       for(const [k,t] of warming)if(t<=now)warming.delete(k);
       for(const [k,t] of missing)if(now-t>30000)missing.delete(k);
     }
-    function needHistory(warm){
+    let nextHistory=0;
+    function needHistory(warm,hasRows=true){
       if(!active || !rosterData.size)return false;
       if(!warm && afterWarm){afterWarm=false;scan=true;}
-      if(!scan)return false;
+      // Off-screen trades can arrive after initial hydration. Recheck the
+      // loaded list on a bounded cadence even when the roster hasn't changed.
+      if(!scan&&(!hasRows||now<nextHistory))return false;
+      nextHistory=hasRows?now+(document.hidden?20000:6000):0;
       scan=false;return true;
     }
     function observe(row,it,fresh){

@@ -11,7 +11,7 @@
   // A route can change before its market header. Require an independent
   // same-chain contract link and an unambiguous buy/sell pair. No UI events.
   const explorers={BSC:'bscscan.com',ETH:'etherscan.io',BASE:'basescan.org',SOL:'solscan.io',RBH:'robinhoodchain.blockscout.com',
-    ARBITRUM:'arbiscan.io',AVALANCHE:'snowtrace.io',MONAD:'monadscan.com',HYPEREVM:'hyperevmscan.io',MEGAETH:'mega.etherscan.io'}
+    ARBITRUM:'arbiscan.io',AVALANCHE:'snowtrace.io',MONAD:'monadscan.com',HYPEREVM:'hyperevmscan.io',MEGAETH:'mega.etherscan.io',INK:'explorer.inkonchain.com'}
   // GMGN renders its help and gift icons as private-use text inside the
   // label and the value. Decorative SVG titles can also contain words.
   function headerText(el){

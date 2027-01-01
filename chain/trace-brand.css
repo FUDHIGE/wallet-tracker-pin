@@ -1,0 +1,20 @@
+/* Scoped to chain/trace.html. Keep intrinsic sizes even in compact rows. */
+.tbNet,.tbToken{
+  width:19px;height:19px;box-sizing:border-box;display:inline-grid;place-items:center;flex:none;
+  border-radius:50%;overflow:hidden;font:750 11px/1 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  box-shadow:inset 0 0 0 1px #fff2;vertical-align:middle;letter-spacing:0;
+}
+.tbNet>svg{width:90%;height:90%;stroke:none;fill:currentColor}
+.tbToken{
+  width:24px;height:24px;position:relative;color:var(--asset);
+  background:color-mix(in srgb,var(--asset) 12%,var(--wash));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--asset) 30%,transparent)
+}
+.tbToken .tbNet{width:100%;height:100%}
+.tbToken>img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.tbPad,.tbPool{
+  display:inline-block;vertical-align:middle;border-radius:5px;padding:1px 5px;line-height:1.45;
+  white-space:nowrap;font-size:11px;font-weight:620;max-width:10ch;text-overflow:ellipsis;overflow:hidden;
+  color:var(--asset,var(--tone,var(--mut)));background:color-mix(in srgb,currentColor 12%,transparent)
+}
+.tbPool{color:light-dark(#205f96,#92ccff)}

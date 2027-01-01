@@ -6,6 +6,7 @@ function env(origin='https://gmgn.ai'){
  const dom=new JSDOM('<div id="__next"></div>',{url:origin+a,runScripts:'outside-only'});
  const w=dom.window,ctx=dom.getInternalVMContext(),calls=[];
  const router={pathname:'/[chain]/token/[token]',asPath:a,isReady:true,replace(){},async push(path){calls.push(path);w.history.pushState({},'',path);return true}};
+ w.navigation=new w.EventTarget();
  w.next={router};
  for(const f of ['config.js','token-navigation.js','bridge.js'])vm.runInContext(read(f),ctx,{filename:f});
  return {w,router,calls,go:url=>vm.runInContext('TrackerBridge',ctx).navigateToken(url),close:()=>w.close()};
@@ -17,6 +18,14 @@ test('无成交行可直接切换，页面对象与 timeOrigin 保持不变，�
   assert.equal((await e.go(b)).ok,true);assert.equal(e.calls.length,1);
   assert.equal((await e.go(c)).ok,true);assert.equal(e.w.location.pathname,c);
   assert.equal(e.w.document,doc);assert.equal(e.w.performance.timeOrigin,origin);
+ }finally{e.close()}
+});
+test('没有整页跳转保护时保留原页面',async()=>{
+ const e=env();try{
+  delete e.w.navigation;
+  assert.equal((await e.go(b)).reason,'unavailable');
+  assert.equal(e.w.location.pathname,a);
+  assert.equal(e.calls.length,0);
  }finally{e.close()}
 });
 test('全局入口不可用时使用当前 React RouterContext',async()=>{

@@ -26,7 +26,7 @@ let session=null,memberView='portal',roomMembers=[]
       if(id!==generation)return
       if(!sessionToken){send('signedOut');return}
       const ticket=sessionToken
-      const info=await api('/api/me?view=settings')
+      const info=await api('/api/me?view=settings&platform=1')
       if(id!==generation||ticket!==sessionToken)return
       if(!info?.me){await replaceTicket(ticket,'');send('signedOut');return}
       session=info
@@ -40,10 +40,20 @@ let session=null,memberView='portal',roomMembers=[]
   }
   const applyTheme=light=>document.documentElement.classList.toggle('light',!!light)
   applyTheme(parent.document.documentElement.dataset.theme==='light')
-  window.addEventListener('message',e=>{
+  window.addEventListener('message',async e=>{
     if(e.source!==parent||e.origin!==location.origin||e.data?.circle!=='settings')return
     const {action,light}=e.data
     if(action==='theme'){applyTheme(light);return}
+    if(action==='logout'){
+      const ticket=sessionToken
+      try{
+        await sessionReady
+        if(!ticket||ticket!==sessionToken)return status()
+        await api('/api/logout',{})
+        if(!sessionToken){reset();send('signedOut')}
+      }catch{send('logoutFailed')}
+      return
+    }
     if(action==='refresh'&&!view){reset();void status();return}
     if(action==='back'){back();return}
     if(!session?.me||session.platformAdmin!==true||view||!['product','platform','ops'].includes(action))return

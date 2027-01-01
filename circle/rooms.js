@@ -367,7 +367,7 @@ function openGroups(start = 'list', settingsBack = null) {
         const applying = ['pending','rejected'].includes(room.status)
         const text = applying
           ? '本次申请将结束，已用的邀请码不会恢复。再次申请需要新的邀请码。'
-          : '退出后将无法查看本群消息，原有发言和战绩留在本群。加入其他群需重新审核。'+
+          : '退出后将无法查看本群消息，原有发言和战绩留在本群。加入其他群需要新的邀请码。'+
             (session.me.ban?'临时封禁仍然有效，到期后可使用新邀请码重新申请。':room.status==='suspended' ? '原群的停用记录仍然有效。' : '重新加入本群需要新的邀请码。')
         target = room
         return confirm('leave',leaveLabel(),text,room.name,'confirmLeave',applying?'确认'+leaveLabel().slice(0,2):'确认退出',start==='leave'?'close':'list')

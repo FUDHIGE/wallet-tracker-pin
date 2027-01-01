@@ -69,10 +69,23 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   const tab = sender.tab?.id;
   if (sender.id !== chrome.runtime.id || !Number.isInteger(tab) || sender.frameId !== 0 ||
       sender.origin !== 'https://gmgn.ai') return;
+  if(!['publishSol','readSol','notify'].includes(m?.type))return;
+  if(globalThis.WtpAccess){
+    WtpAccess.ok().then(ok=>{
+      if(!ok)return reply(null)
+      if(m.type!=='notify')return solSession(m,sender).then(reply,()=>reply(null))
+      enqueueNotification(m,tab);reply(true)
+    }).catch(()=>reply(null))
+    return true
+  }
   if (m?.type === 'publishSol' || m?.type === 'readSol') {
     solSession(m, sender).then(reply, () => reply(null));
     return true;
   }
+  enqueueNotification(m,tab);
+});
+globalThis.WtpAccess?.on(ok=>{if(!ok){clearTimeout(timer);pending.clear()}});
+function enqueueNotification(m,tab){
   if (m?.type !== 'notify' ||
       typeof m.ruleId !== 'string' || !m.ruleId || typeof m.title !== 'string' ||
       typeof m.body !== 'string' || !Number.isSafeInteger(m.count) || m.count < 1) return;
@@ -88,7 +101,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   const count = (groups.get(m.ruleId)?.count || 0) + m.count;
   groups.set(m.ruleId, { title, body, count });
   flush();
-});
+}
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;

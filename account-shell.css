@@ -1,0 +1,4 @@
+html.mnLocked body>:not(#mnLogin){display:none!important}
+html.mnLocked,html.mnLocked body{margin:0!important;padding:0!important;min-height:100vh!important;width:100%!important;min-width:0!important;background:#0f1816!important}
+html.mnLocked[data-theme=light],html.mnLocked[data-theme=light] body{background:#fbfdfc!important}
+html.mnLocked body{color:#899b93}

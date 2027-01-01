@@ -25,7 +25,10 @@
     const value=file.sections[key]
     switch(key){
       case 'rules':return t(value.rules.length+' 个提醒组',value.rules.length+' alert groups')
-      case 'watch':return t(value.pveWallets.length+' 个钱包',value.pveWallets.length+' wallets')
+      case 'watch':{
+        const count=new Set(value.pveWallets.map(w=>w.address)).size
+        return t(count+' 个钱包',count+(count===1?' wallet':' wallets'))
+      }
       case 'resonance':return t('监控条件、布局和浮窗','Monitoring criteria and layout')
       case 'callout':return t('浮窗时长、自动显示和附图','Popup timing, visibility and images')
       case 'general':return t('含标签顺序','Includes tab order')

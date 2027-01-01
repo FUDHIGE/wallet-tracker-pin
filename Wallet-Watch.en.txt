@@ -1,20 +1,43 @@
-Morning Goodnight · GMGN Extension Toolkit V2.9.0
+Morning Goodnight · GMGN Extension Toolkit | v2.9.1
 Wallet Watch
 
-Open the side panel and choose Settings → Language → English. Keep global monitoring and Wallet Watch on. If you are upgrading, follow QUICKSTART.en.txt first. Wallet Watch runs in regular Chrome windows. Both panels start docked. Each remembers its own position. Closing the sidebar leaves monitoring on and keeps floating panels in place.
+Sign in with X in a regular Chrome window. Turn on global monitoring and Wallet Watch. See QUICKSTART.en.txt for installation. The sidebar and floating view share your watchlist. Closing the sidebar does not turn off monitoring.
 
-Add a wallet
-Choose + to paste a public address or GMGN wallet URL, or search your local list. Check the selected chain. Wallet Watch supports Solana, BSC, Ethereum, Base, Robinhood, Arbitrum, HyperEVM, Arc, Stable, Avalanche and Elysium. You can also share X Layer, MegaETH, Monad and TRON links in group chat. One 0x address can appear on several networks. Add each network separately. Keep the GMGN tracking feed open to receive trades. You can see the latest trade without connecting an API. Click a name for wallet details or a token for its chart.
+Add a wallet and choose networks
+• In the sidebar, only the wallet list scrolls. Connection status and API settings stay just above the version number.
+• Select + and paste a public address or GMGN wallet URL, or search your local list. Check any preselected network. Choose one or more EVM networks and select Add wallet. Existing entries for one address appear on one card. Adding the same address again keeps existing networks and adds new ones.
+• Supported EVM networks are BSC, Ethereum, Base, Robinhood, Arbitrum, HyperEVM, Arc, Stable, Avalanche, Elysium, X Layer and Ink. Solana addresses appear separately.
+• Edit changes watched networks. Deselecting a network and saving stops monitoring it and removes its local history and token picks. The ••• menu moves the entire card or removes the wallet on all watched networks.
+• Expand the card. Choose All or pick one network to filter the view. Filters do not stop monitoring other watched networks. Click a name for wallet details or a token for its chart on that network.
+• Each card shows the latest known buy or sell in the current view and its network. Keep the GMGN tracker open. Adding a wallet here does not follow it on GMGN. When signing is unavailable or locked, Wallet Watch only shows trades read from the tracker. Once unlocked, it can check trades through the API as quota allows. It keeps the newer record and retains the last known trade if a check fails.
 
-Optional holdings
-Open API settings to see position value, PnL and ROI. Value is the USD value held by this wallet. The default list shows the top three tokens by value. Use the token picker to choose up to three. Review filters if positions seem missing. Transfers can affect cost and returns. With the API unlocked, refreshes target five seconds (30 seconds when collapsed) while a GMGN tab or the watch panel is visible. A visible GMGN tab keeps the queue running when you close the sidebar. Browser sleep, additional pages and API throttling can cause delays.
+GMGN API settings
+Holdings and P&L require a GMGN API key and its matching signing key. Saving a key and plan alone does not start Wallet Watch API checks. If this profile already has working credentials, including an older independent set, unlock them to continue.
 
-Set up a new connection
-1. Choose Set up GMGN API. Enter an independent local password of at least eight characters twice. Generate your public key.
-2. Copy the full public key into the API key form at https://gmgn.ai/ai and prefer read-only access where available. Return to the extension with the API key. You can resume an unfinished setup from API settings.
-3. Enter your API key and local password. Check the test network and public address. Verify the connection and allow access to https://openapi.gmgn.ai/ when prompted.
+Use an existing key and signing file
+1. Open GMGN API settings in Wallet Watch. If you saved your key and plan in On-chain tools, go to step 2. Otherwise enter your GMGN API key and choose your actual plan.
+2. Select the matching GMGN API signing file. The extension accepts the official CLI’s keypair.pem or an unencrypted PKCS#8 PEM file (Ed25519 or RSA). Never select a blockchain wallet private key or enter a recovery phrase.
+3. Set a separate local unlock password of at least eight characters. Check the test network and public wallet address, then select Verify & connect. Allow access to https://openapi.gmgn.ai/ if Chrome asks. A manually entered test address is not added to the watchlist.
 
-Use an existing connection
-Unlock saved credentials or choose Connect existing API to import your GMGN API key and its matching GMGN API signing file. The API key alone cannot restore the signing file. Never provide a wallet private key or recovery phrase. Keep the signing file and password private. If you use the optional file lookup instructions, share only the instructions.
+First setup or lost signing file
+1. Start GMGN API setup, set a local password and generate a key pair on this device. Copy the entire public key, including the first and last lines.
+2. Sign in at https://gmgn.ai/ai and create an API key. Paste the public key in the public key field. Prefer read-only access if available. Keep the private signing key on your device.
+3. Copy the new API key, return to the extension, enter the key, choose your plan and enter your local password. Check the test network and public address, then select Verify & connect.
+• An API key cannot recover a lost signing key. If you can unlock the saved credentials, you can keep using them without the original file. If verification fails, check the key pair, permissions, IP allowlist, computer clock and rate limits.
 
-If the list is empty, check the network, the global and panel switches, and the GMGN feed. If holdings are missing, check the API status and filters. See QUICKSTART.en.txt for installation and the other panels.
+Unlock or replace credentials
+• Unlock again after restarting the browser or after eight hours. Select Lock to end the session and return to web trades only.
+• Wallet Watch and On-chain tools share the key and plan. Replacing or deleting the key in either tool changes or stops On-chain queries and pauses holdings linked to the old key. The encrypted signing key is kept. Restore the previous API key and unlock, or verify a matching signature for the new key. Independent credentials are not migrated automatically.
+• Selecting “Clear holdings credentials” removes the local signing credentials and pending key pairs but keeps the shared key and plan. To revoke a key, use GMGN after checking which tools still use it.
+
+Holdings and P&L
+• The All view ranks visible positions by USD value across networks. The top three appear by default. View all shows the rest. Identical symbols and contract addresses remain separate by network. Totals include every position passing the filters. Overall return is total P&L divided by cumulative buy cost. Unavailable totals show —.
+• Failed networks and networks awaiting their first result are excluded from combined totals. Use Retry for the affected network after any cooldown. Select that network to see the last complete snapshot, if available, with its timestamp. During pagination, the previous complete snapshot may remain visible.
+• On one network, use the token count to pick up to three tokens, hide positions or restore automatic ranking. Picks only change the short list. Review filters for airdrops, abnormal positions and transfer-only balances. Transfers can affect cost and returns.
+
+Quota and privacy
+• Both tools share quota when using the same key. Free, Plus and Pro pace requests at 5, 20 and 50 weight units per second. Choosing a plan does not buy a subscription. Additional networks, pages, retries and trade checks consume quota. GMGN sets actual limits and fees.
+• With monitoring enabled and holdings unlocked, a visible GMGN tab or watch panel keeps the queue active. Refreshes target five seconds, or 30 seconds when only a folded panel is visible. Throttling, additional networks or browser sleep can cause delays. Check the displayed update time.
+• Requests go directly to GMGN and may include the network, public address, API key and request signature. Morning Goodnight does not receive your personal keys. The signing file and password stay on this device. Never provide a wallet private key or recovery phrase. Keep local browser profiles separate on shared computers.
+• The shared API key is encrypted locally with a non-exportable AES-GCM key in this Chrome profile. No separate password is required. Anyone using the same profile may still use it. The unlock password protects the signing key and independent credentials. The extension does not export private signing keys it generates. If you forget the password, import the original file again or set up a new key pair.
+• The watchlist and latest web trades stay in this browser profile. API snapshots and supplemental trade checks are cached in memory. Switching GMGN accounts does not isolate the local list.

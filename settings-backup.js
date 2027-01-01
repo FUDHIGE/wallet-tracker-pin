@@ -3,7 +3,7 @@
 (()=>{
   'use strict'
   const format='wallet-tracker-pin/settings',version=1,maxBytes=4*1024*1024
-  const tabs=['rules','signals','watch','compose','circle']
+  const tabs=['rules','signals','watch','compose','circle','chainTools','hotSearch']
   const tones=['ding','twin','chime','drop','wood','coin','marimba','glass','sweep','radar','harp','bubble','tick','alert']
   const fields=['rules','resonanceOptions','resonanceLayout','resonancePopped',
     'pveWallets','pvePopped','callCfg','theme','volume','wtpLanguage','displayDensity','tideTabs']
@@ -59,6 +59,14 @@
     requireValue(result.columns!==2||result.width>=420)
     return result
   }
+  function tabOrder(value){
+    const order=list(oneOf(tabs),tabs.length)(value)
+    // Earlier v1 backups contain all five original tabs, in the user's order.
+    if(!order.includes('chainTools'))order.push('chainTools')
+    if(!order.includes('hotSearch'))order.push('hotSearch')
+    requireValue(order.length===tabs.length)
+    return order
+  }
   function wallet(value){
     const net=value?.net
     const address=checked(a=>typeof a==='string'&&a!==''&&Pv.addr(net,a)===a)
@@ -72,7 +80,7 @@
     callout:record({auto:bool,picture:bool,seconds:oneOf([10,15,30,60])}),
     general:value=>shape(value,{...(Object.hasOwn(value??{},'displayDensity')?{displayDensity:oneOf(['auto','compact','comfort','large'])}:{}),
       theme:oneOf(['auto','light','dark']),volume:range(0,1),wtpLanguage:oneOf(['auto','zh-CN','en']),
-      tideTabs:v=>{requireValue(v?.length===tabs.length);return list(oneOf(tabs),tabs.length)(v)}}),
+      tideTabs:tabOrder}),
     group:record({discussionOnly:bool})
   }
   function validate(b){
@@ -124,6 +132,7 @@
     const local=chrome.storage.local
     const before=read.length?await local.get(read):{}
     const patch={...rules,...resonance,...general}
+    if(general)patch.tideOrder18=true
     if(watch){
       const previous=new Map((before.pveWallets??[]).map(w=>[w.id,w]))
       patch.pveWallets=watch.pveWallets.map(w=>{

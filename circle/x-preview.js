@@ -10,6 +10,27 @@ const xPreview=(()=>{
     profile:{css:'xProfileCard',name:'用户资料',jump:'在 X 查看主页'},
     web:{css:'webPost',name:'网页预览',jump:'打开原网页'}
   }
+  // A clickable link is not permission to send its URL to the preview service.
+  // Enforce the same gate at render time and just before making the request.
+  function publicHttps(raw){
+    if(typeof raw!=='string'||!/^https:\/\//i.test(raw))return
+    const u=chatLinks.urlOf(raw)
+    if(!u||u.protocol!=='https:'||u.port||u.hostname.length>253||
+       u.hostname.split('.').some(label=>!/^[a-z0-9][a-z0-9-]{0,62}$/i.test(label))||
+       /\.(?:alt|invalid|test|example|\d+)$/i.test(u.hostname))return
+    return u
+  }
+  function webTarget(raw){
+    const u=publicHttps(raw)
+    if(!u||u.href.length>2048||/[?#]/.test(u.href))return
+    // Do not forward embedded URLs, encoded queries or multiply encoded paths.
+    let path
+    try{path=decodeURIComponent(u.pathname)}catch{return}
+    if(/[?#\\\u0000-\u001f\u007f]|%[a-f0-9]{2}|https?:|\/\//i.test(path))return
+    return u
+  }
+  const previewable=r=>r.kind==='web'?!!webTarget(r.url):
+    (r.kind==='post'||r.kind==='profile')&&!!publicHttps(r.url)
   const folded=new Set(),draftOpen=new Set(),entries=new Map(),cache=new Map(),pending=new Map(),draftIds=new WeakMap()
   const visible=new Set(),running=new Set()
   const expandedFor=key=>key.startsWith('m')?!folded.has(key):draftOpen.has(key)
@@ -99,7 +120,7 @@ const xPreview=(()=>{
     }).join('')
   }
   function message(s,id){
-    const found=links(s).filter(r=>kinds[r.kind])
+    const found=links(s).filter(previewable)
     // Preserve inline references when links are part of a sentence. For a
     // trailing group of links, display only the cards, never dangling separators.
     if(!found.length)return {html:inline(s),cards:''}
@@ -125,7 +146,7 @@ const xPreview=(()=>{
   function compose(d){
     const slot=$('.composer .xSlot')
     if(!slot)return
-    const found=links(d.value).filter(r=>kinds[r.kind])
+    const found=links(d.value).filter(previewable)
     let row=draftIds.get(d)
     if(!found.length&&!row&&!slot.childElementCount)return
     const stamp=JSON.stringify(found.map(original))
@@ -146,12 +167,17 @@ const xPreview=(()=>{
   }
   async function load(r){
     if(r.kind==='web'){
-      const url=new URL(r.url);url.hash=''
+      const url=webTarget(r.url)
+      if(!url)throw Error()
       const p=await api('/api/web-preview',{url:url.href})
-      if(typeof p?.url!=='string'||!chatLinks.urlOf(p.url)||!/^https?:\/\//i.test(p.url)||typeof p.title!=='string'||typeof p.description!=='string')throw Error()
-      return {url:p.url,title:p.title.slice(0,320),description:p.description.slice(0,800),icon:raster(p.icon),image:raster(p.image)}
+      const final=publicHttps(p?.url)
+      if(!final||typeof p.title!=='string'||typeof p.description!=='string')throw Error()
+      // Only the final host is shown. Do not cache redirect paths or parameters.
+      return {url:final.origin,title:p.title.slice(0,320),description:p.description.slice(0,800),icon:raster(p.icon),image:raster(p.image)}
     }
+    if(!previewable(r))throw Error()
     const profile=r.kind==='profile'
+    if(profile ? !validXHandle(r.handle) : !/^[1-9]\d{0,19}$/.test(r.id))throw Error()
     const p=await (profile?api('/api/profile-preview',{handle:r.handle}):api('/api/post-preview',{id:r.id}))
     if(!validXHandle(p.handle)||typeof p.name!=='string')throw Error()
     const avatar=/^https:\/\/pbs\.twimg\.com\/(?:profile_images\/\d+|sticky\/default_profile_images)\/[\w-][\w.-]*\.(?:png|jpe?g|webp|gif)$/i.test(p.avatar)?p.avatar:''
@@ -196,6 +222,7 @@ const xPreview=(()=>{
   }
   async function hydrate(root,manual){
     const {key,kind,xId:id,handle,url}=root.dataset
+    if(!manual&&(kind==='web'||root.dataset.auto!=='x'||!key.startsWith('m')))return
     if(!expandedFor(key)||entries.get(key)?.loading)return
     const loading={loading:true}
     entries.set(key,loading)

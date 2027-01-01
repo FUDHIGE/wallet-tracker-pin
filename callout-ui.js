@@ -2,42 +2,67 @@
   'use strict';
   if(window!==window.top||chrome.extension.inIncognitoContext)return;
   const ext=location.protocol==='chrome-extension:',embedded=ext&&!!globalThis.Tide,desk=embedded||ext&&location.pathname==='/callout.html';
+  if(!ext&&globalThis.WtpCallout?.connected?.())return;
   const ask=async(op,args={})=>{
     const r=await chrome.runtime.sendMessage({callModule:1,op,...args});
     if(!r?.ok)throw Error(r?.message||'请刷新页面后重试');
     return r.data;
   };
   const addr=a=>/^0x[\da-f]{40}$/i.test(a)&&!/^0x0+$/i.test(a);
+  const keyOf=token=>CallNet.key(token?.chain,token?.ca);
+  const family=CallNet.chains.length===1?CallNet.label(CallNet.chains[0]):'EVM';
+  // A token-specific URL is never allowed to fall back to a same-address token.
+  function hashTarget(){
+    const hash=location.hash.slice(1);
+    if(!hash||hash==='ai')return '';
+    const split=hash.lastIndexOf(':');
+    return split>0&&CallNet.key(hash.slice(0,split),hash.slice(split+1))||'invalid';
+  }
   let cfg={},recent=new Map(),started=Date.now()/1000;
   async function config(){
     const {callCfg,enabled}=await chrome.storage.local.get(['callCfg','enabled']);
     const previous=cfg;
-    cfg={...callCfg,on:callCfg?.on!==false&&addr(callCfg?.wallet)&&enabled!==false};
-    if(!cfg.on||cfg.wallet!==previous.wallet){recent.clear();started=Date.now()/1000;hide(true)}
+    cfg={...callCfg,on:globalThis.WtpContentAccess?.open!==false&&callCfg?.on!==false&&addr(callCfg?.wallet)&&enabled!==false};
+    if(!cfg.on||!previous.on||cfg.wallet!==previous.wallet){recent.clear();started=Date.now()/1000;hide(true)}
   }
   function logoURL(raw){
     if(typeof raw!=='string'||raw.length>512)return '';
     const url=raw.startsWith('//')?'https:'+raw:raw;
     return /^https:\/\/(?:[\w-]+\.)*gmgn\.ai\//i.test(url)?url:'';
   }
+  globalThis.WtpContentAccess?.on(()=>config().catch(()=>{}));
   const hook={
-    matches:w=>!!cfg.on&&w?.net==='bsc'&&typeof w.address==='string'&&w.address.toLowerCase()===cfg.wallet,
+    connected:()=>!!chrome.runtime?.id,
+    monitoring:()=>!!cfg.on&&globalThis.WtpContentAccess?.open===true,
+    matches:w=>!!cfg.on&&!!CallNet.normalize(w?.net)&&typeof w.address==='string'&&w.address.toLowerCase()===cfg.wallet,
     pick:async(w,ca,symbol,logo)=>{
-      if(!hook.matches(w))return;
+      if(!hook.matches(w)||!CallNet.address(ca))return;
+      const wallet=cfg.wallet,chain=CallNet.normalize(w.net),key=CallNet.key(chain,ca);
+      ca=ca.toLowerCase();
       try{
-        await ask('pick',{wallet:cfg.wallet,ca:ca.toLowerCase(),symbol,logo:logoURL(logo)});
-        if(embedded){Tide.show('compose');await open(ca,true)}
+        const data=await ask('pick',{wallet,chain,ca,symbol,logo:logoURL(logo)});
+        if(!data?.saved||wallet!==cfg.wallet)return;
+        if(embedded){Tide.show('compose');await open(key,true)}
         else if(ext){
-          const r=await ask('desk',{ca});
+          const r=await ask('desk',{ca,chain});
           if(r?.inline&&new URLSearchParams(location.search).get('side')!=='1')window.close();
-        }else await open(ca,true);
+        }else await open(key,true);
       }catch(e){console.warn('喊单面板未打开',e.message)}
     },
     observe:(t,findLogo)=>{
-      if(!cfg.on||typeof t?.maker!=='string'||t.chain!=='bsc'||t.maker?.toLowerCase()!==cfg.wallet||!addr(t.base_address)||t.timestamp<Date.now()/1000-3600)return;
+      let chain=CallNet.normalize(t?.chain);
+      if(!chain&&(!t?.chain||t.chain==='evm')&&Array.isArray(t?.calloutNetworks))
+        chain=CallNet.normalize(t.calloutNetworks[0]);
+      // A recycled GMGN row can briefly show a new link and the previous trade.
+      // Any explicit chain disagreement must be resolved before de-duplication.
+      if(t?.calloutAddressConflict)return;
+      if(t?.calloutNetworks!==undefined&&(!Array.isArray(t.calloutNetworks)||
+         t.calloutNetworks.some(n=>CallNet.normalize(n)!==chain)))return;
+      if(!cfg.on||typeof t?.maker!=='string'||!chain||t.maker?.toLowerCase()!==cfg.wallet||!addr(t.base_address)||
+         !Number.isFinite(t.timestamp)||t.timestamp<=Date.now()/1000-86400)return;
       const ca=t.base_address.toLowerCase();
       const id=!t.id||t.id===':'+t.maker?t.timestamp+'|'+t.amount_usd:t.id;
-      const key=ca+'|'+id+'|'+t.side;
+      const key=CallNet.key(chain,ca)+'|'+id+'|'+t.side;
       // A logo can load after its trade. A repeated trade only fills missing artwork.
       const prev=recent.get(key);
       if(prev?.logo)return;
@@ -50,8 +75,8 @@
       recent.set(key,{logo,at:Date.now()});
       if(prev&&!logo)return;
       if(recent.size>4000)recent.delete(recent.keys().next().value);
-      ask('trade',{wallet:cfg.wallet,maker:t.maker.toLowerCase(),chain:'bsc',ca,id,side:t.side,symbol:t.symbol,usd:t.amount_usd,ts:t.timestamp,logo,
-        silent:!!prev||t.timestamp<started-1}).catch(()=>recent.delete(key));
+      ask('trade',{wallet:cfg.wallet,maker:t.maker.toLowerCase(),chain,ca,id,side:t.side,symbol:t.symbol,usd:t.amount_usd,ts:t.timestamp,logo,
+        silent:!!prev||t.timestamp<=started}).catch(()=>recent.delete(key));
     }
   };
   globalThis.WtpCallout=hook;
@@ -73,8 +98,8 @@
   });
   host.style.cssText=desk?'display:block;min-width:0':'all:initial!important;display:none!important;position:fixed!important;z-index:2147483646!important;top:78px!important;right:18px!important;width:min(365px,calc(100vw - 30px))!important';
   root.innerHTML=`<style>
-    :host{--bg:#171a1e;--ink:#edf1f3;--soft:#23282e;--line:#30363d;--dim:#a9b3bf;--accent:#6ae1ab;--act:#143429;--field:#101216;color-scheme:dark}
-    :host([light]){--bg:#fff;--ink:#182723;--soft:#eef3f2;--line:#dce5e1;--dim:#58716a;--accent:#137952;--act:#e3f7ed;--field:#f7faf9;color-scheme:light}
+    :host{--bg:light-dark(#fff,#1b2221);--ink:light-dark(#151d1c,#f2f5f4);--soft:light-dark(#edf1ef,#252d2b);--line:light-dark(#e3e8e6,#303936);--dim:light-dark(#62706b,#a2b0ab);--accent:light-dark(#007a58,#64e3b2);--act:color-mix(in srgb,var(--accent) 10%,var(--bg));--field:light-dark(#f4f6f5,#111716);color-scheme:dark}
+    :host([light]){color-scheme:light}
     *{box-sizing:border-box}article{background:var(--bg);border:1px solid var(--line);border-radius:16px;color:var(--ink);font:13px/1.5 -apple-system,"PingFang SC",sans-serif;padding:16px;box-shadow:0 12px 34px #0002;max-height:calc(100dvh - 94px);overflow:auto;overscroll-behavior:contain}
     :host([desk]) article{max-height:none;box-shadow:none}
     [hidden]{display:none!important}header,.line,.actions,.coin,label{display:flex;align-items:center;gap:8px}header,.line{justify-content:space-between}header{font-size:15px;margin-bottom:12px}header b{flex:1}button,textarea{font:inherit;color:inherit}button{background:var(--soft);border:0;padding:7px 10px;border-radius:9px;cursor:pointer;font-weight:550}button:disabled{opacity:.48;cursor:default}button:enabled:hover{filter:brightness(1.1)}button:focus-visible,textarea:focus{outline:2px solid var(--accent)}
@@ -88,7 +113,7 @@
     .under{margin:6px 0 10px;min-height:22px}.plain{background:none;color:var(--accent);font-size:12px;padding:3px}
     input{accent-color:var(--accent);margin:0}#preview{width:28px;height:28px;object-fit:contain;border-radius:7px}
     .actions{margin:12px 0 8px}.actions button{padding:11px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-    #send{flex:1;background:#65dba5;color:#092a1e;font-weight:700}#target{margin-top:8px}#result:not(:empty){margin-top:8px;color:var(--accent)}#count.bad{color:#ff807c}#gear{white-space:nowrap}#close{font-size:19px;line-height:1;padding:5px 8px}
+    #send{flex:1;background:#65dba5;color:#092a1e;font-weight:700}#target{margin-top:8px}#result:not(:empty){margin-top:8px;color:var(--accent)}#count.bad{color:light-dark(#bd2342,#ff8293)}#gear{white-space:nowrap}#close{font-size:19px;line-height:1;padding:5px 8px}
     #receipt{display:flex;align-items:center;gap:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:11px 14px;box-shadow:0 8px 28px #0002;font:13px/1.5 -apple-system,"PingFang SC",sans-serif}
     #summary{flex:1;overflow-wrap:anywhere}#again,#dismiss{flex:none}#dismiss{padding:2px 5px;font-size:17px}
     #empty{padding:20px 5px;line-height:1.9}a{color:var(--accent);text-decoration:none}#file{max-width:100%}
@@ -98,6 +123,7 @@
       --bg:var(--card);--ink:var(--fg);--soft:var(--in);--line:var(--bd);--dim:var(--mut);
       --accent:var(--ok);--primary:var(--cta);--on:var(--contrast)
     }
+    :host([inline]) #list:not(:empty){border-color:color-mix(in srgb,light-dark(#946000,#f0b90b) 29%,var(--line))}
     :host([inline]) article{padding:0;background:none;border:0;border-radius:0;overflow:visible;max-height:none;box-shadow:none}
     :host([inline]) header{display:none}
     button,.actions button,#ai,#gear{padding:0 6px;border-radius:6px;line-height:16px;min-height:24px;font-size:12px;font-weight:500}
@@ -136,12 +162,19 @@
     #mediaRow{font-size:12px;min-height:36px;gap:4px}
     #mediaRow label{flex:1;gap:4px}
     #mediaRow #preview{width:19px;height:19px;border-radius:50%}
-    #listTitle{font-size:12px;color:var(--dim);margin:3px 0 6px}
+    #listTitle{font-size:12px;color:var(--dim);margin:3px 0 6px;flex-wrap:wrap}
     #listTitle small{font-size:11px}
     .actions{margin:12px 0 0;justify-content:space-between;gap:6px}
     #target{margin:0;text-align:left}
     #target.bound:before{content:"";display:inline-block;vertical-align:2px;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:5px}
     #check{overflow-wrap:anywhere}
+    #reviewCA{white-space:normal;overflow-wrap:anywhere;user-select:all}
+    #chainLabel{max-width:42%;overflow-wrap:anywhere}
+    @media(max-width:395px){
+      :host([inline]) #coinHead{flex-wrap:wrap;row-gap:3px}
+      :host([inline]) #ca{order:1;flex-basis:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+      :host([inline]) #ca:before{content:attr(data-chain) " · "}
+    }
     #check p{white-space:pre-wrap;margin:10px 0}
     #check small{display:block;line-height:1.55;color:var(--dim)}
     #confirmPicture{width:52px;border-radius:8px}
@@ -247,12 +280,12 @@
 </style>
   <div id="receipt" hidden><span id="summary" role="status"></span><button class="plain" id="again" hidden>打开</button><button id="dismiss" aria-label="关闭提示" title="关闭提示">×</button></div>
   <article>
-   <header><b>快捷喊单</b><small>BSC</small><button id="gear" class="plain">设置</button><button id="close" aria-label="收起并保留草稿" title="收起并保留草稿">×</button></header>
+   <header><b>快捷喊单</b><small id="chainLabel"></small><button id="gear" class="plain">设置</button><button id="close" aria-label="收起并保留草稿" title="收起并保留草稿">×</button></header>
    <div id="empty"><b id="emptyTitle"></b><span id="emptyHint"></span><div id="emptyFoot"><button id="start"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg><span id="startLabel">设置喊单</span></button><button id="emptyAi"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8ZM19 2v6m-3-3h6"/></svg><span>AI 设置</span></button></div></div>
    <section hidden>
     <div id="writing">
      <div id="composeBox">
-      <div class="line"><i id="tokenMark"></i><b id="symbol"></b><span id="ca"></span><a id="link" target="_blank" rel="noopener noreferrer" title="仅打开币页，不提交" aria-label="打开 Pump 币页">↗</a></div>
+      <div class="line" id="coinHead"><i id="tokenMark"></i><b id="symbol"></b><span id="ca"></span><a id="link" target="_blank" rel="noopener noreferrer" title="仅打开币页，不提交" aria-label="打开 Pump 币页">↗</a></div>
       <textarea rows="3" maxlength="500" aria-label="喊单内容" placeholder="写下你的观点，可直接发布原文"></textarea>
       <div class="line under"><button id="ai">✦ AI 翻译润色</button><button class="plain" id="restore" hidden>↶ 恢复原文</button><button id="aiSettings" class="plain" title="AI 设置" aria-label="AI 设置"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4l1-2h4l1 2 2 1 3 .2 2 3.5-1.6 2v2.6l1.6 2-2 3.5-3 .2-2 1-1 2h-4l-1-2-2-1-3-.2-2-3.5 1.6-2v-2.6L2 8.7l2-3.5L7 5zM16 12a4 4 0 1 0-8 0 4 4 0 1 0 8 0"/></svg><span>AI 设置</span></button><small id="count">0 / 240</small></div>
      </div>
@@ -260,7 +293,7 @@
      <input id="file" hidden type="file" accept="image/png,image/jpeg,image/webp">
     </div>
    </section>
-   <div id="chooser"><div class="line" id="listTitle">选择代币<small>近 24 小时</small></div><div id="list"></div>
+   <div id="chooser"><div class="line" id="listTitle">选择代币<small id="historyScope" data-verbatim></small></div><div id="list"></div>
    <div class="actions"><button id="target"></button><button id="review" disabled>预览喊单　›</button></div></div>
    <div id="check" hidden>
     <b id="reviewTitle"></b><small id="reviewCA"></small><p id="reviewText"></p><img hidden id="confirmPicture" alt="发布配图">
@@ -270,9 +303,41 @@
    <div id="result" role="status"></div><button hidden class="plain" id="ack">我已在 Pump 确认上条发布成功</button><button hidden class="plain" id="reopenDraft">已核对未发布，恢复编辑</button>
   </article>`;
   const $=id=>root.getElementById(id),input=root.querySelector('textarea'),section=root.querySelector('section');
+  const badge=embedded&&document.getElementById('callChainTag');
+  if(badge){
+    const narrow=matchMedia('(max-width:395px)');
+    const sync=()=>{badge.style.display=narrow.matches?'none':''};
+    narrow.addEventListener('change',sync);sync();
+  }
+  function displayChain(token){
+    const value=CallNet.label(token?.chain)||family;
+    $('chainLabel').textContent=value;
+    $('ca').dataset.chain=value;
+    if(badge)badge.textContent=value;
+  }
+  const legacyLabel=()=>globalThis.WtpLang?.en?'Legacy record':'旧版记录';
+  function historyScope(){
+    const en=globalThis.WtpLang?.en,scope=$('historyScope');
+    scope.textContent=en?'Last 24h · Recorded locally':'近 24 小时 · 本机已记录';
+    scope.title=en?'Only buys observed in GMGN tracking during this browser session. Up to 40 tokens and the latest 512 buys per token. Older totals without timestamps are excluded.':
+      '仅统计本次浏览器会话在 GMGN 追踪页读到的买入。最多显示 40 个代币，每币保留最近 512 笔。旧版缺少成交时间的买入不计入笔数。';
+    for(const el of root.querySelectorAll('.legacyTrade'))el.textContent=legacyLabel();
+  }
+  historyScope();globalThis.WtpLang?.listen?.(historyScope);
   let showing=false,hover=false,lock=false,timer,epoch=0,selection=null,base=null,order=[],images=new Map(),incoming=null;
   const display=x=>{host.style.setProperty('display',x?'block':'none','important');showing=x};
-  let receiptTimer,review=null;
+  let receiptTimer,expiryTimer,review=null,uploadFor=null,pendingKey='';
+  function scheduleExpiry(items){
+    clearTimeout(expiryTimer);
+    const at=Math.min(...items.map(x=>x.expiresAt));
+    if(!Number.isFinite(at))return;
+    const expire=()=>{
+      if(!showing||document.hidden||compact())return;
+      if(lock||review||selection?.req){expiryTimer=setTimeout(expire,2000);return}
+      open().catch(()=>{});
+    };
+    expiryTimer=setTimeout(expire,Math.max(50,at*1000-Date.now()+20));
+  }
   if(embedded){
     host.setAttribute('inline','');
     const sync=()=>host.toggleAttribute('light',document.documentElement.dataset.theme==='light');
@@ -295,7 +360,7 @@
     $('reviewText').textContent='';$('confirmPicture').removeAttribute('src');
   }
   function validPreview(){
-    return review&&selection===review.s&&review.text===input.value.trim()&&review.image===($('attach').checked?selection.image:'')&&
+    return review&&selection===review.s&&review.key===keyOf(selection)&&review.text===input.value.trim()&&review.image===($('attach').checked?selection.image:'')&&
       base.target?.binding===review.binding&&base.target?.id===review.tabId&&selection.revision===review.revision;
   }
   $('editAgain').onclick=()=>{closePreview();input.focus()};
@@ -305,10 +370,10 @@
     const origin=embedded?(await chrome.tabs.query({active:true,currentWindow:true}))[0]:null;
     if(s!==selection||!s.ready||$('review').disabled||lock||embedded&&Tide.page()!=='compose')return;
     if(embedded&&!origin?.id){msg('请在当前窗口打开一个标签页');return}
-    review={s,revision:s.revision,text:input.value.trim(),image:$('attach').checked?s.image:'',binding:base.target?.binding,tabId:base.target?.id,originTab:origin?.id,originWindow:origin?.windowId};
+    review={s,key:keyOf(s),revision:s.revision,text:input.value.trim(),image:$('attach').checked?s.image:'',binding:base.target?.binding,tabId:base.target?.id,originTab:origin?.id,originWindow:origin?.windowId};
     $('writing').hidden=$('chooser').hidden=true;$('check').hidden=false;
     $('reviewTitle').textContent='预览喊单 · $'+s.symbol.replace(/^\$/,'');
-    $('reviewCA').textContent='BSC · '+s.ca;
+    $('reviewCA').textContent=CallNet.label(s.chain)+' · '+s.ca;
     $('reviewText').textContent=review.text;
     $('confirmPicture').hidden=!review.image;if(review.image)$('confirmPicture').src=review.image;
     $('reviewDestination').textContent=base.target?'Pump 标签页 '+base.target.id:'请先返回编辑，绑定 Pump 标签页。';
@@ -321,10 +386,10 @@
   function receipt(s,kind,text){
     const pending=kind==='pending',done=kind==='posted';
     clearTimeout(timer);clearTimeout(receiptTimer);epoch++;hover=false;
-    if(incoming?.ca===s.ca)incoming=null;
+    if(incoming?.key===keyOf(s))incoming=null;
     root.activeElement?.blur();
     root.querySelector('article').hidden=true;$('receipt').hidden=false;
-    $('summary').textContent='$'+s.symbol.replace(/^\$/,'')+' · '+text;
+    $('summary').textContent=CallNet.label(s.chain)+' · $'+s.symbol.replace(/^\$/,'')+' · '+text;
     $('again').hidden=pending;$('again').textContent=done?'再写一条':kind==='unknown'?'核对':'查看草稿';
     $('dismiss').hidden=desk||pending;
     $('again').onclick=()=>{
@@ -337,9 +402,9 @@
   function msg(text){$('result').textContent=text||''}
   function hide(reset=false){
     if(desk&&!reset)return;
-    clearTimeout(timer);clearTimeout(receiptTimer);
+    clearTimeout(timer);clearTimeout(receiptTimer);clearTimeout(expiryTimer);
     if(!desk){display(false);hover=false}
-    if(reset){closePreview();expand();epoch++;selection=null;order=[];section.hidden=true;images.clear();input.value='';$('list').replaceChildren()}
+    if(reset){closePreview();expand();epoch++;selection=null;uploadFor=null;incoming=null;order=[];section.hidden=true;images.clear();input.value='';$('list').replaceChildren()}
   }
   function timeout(){
     clearTimeout(timer);
@@ -375,7 +440,7 @@
     if(selection!==s||lock||(!manual&&s.image))return;
     const src=cn.toDataURL('image/png');
     if(src.length>=250000)throw Error('图片过大');
-    s.image=src;images.set(s.ca,src);$('attach').checked=manual||!!cfg.picture;refresh();
+    s.image=src;images.set(keyOf(s),src);$('attach').checked=manual||!!cfg.picture;refresh();
   }
   // Custom attachments never replace the token image.
   const failedLogos=new Map();
@@ -400,28 +465,35 @@
   }
   function rows(){
     const list=$('list');list.replaceChildren();
-    for(const ca of order){
-      const v=base.items.find(x=>x.ca===ca);if(!v)continue;
+    for(const key of order){
+      const v=base.items.find(x=>keyOf(x)===key);if(!v)continue;
+      const {ca}=v;
       const b=document.createElement('button'),left=document.createElement('span'),name=document.createElement('b'),small=document.createElement('small'),amount=document.createElement('small');
-      name.textContent=v.symbol;small.textContent=ca.slice(0,7)+'…'+ca.slice(-5);
+      name.textContent=CallNet.label(v.chain)+' · '+v.symbol;
+      b.title=CallNet.label(v.chain)+' · '+ca;
+      small.textContent=ca.slice(0,7)+'…'+ca.slice(-5);
       const separator=document.createElement('span'),tradeCount=document.createElement('span');
       separator.className='separator';separator.textContent=' · ';
-      tradeCount.className='tradeCount';tradeCount.textContent=v.side==='pve'?'PVE 持仓':v.count+' 笔买入';
+      tradeCount.className='tradeCount';
+      if(v.legacy){
+        tradeCount.classList.add('legacyTrade');tradeCount.dataset.verbatim='';
+        tradeCount.textContent=legacyLabel();
+      }else tradeCount.textContent=v.count?v.count+' 笔买入':'PVE 持仓';
       small.append(separator,tradeCount);
       if(v.side==='sell')small.append(' · 最近卖出');
       amount.textContent=(v.usd!=null?'$'+v.usd.toFixed(2)+String.fromCharCode(10):'')+new Date(v.ts*1000).toLocaleTimeString(globalThis.WtpLang?.locale||'zh-CN',{hour:'2-digit',minute:'2-digit'});
-      const mark=document.createElement('i');drawLogo(mark,v);b.append(mark);left.append(name,small);b.className='coin';b.setAttribute('aria-pressed',String(ca===selection?.ca));b.append(left,amount);
-      b.onclick=()=>{if(!lock&&ca!==selection?.ca)choose(v)};list.append(b);
+      const mark=document.createElement('i');drawLogo(mark,v);b.append(mark);left.append(name,small);b.className='coin';b.setAttribute('aria-pressed',String(key===keyOf(selection)));b.append(left,amount);
+      b.onclick=()=>{if(!lock&&key!==keyOf(selection))choose(v)};list.append(b);
     }
   }
-  const ref=s=>({ca:s.ca,wallet:s.wallet});
+  const ref=s=>({chain:s.chain,ca:s.ca,wallet:s.wallet,desk:s.desk});
   async function choose(item){
-    closePreview();cancel();
-    const s=selection={...item,wallet:cfg.wallet,ready:false,original:'',image:images.get(item.ca)};
+    closePreview();cancel();pendingKey='';displayChain(item);
+    const s=selection={...item,wallet:cfg.wallet,desk:base.desk,ready:false,original:'',image:images.get(keyOf(item))};
     msg('');const scroll=$('list').scrollTop;rows();$('list').scrollTop=scroll;section.hidden=false;input.value='';$('ca').textContent=item.ca.slice(0,6)+'…'+item.ca.slice(-4);$('ca').title=item.ca;
     $('symbol').textContent='$'+item.symbol.replace(/^\$/,'');$('symbol').title=item.symbol;
     drawLogo($('tokenMark'),item);
-    $('link').href='https://pump.fun/coin/'+item.ca+'?chain=bsc';
+    $('link').href=CallNet.url(item.chain,item.ca);
     $('attach').checked=!!s.image&&!!cfg.picture;refresh();
     try{
       const data=await ask('load',ref(s));if(selection!==s)return;
@@ -435,34 +507,40 @@
       }
     }catch{if(selection===s)msg('草稿读取失败，请重新打开')}
   }
-  async function open(ca,force=false,notify=false){
+  async function open(wanted=pendingKey,force=false,notify=false){
     if(lock||embedded&&Tide.page()!=='compose')return;
     if(showing&&compact()&&!force&&!notify)return;
     const ver=++epoch;
     const state=await ask('state');
     if(ver!==epoch||lock)return;
-    if(base?.c.wallet!==state.c.wallet)hide(true);
+    if(base?.c.wallet!==state.c.wallet||base?.desk!==state.desk)hide(true);
+    state.items=state.items.filter(item=>keyOf(item));
     base=state;cfg=state.c;
+    scheduleExpiry(state.items);
     if(!host.isConnected)(desk?document.getElementById('editor'):document.body).append(host);
     if(desk)host.setAttribute('desk','');
     if(!desk)host.toggleAttribute('light',!document.documentElement.classList.contains('dark')&&getComputedStyle(document.body).colorScheme==='light');
     if(!desk&&!cfg.on){hide(true);return}
     const minimized=compact();
     expand();
-    const keep=!minimized&&showing&&selection&&state.items.some(x=>x.ca===selection.ca)&&!force&&(hover||input.value||root.activeElement||selection.req||!notify);
-    const all=state.items.map(x=>x.ca);
+    const keep=!minimized&&showing&&selection&&state.items.some(x=>keyOf(x)===keyOf(selection))&&!force&&(hover||input.value||root.activeElement||selection.req||!notify);
+    const all=state.items.map(keyOf);
     order=keep?[...order.filter(x=>all.includes(x)),...all.filter(x=>!order.includes(x))]:all;
     display(true);
     $('empty').hidden=!!all.length;
     $('chooser').hidden=!all.length||!!review;
-    $('emptyTitle').textContent=cfg.on?'等待 BSC 成交':'设置你的喊单钱包';
-    $('emptyHint').textContent=cfg.on?'保持 GMGN 钱包追踪页开启，或从贴身盯防的持仓详情选择代币。':'填写 Pump.fun 的 BSC 交易地址，开启监测后，近 24 小时买入的代币会出现在这里。';
+    $('emptyTitle').textContent=cfg.on?'等待 '+family+' 成交':'设置你的喊单钱包';
+    $('emptyHint').textContent=cfg.on?'保持 GMGN 钱包追踪页开启，或从贴身盯防的持仓详情选择代币。':'填写 Pump.fun 的 '+family+' 交易地址，开启监测后，近 24 小时买入的代币会出现在这里。';
     $('emptyFoot').classList.toggle('needs-wallet',!cfg.on);
     $('startLabel').textContent=cfg.on?'喊单设置':'设置喊单钱包';
     if(embedded)document.getElementById('quickSwitch').checked=cfg.requested!==false;
-    if(!all.length){closePreview();$('ack').hidden=$('reopenDraft').hidden=true;selection=null;section.hidden=true;rows();msg('');$('target').textContent='';return}
+    if(!all.length||(!keep&&wanted&&!all.includes(wanted))){
+      closePreview();cancel();selection=null;pendingKey=wanted;section.hidden=true;input.value='';displayChain(null);rows();
+      $('review').disabled=true;$('ack').hidden=$('reopenDraft').hidden=true;
+      msg(wanted?'未找到该网络的代币记录，请重新选择':'');$('target').textContent='';return;
+    }
     if(keep){
-      const updated=state.items.find(v=>v.ca===selection.ca);
+      const updated=state.items.find(v=>keyOf(v)===keyOf(selection));
       drawLogo($('tokenMark'),updated);
       const scroll=$('list').scrollTop;rows();$('list').scrollTop=scroll;refresh();timeout();
       const s=selection;
@@ -476,7 +554,7 @@
       }
       return;
     }
-    await choose(state.items.find(x=>x.ca===ca)||state.items[0]);
+    await choose(wanted?state.items.find(x=>keyOf(x)===wanted):state.items[0]);
     $('list').querySelector('[aria-pressed=true]')?.scrollIntoView?.({block:'nearest'});
   }
   function save(){
@@ -515,8 +593,11 @@
   $('ai').onclick=e=>{if(e.isTrusted)ai()};
   $('restore').onclick=()=>{input.value=selection.original;selection.original='';save();refresh();msg('')};
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(input.value);msg('已复制，尚未发布')}catch{input.select();msg('请按 ⌘C 或 Ctrl+C 复制')}};
-  $('select').onclick=()=>$('file').click();
-  $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)try{await picture(f,selection,true)}catch(e){msg(e.message)}};
+  $('select').onclick=()=>{uploadFor=selection;$('file').click()};
+  $('file').onchange=async()=>{
+    const f=$('file').files[0],s=uploadFor;uploadFor=null;$('file').value='';
+    if(f&&s&&selection===s)try{await picture(f,s,true)}catch(e){if(selection===s)msg(e.message)}
+  };
   $('attach').onchange=refresh;
   $('gear').onclick=settings;$('gear').hidden=desk;$('close').hidden=desk;$('close').onclick=()=>hide();
   input.oninput=()=>{cancel();msg('');save();refresh();timeout()};
@@ -557,7 +638,7 @@
       const r=await ask('send',{...ref(s),originWindow,originTab,after:s.revision||'',note:input.value.trim(),picture:$('attach').checked?s.image:'',symbol:s.symbol,tabId:base.target.id,binding:base.target.binding});
       if(s!==selection)return;
       if(r.kind==='posted'){
-        input.value='';s.original='';s.image=null;images.delete(s.ca);$('attach').checked=false;
+        input.value='';s.original='';s.image=null;images.delete(keyOf(s));$('attach').checked=false;
       }
       if(['unknown','posted'].includes(r.kind)){s.block=r.kind;s.revision=r.revision||'legacy'}
       msg(r.msg);receipt(s,r.kind,r.msg);
@@ -567,31 +648,54 @@
     finally{lock=false;if(selection===s){refresh();timeout()}}
   };
   chrome.storage.onChanged.addListener((d,area)=>{
-    if((area==='local'&&(d.callCfg||d.enabled||d.callAiBox))||(area==='session'&&(d.callBinding||d.callAiOpen)))config().then(()=>{if(desk||showing)return open()}).catch(()=>{});
+    if((area==='local'&&(d.callCfg||d.enabled||d.callAiBox))||(area==='session'&&(d.callBinding||d.callPumpDeskV1||d.callAiOpen)))config().then(()=>{if(desk||showing)return open()}).catch(()=>{});
   });
   if(desk)chrome.storage.onChanged.addListener((d,area)=>{
     if(area==='session'&&cfg.wallet&&d['callBook.'+cfg.wallet]&&!lock)open().catch(()=>{});
   });
   if(!ext)chrome.runtime.onMessage.addListener((m,s,reply)=>{
+    if(s.id===chrome.runtime.id&&m?.callPing===1){reply(true);return}
     if(s.id===chrome.runtime.id&&m?.callCompose&&cfg.on&&!document.hidden&&!lock&&(addr(m.ca)||m.latest)){
-      const here=location.pathname.match(/\/bsc\/token\/(0x[a-f\d]{40})(?:\/|$)/i)?.[1]?.toLowerCase();
-      const wanted=addr(m.ca)?m.ca:here;
+      const here=location.pathname.match(/^\/([\w-]+)\/token\/(?:[a-z0-9-]{1,32}_)?(0x[a-f\d]{40})(?:\/|$)/i);
+      const wanted=m.ca?keyOf(m):here?CallNet.key(here[1],here[2]):'';
+      if((m.ca||here)&&!wanted)return;
       reply(true);open(wanted,!!m.ca||!showing||compact()||(!input.value&&!selection?.req)).catch(()=>{});return;
     }
-    if(s.id!==chrome.runtime.id||!m?.callUpdate||m.wallet!==cfg.wallet)return;
+    if(s.id!==chrome.runtime.id||!m?.callUpdate)return;
+    const key=keyOf(m);
+    if(!key)return;
+    // A buy can trigger recovery of a stale foreground tab. The worker already
+    // checked the wallet, but this new instance may still be reading its config.
+    if(!cfg.wallet&&m.show&&hook.recovered){
+      reply(true);
+      config().then(()=>{
+        if(m.wallet!==cfg.wallet)return;
+        if(document.hidden)incoming={key,wallet:m.wallet,at:Date.now()};
+        else return open(key,false,true);
+      }).catch(()=>{});
+      return;
+    }
+    if(m.wallet!==cfg.wallet)return;
     reply(true);
-    if(lock&&m.ca===selection?.ca)return;
+    if(lock&&key===keyOf(selection))return;
     if(compact()&&showing&&!m.show)return;
-    if(document.hidden){if(m.show)incoming={ca:m.ca,at:Date.now()};return}
-    if(m.show||showing)open(m.ca,false,m.show).catch(()=>{});
+    if(document.hidden){if(m.show)incoming={key,wallet:m.wallet,at:Date.now()};return}
+    if(m.show||showing)open(key,false,m.show).catch(()=>{});
   });
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)return;
-    if(incoming&&Date.now()-incoming.at<30000)open(incoming.ca,false,true).catch(()=>{});
+    if(incoming&&incoming.wallet===cfg.wallet&&Date.now()-incoming.at<30000)open(incoming.key,false,true).catch(()=>{});
     else if(showing||desk)open().catch(()=>{});
     incoming=null;
   });
   window.addEventListener('focus',()=>{if(showing&&!lock&&!compact())open().catch(()=>{})});
-  if(desk)globalThis.CallDesk={ask,leave(){if(review)closePreview()},reload:()=>open(location.hash.slice(1),compact())};
-  config().then(()=>{if(desk)return open(location.hash.slice(1))}).catch(()=>{});
+  if(desk){
+    globalThis.CallDesk={
+      ask,leave(){if(review)closePreview()},
+      fragment:()=>selection?'#'+keyOf(selection):'',
+      reload:()=>open(keyOf(selection)||hashTarget(),compact())
+    };
+    if(!embedded)window.addEventListener('hashchange',()=>open(hashTarget(),true).catch(()=>{}));
+  }
+  config().then(()=>{if(desk)return open(hashTarget())}).catch(()=>{});
 })();

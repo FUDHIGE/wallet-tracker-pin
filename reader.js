@@ -7,6 +7,19 @@
   const networkFamily=net=>net==='sol'||net==='tron'?net:'evm';
   const addressKey = a => a.startsWith('0x') ? a.toLowerCase() : a;
   const text = (v, n = 100) => typeof v === 'string' ? v.slice(0, n) : '';
+  // 跟踪组件的状态里可能混有 iframe 的 WindowProxy。不要在它上面
+  // 读取 React 标记或钱包字段，单个不可读对象不能中断同级名单。
+  function isWindowRef(v) {
+    if (!v || typeof v !== 'object') return false;
+    try { return v === window || v.window === v; }
+    catch { return true; }
+  }
+  function skipBranch(v) {
+    try {
+      return isWindowRef(v) || v.$$typeof || v.nodeType ||
+        v.stateNode !== undefined || v.memoizedProps !== undefined;
+    } catch { return true; }
+  }
   // ---------- React fiber ----------
   const fiberOf = (el) => { for (const k in el) if (k.startsWith('__reactFiber')) return el[k]; return null; };
   function rootFiber() {
@@ -16,10 +29,14 @@
     return null;
   }
 
+  // A previous extension may still own all the other MAIN-world events.
+  // In that case register only the versioned Callouts event below.
+  const upgrade=typeof window.dispatchEvent==='function'&&typeof Event==='function'&&
+    window.dispatchEvent(new Event('wtp:callout-row',{cancelable:true}))===false;
   // Windows 只读取钱包追踪组件当前显示的选中值，不取全局开关或可选项。
   const nav=globalThis.navigator;
-  if(/^Win/i.test(nav?.userAgentData?.platform||nav?.platform||'')||
-     (!nav?.userAgentData?.platform&&/Windows NT/i.test(nav?.userAgent||''))){
+  if(!upgrade&&(/^Win/i.test(nav?.userAgentData?.platform||nav?.platform||'')||
+     (!nav?.userAgentData?.platform&&/Windows NT/i.test(nav?.userAgent||'')))){
     function trackerSelection(el){
       let f=fiberOf(el);
       if(f?.alternate){
@@ -62,17 +79,19 @@
   const walletKey = /wallet|following|follow_?(list|group|address)|address_book|^follows?$/i;
   const tokenKey = /token|favou?rite|watch_?list|collection|bookmark|coin_?group|mint|contract|代币|收藏夹|自选/i;
   const isToken = v => v && typeof v === 'object' && (
+    isWindowRef(v) ||
     [v.type, v.group_type, v.groupType, v.category, v.source].some(t => typeof t === 'string' && tokenKey.test(t)) ||
     ['token_address','tokenAddress','base_address','base_token','mint','contract_address','contractAddress','favorite_id','token_ids'].some(k => v[k] != null) ||
     (!ADDRESS.some(k => isAddr(v[k])) && ['token','symbol','token_symbol','tokenSymbol','token_id','tokenId'].some(k => v[k] != null))
   );
   const groupId = x => {
+    if (isWindowRef(x)) return '';
     const id = typeof x === 'object' && x ? x.group_id ?? x.groupId ?? x.id : x;
     return typeof id === 'string' || Number.isSafeInteger(id) ? String(id).trim().slice(0, 60) : '';
   };
   const aliases = new Map([
     ['1','eth'], ['ethereum','eth'], ['56','bsc'], ['bnb','bsc'], ['8453','base'], ['solana','sol'],
-    ['101','sol'],['143','monad'],['196','xlayer'],['999','hyperevm'],['43114','avalanche'],['avax','avalanche'],
+    ['101','sol'],['143','monad'],['196','xlayer'],['57073','ink'],['999','hyperevm'],['43114','avalanche'],['avax','avalanche'],
     ['x-layer','xlayer'],['x_layer','xlayer'],['trx','tron'],
     ['hype','hyperevm'],['hyper','hyperevm'],['hyper-evm','hyperevm'],['hyper_evm','hyperevm'],
     ['mega','megaeth'],['mega-eth','megaeth'],['mega_eth','megaeth'],
@@ -81,6 +100,7 @@
     ['bnbchain','bsc'], ['binance','bsc'], ['42161','arbitrum'], ['arb','arbitrum'], ['10','optimism'], ['op','optimism'], ['137','polygon']
   ]);
   const chainKey = ch => {
+    if (isWindowRef(ch)) return '';
     let key = String(ch?.name ?? ch?.id ?? (typeof ch === 'object' ? '' : ch ?? '')).trim().toLowerCase();
     if (/^0x[0-9a-f]{1,8}$/.test(key)) key = String(Number(key));
     if (key==='x layer')return 'xlayer';
@@ -155,13 +175,14 @@
         const state = h.memoizedState;
         if (!Array.isArray(state) || state.length !== 3) continue;
         const [value, store, atom] = state;
+        if (isWindowRef(value) || isWindowRef(store) || isWindowRef(atom)) continue;
         if (typeof store?.get !== 'function' || typeof atom?.read !== 'function') continue;
         if (value === count && !('init' in atom) && readers.size < 12) {
           const fn = Function.prototype.toString.call(atom.read);
           if (fn.length < 200 && countReader.test(fn.replace(/\s+/g,''))) readers.set(atom,store);
         } else if (Array.isArray(value) && value.length <= 500) {
           for (const g of value) {
-            if (g && network(g)==='sol' && solGroupId.test(g.group_id) && g.group_name &&
+            if (g && !isWindowRef(g) && network(g)==='sol' && solGroupId.test(g.group_id) && g.group_name &&
                 Number.isSafeInteger(g.wallet_nums) && g.wallet_nums >= 0 && !isToken(g))
               titles.set(g.group_id,g);
           }
@@ -296,7 +317,7 @@
     }
     function visit(v, depth, trusted = false, mapAddr = '', net = '', groupList = false) {
       if (!v || typeof v !== 'object' || depth > (trusted ? 10 : 6)) return;
-      if (v.$$typeof || v.nodeType || v.stateNode !== undefined || v.memoizedProps !== undefined) return;
+      if (skipBranch(v)) return;
       const seen = trusted ? walletVisited : visited;
       if (mapAddr && (Array.isArray(v) || v instanceof Set)) {
         link(mapAddr, Array.from(v).slice(0, 10000), '', net, !trusted);
@@ -343,6 +364,7 @@
           if (++tried > 60) break;
           if (!isAddr(key)) continue;
           const val = v[key];
+          if (isWindowRef(val)) continue;
           const rm = typeof val === 'string' ? val : val && typeof val === 'object' && typeof (val.remark ?? val.mark) === 'string' ? (val.remark ?? val.mark) : '';
           if (rm && rm.trim() && rm.length <= 40) { hits++; remarkN.set(addressKey(key), rm.trim()); }
         }
@@ -351,7 +373,7 @@
       if (!addr && id != null && (ui || v.group_name || v.groupName || v.name)) {
         const sourceName = ui?.name || text(v.group_name ?? v.groupName ?? v.name, 120).trim();
         for (const [k, arr] of Object.entries(v)) {
-          if (!arr || typeof arr !== 'object' || tokenKey.test(k)) continue;
+          if (!arr || typeof arr !== 'object' || tokenKey.test(k) || isWindowRef(arr)) continue;
           const walletList = walletKey.test(k);
           const members = walletList || /^(members|addresses|address_list|addressList|list|items|accounts|users)$/i.test(k);
           if (walletList) trusted = true;
@@ -390,15 +412,17 @@
       let c = 0;
       for (const k in v) {
         if (++c > (trusted || isAddr(k) ? 10000 : 500)) break;
-        follow(k, v[k], depth, trusted, net);
+        let child;
+        try { child = v[k]; } catch { continue; }
+        follow(k, child, depth, trusted, net);
       }
     }
     function follow(k, x, depth, trusted, net) {
       if (!x || typeof x !== 'object' || (typeof k !== 'string' && typeof k !== 'number')) return;
       if (!isAddr(k) && tokenKey.test(k)) return;
       const group = sidebar.size ? sidebar.get(String(k)) : null;
-      if (group) readMemberList(x, group.id, true, group.net, group.name);
-      const childNet = /^(eth|ethereum|base|bsc|sol|solana|evm|rbh|robinhood|arb|arbitrum|polygon|optimism|monad|mon|x[-_]?layer|hyper[-_]?evm|hype|hyper|arc|stable|avalanche|avax|elysium|ely|mega[-_]?eth|mega|tron|trx)$/i.test(k) ? network({chain:k}) : net;
+      if (group && !isWindowRef(x)) readMemberList(x, group.id, true, group.net, group.name);
+      const childNet = /^(eth|ethereum|base|bsc|sol|solana|evm|rbh|robinhood|arb|arbitrum|polygon|optimism|monad|mon|x[-_ ]?layer|ink|hyper[-_]?evm|hype|hyper|arc|stable|avalanche|avax|elysium|ely|mega[-_]?eth|mega|tron|trx)$/i.test(k) ? network({chain:k}) : net;
       visit(x, depth + 1, trusted || walletKey.test(k), isAddr(k) ? k : '', childNet, /group/i.test(k));
     }
     // 先读实际挂载的追踪组件，再全页兜底。虚拟列表或其他模块不能先耗尽扫描预算。
@@ -458,7 +482,7 @@
     let budget = 30000;
     function findFollowing(v, depth = 0) {
       if (!v || typeof v !== 'object' || depth > 8 || budget-- <= 0 || inspected.has(v) ||
-          v.$$typeof || v.nodeType || v.stateNode !== undefined || v.memoizedProps !== undefined) return;
+          skipBranch(v)) return;
       inspected.add(v);
       if (isAddr(v.following_address) && Array.isArray(v.group_ids)) {
         noteSol(v);
@@ -498,7 +522,9 @@
       while (h && typeof h === 'object' && i++ < 60) {
         const hs = h.memoizedState;
         // GMGN 的备注存在 jotai store 里：成交行用 useAtomValue 读 [ {mark, emoji, color}, store, atom ]
-        if (Array.isArray(hs) && hs.length === 3 && hs[0] && typeof hs[0].mark === 'string' && hs[1] && typeof hs[1].get === 'function' && hs[2] && typeof hs[2].read === 'function' && markAtoms.length < 40) { markStore = hs[1]; markAtoms.push(hs[2]); }
+        if (Array.isArray(hs) && hs.length === 3 && hs[0] && !isWindowRef(hs[0]) && typeof hs[0].mark === 'string' &&
+            hs[1] && !isWindowRef(hs[1]) && typeof hs[1].get === 'function' && hs[2] && !isWindowRef(hs[2]) &&
+            typeof hs[2].read === 'function' && markAtoms.length < 40) { markStore = hs[1]; markAtoms.push(hs[2]); }
         visit(hs, 0);
         if (h.queue && h.queue.lastRenderedState !== h.memoizedState) visit(h.queue.lastRenderedState, 0);
         h = h.next;
@@ -630,8 +656,7 @@
       .find((x) => typeof x === 'string' && x.trim()) || '';
   };
 
-  function itemOf(row) {
-    let f = fiberOf(row);
+  function itemOf(row, f = mountedFiber(row)) {
     for (let i = 0; i < 8 && f; i++, f = f.return) {
       const p = f.memoizedProps;
       if (p) for (const k of ['item', 'record', 'data', 'trade']) {
@@ -697,7 +722,30 @@
     const it = itemOf(row);
     if (!it || !isAddr(it.maker)) return null;
     const asset = assetOf(row, it);
+    // Preserve the explicit chain signals of this transaction for Callouts.
+    // The row link may briefly belong to a different trade during list recycling.
+    const hints=new Set();
+    let conflict=false;
+    if(/^0x/i.test(it.maker)){
+      const explicit=[it.base_address,it.base_token?.address,it.base_token_address,
+        it.token?.address,it.token_address,it.token_info?.address].find(isAddr);
+      conflict=!!explicit&&addressKey(explicit)!==addressKey(asset.base_address);
+      for(const info of [it,it.base_token,it.token,it.token_info]){
+        if(!info||typeof info!=='object'||isWindowRef(info))continue;
+        for(const key of ['chain','chain_name','chainId','chain_id','network']){
+          const v=info[key];
+          if(!v||isWindowRef(v))continue;
+          for(const raw of typeof v==='object'?[v.name,v.id]:[v]){
+            const text=typeof raw==='string'?raw.trim().toLowerCase():'';
+            const n=/^(?:eip155:\d{1,12}|[a-z0-9][a-z0-9 _-]{0,27})$/.test(text)?text:chainKey(raw);
+            if(n&&n!=='evm'&&n!==asset.chain)hints.add(n);
+          }
+        }
+      }
+    }
     return {
+      ...(conflict?{calloutAddressConflict:true}:{}),
+      ...(hints.size?{calloutNetworks:[...hints]}:{}),
       id: text(idOf(it), 220), maker: it.maker, side: text(it.side, 8),
       symbol: text(symOf(it), 256), ...asset, pad: padOf(it), market_cap: tradeMarketCap(it, asset),
       logo: tokenLogo(it),
@@ -706,15 +754,85 @@
     };
   }
 
+  // A pre-update bridge may still consume wtp:trade:result before the new
+  // isolated world can see it. Reply on this exact row, synchronously. The
+  // caller attaches its listener for one read only, so reloads cannot stack it.
+  window.addEventListener('wtp:callout-row-v2',e=>{
+    if(e.target===window){e.preventDefault();return}
+    const row=e.target;
+    if(!(row instanceof HTMLAnchorElement))return;
+    e.stopImmediatePropagation();
+    const value=trade(row);
+    if(value)row.dispatchEvent(new CustomEvent('wtp:callout-row-v2:result',{detail:JSON.stringify(value)}));
+  },true);
+
+  if(upgrade)return;
+  // A DOM node can still point at the previous React tree after a list update.
+  function mountedFiber(el) {
+    const f=fiberOf(el);
+    if(!f?.alternate)return f;
+    let head=f;
+    for(let i=0;i<300&&head.return;i++)head=head.return;
+    const current=rootFiber();
+    return current&&head.alternate===current?f.alternate:f;
+  }
+  // The token's own Following / Activity table is independent of the wallet
+  // ticker. Only use already loaded rows for this exact chain and contract.
+  function tokenHistory(){
+    const match=/^\/([a-z][a-z0-9_-]{1,17})\/token\/(?:[a-z0-9-]{1,32}_)?([a-zA-Z0-9]+)\/?$/.exec(location.pathname);
+    if(!match||!isAddr(match[2]))return [];
+    const chain=chainKey(match[1]),ca=addressKey(match[2]);
+    if(!chain||networkFamily(chain)!==addressFamily(ca))return [];
+    const table=document.querySelector('[role="tabpanel"][id$="-panel-following"] .g-table-recycler-scroll');
+    if(!table||table.closest('[hidden],[aria-hidden="true"],.pi-tabs-tabpane-hidden'))return [];
+    const symbolEl=document.querySelector('[data-testid="token-detail-symbol"]');
+    let symbol='',f=symbolEl&&mountedFiber(symbolEl);
+    // A route change can commit before the table or header. Don't reuse the old symbol.
+    for(let i=0;i<40&&f;i++,f=f.return){
+      const v=f.memoizedProps?.value;
+      if(!v||!isAddr(v.address)||!network(v))continue;
+      if(network(v)!==chain||addressKey(v.address)!==ca)return [];
+      symbol=text(symbolEl.textContent?.trim(),256);
+      break;
+    }
+    f=mountedFiber(table);
+    let rows;
+    for(let i=0;i<32&&f;i++,f=f.return){
+      const data=f.memoizedProps?.dataSource;
+      if(Array.isArray(data)){rows=data;break;}
+    }
+    if(!rows?.length)return [];
+    const out=[],now=Date.now()/1000;
+    for(const it of rows.slice(0,3000)){
+      if(!it||!isAddr(it.maker)||addressFamily(it.maker)!==networkFamily(chain)||
+         !isAddr(it.token_address)||addressKey(it.token_address)!==ca)continue;
+      const side=it.event||it.side,ts=tsOf(it),usd=Number(it.amount_usd);
+      if(!['buy','sell'].includes(side)||(it.side&&it.side!==side)||
+         !(ts>now-3600&&ts<=now)||it.amount_usd==null||it.amount_usd===''||!Number.isFinite(usd)||usd<0)continue;
+      if(['chain','chain_name','chainId','chain_id','network'].some(k=>it[k]!=null&&chainKey(it[k])!==chain))continue;
+      if(!it.id&&!it.tx_hash&&!it.transaction_hash)continue;
+      out.push({chain,base_address:ca,id:text(idOf(it),220),maker:it.maker,side,
+        symbol:symbol||text(symOf(it),256),timestamp:ts,amount_usd:usd,
+        is_open_or_close:Number(it.is_open_or_close),remark:text(itemRemark(it)),mark:text(remarkN.get(addressKey(it.maker)))});
+    }
+    return out;
+  }
+  window.addEventListener('wtp:token-history',e=>{
+    if(e.target!==document)return;
+    e.stopImmediatePropagation();
+    let batch=[];
+    try{batch=tokenHistory();}catch{}
+    window.dispatchEvent(new CustomEvent('wtp:token-history:result',{detail:JSON.stringify(batch)}));
+  },true);
   // 同步回应，不写入 HTML 属性，不返回 React 对象。
   // 只读同一条实际追踪行所属的列表数组，必须能在数组中找到该行。不滚动、不请求历史。
   window.addEventListener('wtp:history',e=>{
     const row=e.target;
     if(!(row instanceof HTMLAnchorElement))return;
     e.stopImmediatePropagation();
-    const current=itemOf(row);
+    let f=mountedFiber(row), trades=[];
+    const current=itemOf(row,f);
     if(!current)return;
-    let f=fiberOf(row), trades=[];
     for(let depth=0;f&&depth<16;f=f.return,depth++){
       const p=f.memoizedProps;
       if(!p)continue;

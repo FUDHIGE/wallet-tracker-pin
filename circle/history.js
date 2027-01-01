@@ -1,6 +1,11 @@
 'use strict'
 // The group service is authoritative. Device history is never opened before
 // /me confirms membership, and every request carries its scope and epoch.
+// Older builds receive a text-only fallback for Ink. Do not reuse those
+// cached rows as full cards, or expose structured Ink rows to older builds.
+// Keep the server scope, retention and remote epoch intact.
+const localHistoryEpoch=data=>data?.historyEpoch&&hasChainFeature(data,'discussion','INK')
+  ?data.historyEpoch+':ink-v2':data?.historyEpoch
 let historyState
 function resetHistory(){
   clearSearch()
@@ -58,8 +63,8 @@ async function fetchHistory(){
     return
   }
   if(!ready){
-    s.scope=session.historyScope;s.epoch=session.historyEpoch
-    s.info=await historyCache.enter(s.scope,s.epoch)
+    s.scope=session.historyScope;s.epoch=session.historyEpoch;s.localEpoch=localHistoryEpoch(session)
+    s.info=await historyCache.enter(s.scope,s.localEpoch)
     if(!currentHistory(s))return
     if(s.info.enabled&&s.info.count){
       // Other windows can advance the shared cursor between enter and read.
@@ -225,7 +230,7 @@ async function historyAction(op,n){
   s.busy=true
   $('#panel').dataset.history='loading'
   paintHistorySettings()
-  if(s.info.unavailable)s.info=await historyCache.enter(s.scope,s.epoch)
+  if(s.info.unavailable)s.info=await historyCache.enter(s.scope,s.localEpoch)
   if(!currentHistory(s))return
   const info=op==='historyConfirm'?await historyCache.clear():
     await historyCache.configure(true,op==='historyDays'?n:s.info.days)

@@ -20,6 +20,7 @@ const page=new JSDOM('<div id="__next"></div><span data-testid="chain-switch-cur
  {url:'https://gmgn.ai/follow',pretendToBeVisual:true,runScripts:'outside-only'});
 const popup=new JSDOM(read('popup.html'),{url:'chrome-extension://test/popup.html',pretendToBeVisual:true,runScripts:'outside-only'});
 win(page);win(popup);
+popup.window.BroadcastChannel=class extends popup.window.EventTarget{close(){}postMessage(){}};
 const run=(dom,file)=>vm.runInContext(read(file),dom.getInternalVMContext(),{filename:file});
 const d=page.window.document;
 const data={walletGroups:[{group_id:e,group_name:'E',wallets:[E]}]};
@@ -29,7 +30,7 @@ control.getClientRects=()=>[{}];
 control.__reactFiber$t={memoizedProps:{'data-sentry-element':'ChainMultiSelect',value:selected,allValues:['bsc','sol']},return:{memoizedProps:{moduleId:'walletTracking'}}};
 let receive;
 page.window.matchMedia??=()=>({matches:false,addEventListener(){}});
-page.window.chrome={extension:{inIncognitoContext:false},storage,runtime:{onConnect:{addListener(){}},id:'test',getManifest:()=>manifest,onMessage:{addListener:f=>{const previous=receive;receive=(...args)=>previous?.(...args)||f(...args)}},sendMessage:async()=>null}};
+page.window.chrome={extension:{inIncognitoContext:false},storage,runtime:{onConnect:{addListener(){}},id:'test',getManifest:()=>manifest,onMessage:{addListener:f=>{const previous=receive;receive=(...args)=>previous?.(...args)||f(...args)}},sendMessage:async m=>m.accountCheckV1?{ok:true}:null}};
 const status=()=>{let result;receive({type:'status'},{id:'test'},v=>result=v);return result};
 const refresh=()=>page.window.dispatchEvent(new page.window.Event('hashchange'));
 popup.window.matchMedia=()=>({matches:false,addEventListener(){}});
@@ -56,7 +57,8 @@ popup.window.chrome={extension:{inIncognitoContext:false},storage,windows:{getCu
   assert.equal(status().diag.screen,'wallet');
   assert.equal(status().counts.sol,1,'实际页面名单恢复后正常匹配');
   selected.push('bsc','sol');refresh();await wait(350);
-  const scripts=[...popup.window.document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src'));
+  const scripts=[...popup.window.document.querySelectorAll('script[data-tool-src]')].map(x=>x.dataset.toolSrc);
+  assert.ok(scripts.includes('build-status.js'));
   for(const file of scripts)run(popup,file);
   await wait(80);
   assert.equal(popup.window.document.getElementById('sb'),null);

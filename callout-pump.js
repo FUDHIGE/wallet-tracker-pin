@@ -1,4 +1,4 @@
-// Only a user-selected tab, public page controls, no cookies or private endpoints.
+// A user-linked account, public page controls, no cookies or private endpoints.
 const CallPump=(()=>{
   const home='https://pump.fun',ses=chrome.storage.session;
   const fail=msg=>{throw Error(msg)};
@@ -13,36 +13,190 @@ const CallPump=(()=>{
     const list=await chrome.tabs.query({url:home+'/*'});
     return list.filter(valid).map(t=>({id:t.id,title:(t.title||t.url).slice(0,90)}));
   }
-  async function bind(id){
-    const t=await chrome.tabs.get(id);
-    if(!valid(t))fail('请重新选择 Pump 标签页');
+  // An extension reload may resume the exact document. Only browser startup
+  // can initiate a separate account-checked search across new tab IDs.
+  const recovery=()=>typeof CallRestart==='undefined'?null:CallRestart;
+  const local=chrome.storage.local,proofKey='callBindingProofV1';
+  const live=async()=>(await ses.get('callBinding')).callBinding;
+  const proof=async()=>(await local.get(proofKey))[proofKey];
+  const granted=async()=>!chrome.permissions?.contains||chrome.permissions.contains({origins:[home+'/*']});
+  const normal=async win=>!chrome.windows?.get||(await chrome.windows.get(win).catch(()=>null))?.type==='normal';
+  const sameTab=(tab,t)=>valid(tab)&&tab.id===t.id&&tab.windowId===t.win;
+  const hasIds=t=>Number.isSafeInteger(t?.id)&&t.id>0&&Number.isSafeInteger(t.win)&&t.win>0;
+  const hasDoc=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(id);
+  let changes=Promise.resolve();
+  function serial(fn){
+    const next=changes.then(fn);
+    changes=next.catch(()=>{});
+    return next;
+  }
+  async function detach(){
+    await local.remove(proofKey);
+    await ses.remove('callBinding');
+    return null;
+  }
+  async function forget(){
+    await recovery()?.forget();
+    return detach();
+  }
+  async function documentId(t){
+    // Chrome supplies documentId outside the injected world. Do not read any
+    // page contents or leave markers on the site. Frozen tabs can stall injection.
+    let timer;
+    try{
+      const result=await Promise.race([
+        chrome.scripting.executeScript({target:{tabId:t.id,frameIds:[0]},
+          func:()=>window===top&&location.origin==='https://pump.fun'}),
+        new Promise(resolve=>{timer=setTimeout(()=>resolve([]),2000)})
+      ]);
+      const r=result[0];
+      if(result.length!==1||r?.frameId!==0||r.result!==true||!hasDoc(r.documentId))return null;
+      const current=await chrome.tabs.get(t.id);
+      if(!sameTab(current,t)||current.discarded||current.frozen||!await granted())return null;
+      return r.documentId;
+    }catch{return null}finally{clearTimeout(timer)}
+  }
+  async function remember(t,doc){
+    const id=doc||await documentId(t);
+    if(id)await local.set({[proofKey]:{id:t.id,win:t.win,documentId:id}});
+  }
+  // Do not pass any account identifier to a content script or to the panel.
+  // Bracket the account read with browser-provided top-level document IDs.
+  async function identity(t,doc){
+    const service=recovery();
+    if(!service||!WtpAccess.open)return '';
+    const before=doc||await documentId(t);
+    if(!before)return '';
+    const value=await service.read(t.id);
+    return value&&await documentId(t)===before&&WtpAccess.open?value:'';
+  }
+  async function check(t,doc,{migrate=false,hydrate=false}={}){
+    const service=recovery();
+    if(!service)return true;
+    const expected=await service.saved();
+    if(!expected&&!migrate)return false;
+    let actual=await identity(t,doc);
+    // After a confirmed coin navigation Chrome may already report "complete"
+    // while the signed-in header is still mounting. Retry reads, never a click.
+    const until=Date.now()+3200;
+    while(hydrate&&!actual&&Date.now()<until&&WtpAccess.open){
+      await wait(260);
+      if(!await service.enabled()||!await granted())return false;
+      actual=await identity(t,doc);
+    }
+    if(!actual){
+      await service.status('unverified');
+      return false;
+    }
+    if(expected&&actual!==expected){
+      await detach();await service.status('mismatch');return false;
+    }
+    if(migrate)await service.remember(actual,'ready');
+    return true;
+  }
+  const bind=id=>serial(async()=>{
+    const tab=await chrome.tabs.get(id);
+    const t={id,win:tab?.windowId,binding:crypto.randomUUID()};
+    if(!hasIds(t)||!sameTab(tab,t)||tab.discarded||tab.frozen||!await normal(t.win)||!await granted())fail('请重新选择 Pump 标签页');
     if(busy)fail('正在处理一条喊单，请稍后再绑定');
-    const target={id,win:t.windowId,binding:crypto.randomUUID()};
-    await ses.set({callBinding:target});return target;
+    const service=recovery();
+    const doc=await documentId(t);
+    if(service){
+      const actual=await identity(t,doc);
+      if(!doc||!actual)fail('请先在 Pump 登录并等待页面加载完成，再重新绑定');
+      await detach();await service.remember(actual,'ready');
+    }else await detach();
+    await remember(t,doc);
+    await ses.set({callBinding:t});
+    return t;
+  });
+  async function resolveBinding(refresh=false){
+    const session=await live();
+    const t=session||await proof();
+    if(!t)return null;
+    if(!await granted())return forget();
+    if(!hasIds(t)||(session?!t.binding:!hasDoc(t.documentId)))return detach();
+    const tab=await chrome.tabs.get(t.id).catch(()=>null);
+    if(!tab||tab.incognito||tab.windowId!==t.win||!await normal(t.win))return detach();
+    if(tab.pendingUrl?.startsWith(home+'/')||tab.discarded||tab.frozen)return null;
+    if(!sameTab(tab,t))return detach();
+    if(globalThis.WtpAccess?.open===false&&!await WtpAccess.ok())return null;
+    if(recovery()&&!await recovery().enabled())return null;
+    if(session){
+      // Only a live, explicitly bound tab may follow a new Pump document.
+      if(refresh)await remember(t);
+      if(!await check(t,null,{hydrate:!!busy&&refresh}))return null;
+      await recovery()?.confirmed();
+      return session;
+    }
+    const id=await documentId(t);
+    if(!id)return null;
+    if(id!==t.documentId)return detach();
+    if(!await check(t,id,{migrate:true}))return null;
+    const restored={id:t.id,win:t.win,binding:crypto.randomUUID()};
+    await ses.set({callBinding:restored});
+    return restored;
   }
-  async function bound(){
-    const target=(await ses.get('callBinding')).callBinding;
-    if(!target?.binding)return null;
-    const t=await chrome.tabs.get(target.id).catch(()=>null);
-    return valid(t)&&target.win===t.windowId?target:null;
-  }
-  chrome.tabs.onRemoved.addListener(async id=>{
-    const t=(await ses.get('callBinding')).callBinding;
-    if(t?.id===id)await ses.remove('callBinding');
+  const unbind=()=>{recovery()?.cancel();return serial(forget)};
+  const bound=()=>serial(()=>resolveBinding());
+  const restore=()=>serial(()=>resolveBinding(true));
+  const restartState=async()=>recovery()?.state()||{remembered:false,status:'none'};
+  const verifyAccount=t=>serial(async()=>{
+    const current=await live(),service=recovery();
+    if(!current?.binding||current.binding!==t?.binding||current.id!==t.id||current.win!==t.win)return false;
+    if(!service)return true;
+    const token=service.version();
+    if(!WtpAccess.open||!await service.enabled()||!await granted())return false;
+    const tab=await chrome.tabs.get(t.id).catch(()=>null);
+    if(!sameTab(tab,t)||!await normal(t.win)||!await check(t))return false;
+    return WtpAccess.open&&await service.enabled()&&await granted()&&service.version()===token;
+  });
+  const restart=()=>serial(async()=>{
+    const service=recovery();
+    if(!service||busy||await live())return null;
+    const candidate=await service.find();
+    if(!candidate)return null;
+    const {id,win,token}=candidate;
+    const t={id,win,binding:crypto.randomUUID()};
+    if(!hasIds(t)||!await normal(win))return null;
+    const doc=await documentId(t);
+    if(!doc||!await check(t,doc)||!await service.unique(t,token))return null;
+    if(await documentId(t)!==doc||!await service.unique(t,token))return null;
+    await service.remember(await service.saved(),'restored');
+    await remember(t,doc);await ses.set({callBinding:t});
+    return t;
+  });
+  const invalidate=id=>serial(async()=>{
+    if((await live()||await proof())?.id===id)await detach();
+  });
+  chrome.tabs.onRemoved.addListener(invalidate);
+  chrome.tabs.onDetached?.addListener(invalidate);
+  chrome.tabs.onReplaced?.addListener((added,removed)=>invalidate(removed));
+  chrome.permissions?.onRemoved?.addListener(p=>{
+    if(p.origins?.includes(home+'/*'))return unbind();
+  });
+  chrome.tabs.onUpdated?.addListener((id,change,tab)=>{
+    if(!change.url&&change.status!=='complete')return;
+    if(!(change.url||tab.url)?.startsWith(home+'/'))return invalidate(id);
+    if(change.status==='complete')return serial(async()=>{
+      if((await live())?.id===id&&!busy)await resolveBinding(true);
+    });
   });
   // Serialized into the isolated world. Every check must succeed before a single submit.
   async function pumpPage(job){
-    const {ca,symbol,note,picture,nonce}=job;
+    const {ca,symbol,note,picture,nonce,networkInfo:net}=job;
+    if(!net?.keys?.length||!net?.logos?.length)return {error:'不支持或未指定喊单网络'};
+    const sameChain=v=>typeof v==='string'&&net.keys.includes(v.trim().toLowerCase());
     const closed='[role=dialog][data-closed][data-ending-style],[role=dialog][data-state=closed]';
     const visible=x=>x.isConnected&&!x.closest(closed)&&x.getClientRects().length>0&&getComputedStyle(x).visibility!=='hidden';
     const find=(css,parent=document)=>[...parent.querySelectorAll(css)].filter(visible);
     const only=a=>a.length===1?a[0]:null;
     const active=b=>!b.disabled&&b.getAttribute('aria-disabled')!=='true'&&!b.closest('[inert],[aria-disabled=true],[disabled]')&&getComputedStyle(b).pointerEvents!=='none';
     const label=b=>(b.getAttribute('aria-label')||b.textContent||'').trim();
-    const coinMarkers='[data-mint],[data-coin-address],img[alt],a[href*="bscscan.com/"]';
+    const coinMarkers='[data-mint],[data-coin-address],img[alt],a[href]';
     const addresses=x=>[x.dataset.mint,x.dataset.coinAddress,
       x.alt?.match(/^(?:Coin image for |代币图标\s*[:：]?\s*)(0x[\da-f]{40})$/i)?.[1],
-      x.origin==='https://bscscan.com'?x.pathname.match(/^\/(?:address|token)\/(0x[\da-f]{40})\/?$/i)?.[1]:null];
+      net.explorer&&x.origin===net.explorer?x.pathname.match(/^\/(?:address|token)\/(0x[\da-f]{40})\/?$/i)?.[1]:null];
     const matches=root=>find(coinMarkers,root).some(x=>addresses(x).some(s=>s?.toLowerCase()===ca));
     if(window!==top||location.origin!=='https://pump.fun')return {error:'请选择 Pump 官网主页面'};
     const clean=x=>(x||'').replace(/[\u200b-\u200d\ufeff]/g,'').replace(/\s+/g,' ').trim();
@@ -69,9 +223,11 @@ const CallPump=(()=>{
     const identity=()=>{
       const u=new URL(location.href),chain=u.searchParams.getAll('chain');
       if(u.origin!=='https://pump.fun'||u.pathname.toLowerCase().replace(/\/$/,'')!=='/coin/'+ca||login()||
-        (chain.length&&!['bsc','56','eip155:56'].includes(chain.join(',').toLowerCase())))return false;
-      const bsc=[...document.links].some(a=>a.origin==='https://bscscan.com'&&['/address/'+ca,'/token/'+ca].includes(a.pathname.toLowerCase().replace(/\/$/,''))&&!a.closest('article,[role=row]'));
-      return bsc||chain.length===1&&matches(document);
+        chain.length>1||chain.length===1&&!sameChain(chain[0]))return false;
+      const links=[...document.links].filter(a=>net.explorers.includes(a.origin)&&
+        ['/address/'+ca,'/token/'+ca].includes(a.pathname.toLowerCase().replace(/\/$/,''))&&!a.closest('article,[role=row]'));
+      if(links.some(a=>a.origin!==net.explorer))return false;
+      return links.length>0||chain.length===1&&matches(document);
     };
     const until=async(test,ms=4000)=>{
       const end=Date.now()+ms;
@@ -119,7 +275,7 @@ const CallPump=(()=>{
       if(own.length)return only(own);
       return only(entries.filter(b=>b.closest('[data-testid=pnl-viewer-callout]')))||only(entries);
     };
-    if(!await until(identity,8500))return stop(login()?'请先登录 Pump，尚未发布':'未能确认 BSC 网络和合约，尚未发布');
+    if(!await until(identity,8500))return stop(login()?'请先登录 Pump，尚未发布':'未能确认所选网络和合约，尚未发布');
     let updating=!!job.resume||!!updateHint();
     if(job.resume){
       if(!available()||!only(find('[data-testid=update-callout-dialog]')))return stop('更新弹窗已变化，未提交');
@@ -176,9 +332,28 @@ const CallPump=(()=>{
     const network=()=>{
       const markers=find('img[alt],[data-chain]',dialog);
       if(dialog.hasAttribute('data-chain'))markers.push(dialog);
-      const bsc=x=>/^(?:bsc|56|eip155:56)$/i.test(x.dataset.chain);
-      return !markers.some(x=>x.dataset.chain&&!bsc(x)||/^(?:base|solana|ethereum|eth)(?:chain)?(?:logo|图标)$/i.test(norm(x.alt)))&&
-        markers.some(x=>bsc(x)||/^(?:bnbchain(?:chain)?|bsc|bnbsmartchain|bscchain)(?:logo|图标)?$/i.test(norm(x.alt)));
+      let found=false;
+      for(const el of markers){
+        if(el.hasAttribute('data-chain')){
+          if(!sameChain(el.dataset.chain))return false;
+          found=true;
+        }
+        if(el.localName!=='img')continue;
+        const alt=norm(el.alt);
+        const path=el.getAttribute('src')?.match(/(?:^|\/)chains\/([\w-]+)\.(?:png|svg|webp)(?:[?#]|$)/i)?.[1];
+        if(path){
+          if(!sameChain(path))return false;
+          found=true;
+        }
+        // Pump renders, for example, "BNB Chain chain logo" and "X Layer chain logo".
+        // A token avatar with alt="Base" is not proof that the network is Base.
+        if(!/(?:logo|图标|鏈標誌|链标志)$/.test(alt))continue;
+        const name=alt.replace(/(?:logo|图标|鏈標誌|链标志)$/,'');
+        const withoutChain=name.replace(/(?:chain|链|鏈)$/,'');
+        if(net.logos.includes(name)||net.logos.includes(withoutChain))found=true;
+        else if(name!==withoutChain||net.known.includes(name))return false;
+      }
+      return found;
     };
     const media=updating?'update-callout':'create-callout';
     const attachment='[data-testid="'+media+'-attachment"]';
@@ -192,7 +367,7 @@ const CallPump=(()=>{
       !dialog.querySelector('[aria-invalid=true],[data-testid=create-callout-attachment-error],[data-testid=update-callout-attachment-error],audio,video,[data-testid*="poll-option"]')&&
       !modal().some(x=>!x.contains(box));
     const pic=()=>only(preview());
-    if(!await until(safe,2600))return stop('无法核实喊单弹窗中的 BSC 标识和合约，未填写或发布');
+    if(!await until(safe,2600))return stop('无法核实喊单弹窗中的网络和合约，未填写或发布');
     if(!available()||gated())return stop(gated()||'Pump 标签页状态变化，未填写或发布');
     let imageSrc='';
     if(job.resume){
@@ -305,17 +480,30 @@ const CallPump=(()=>{
     if(!run||run.used||s.tab?.id!==run.id||run.nonce!==m.nonce||Date.now()>run.until)fail('提交已失效');
     run.used=true;run.mark.updating=!!m.updating;
     const t=await bound(),c=await chrome.storage.local.get(['callCfg','enabled']);
+    if(!t||!await verifyAccount(t))fail('Pump 账号已变化或无法核实，未提交');
     const target=await chrome.tabs.get(run.id),origin=await chrome.tabs.get(run.sourceId);
     if(t?.id!==run.id||target.active!==run.targetActive||!origin.active||target.windowId!==run.win||t.binding!==run.binding||c.callCfg?.on===false||c.callCfg?.wallet!==run.wallet||c.enabled===false)fail('配置已变化');
     await ses.set({[run.slot]:{...run.mark,kind:'unknown',msg:'已进入提交阶段，请先核对 Pump 主页'}});return {};
   }
-  const slot=(wallet,ca)=>'callResult.'+wallet+'.'+ca;
+  const scope=async()=>recovery()?.scope()||'';
+  const slot=(wallet,ca,chain,desk)=>'callResult.'+CallNet.storageKey(wallet,ca,chain)+(desk?'.'+desk:'');
+  const names=chain=>[...new Set([...CallNet.aliases(chain),CallNet.label(chain)]
+    .filter(x=>/^[a-z]/i.test(x)&&!x.includes(':')).map(x=>x.toLowerCase().replace(/\s/g,'')))];
+  function networkInfo(chain){
+    const explorers={bsc:'bscscan.com',eth:'etherscan.io',base:'basescan.org',polygon:'polygonscan.com',
+      arbitrum:'arbiscan.io',optimism:'optimistic.etherscan.io',avalanche:'snowtrace.io',sonic:'sonicscan.org',
+      mantle:'mantlescan.xyz',unichain:'uniscan.xyz',berachain:'berascan.com',plasma:'plasmascan.to'};
+    return {keys:CallNet.aliases(chain),logos:names(chain),
+      known:[...CallNet.chains.flatMap(names),'solana','sol','starknet','near','sui','tron','ton','celo','stable'],
+      explorers:Object.values(explorers).map(host=>'https://'+host),
+      explorer:explorers[chain]?'https://'+explorers[chain]:''};
+  }
   const fingerprint=async note=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(note.trim())))).join('.');
   async function reopenDraft(m){return resolve(m,false)}
   async function acknowledge(m){return resolve(m,true)}
   async function resolve(m,posted){
     if(busy)fail('请等本次提交结束再核对');
-    const key=slot(m.wallet,m.ca),r=(await ses.get(key))[key];
+    const key=slot(m.wallet,m.ca,m.chain,m.desk),r=(await ses.get(key))[key];
     if(!r||r.kind!=='unknown'||(r.revision||'legacy')!==m.revision||busy)fail('发布记录已变化，请重新打开');
     const next={...r,kind:posted?'posted':r.updating?'retryUpdate':'retry',revision:crypto.randomUUID(),
       msg:posted?'已手动确认上条发布。请输入新的更新内容':'已恢复编辑，尚未发送。请稍后重新预览并确认'};
@@ -323,10 +511,13 @@ const CallPump=(()=>{
   }
   async function send(m,sender){
     const t=await bound();
-    if(!t||t.id!==m.tabId||t.binding!==m.binding)fail('Pump 绑定已变化，请重新绑定');
+    if(!t||t.id!==m.tabId||t.binding!==m.binding||(m.desk||'')!==await scope())fail('Pump 绑定已变化，请重新绑定');
     if(busy)fail('正在处理另一条喊单');
     if(!sender?.tab?.id||t.id===sender.tab.id)fail('请从 GMGN 或喊单面板发起');
-    const run={...t,sourceId:sender.tab.id,wallet:m.wallet,nonce:crypto.randomUUID(),slot:slot(m.wallet,m.ca),until:Date.now()+75000};
+    const url=CallNet.url(m.chain,m.ca);
+    if(!url)fail('不支持或未指定喊单网络');
+    const net=networkInfo(m.chain);
+    const run={...t,sourceId:sender.tab.id,wallet:m.wallet,nonce:crypto.randomUUID(),slot:slot(m.wallet,m.ca,m.chain,m.desk),until:Date.now()+75000};
     busy=run;
     const show=r=>inject(t.id,notice,[m.ca,globalThis.WtpLang?.text(r.msg)??r.msg,r.kind,globalThis.WtpLang?.text('快捷喊单')??'快捷喊单']).catch(()=>null);
     const finish=async r=>{if(r.kind!=='posted')await show(r);return r};
@@ -336,12 +527,12 @@ const CallPump=(()=>{
       if((prev?(prev.revision||'legacy'):'')!==(m.after||''))return {kind:'review',msg:'已有新的提交记录，请重新打开面板核对'};
       run.mark={revision:crypto.randomUUID(),signature:await fingerprint(m.note)};
       const retry=['retryUpdate','retry'].includes(prev?.kind);
-      const check={mode:'check',ca:m.ca,resume:retry&&prev.signature===run.mark.signature};
+      const check={mode:'check',networkInfo:net,ca:m.ca,resume:retry&&prev.signature===run.mark.signature};
       if(!retry&&prev&&prev.signature===run.mark.signature)return {kind:'review',msg:'与上次发布内容相同，请输入新的更新内容'};
       const source=await chrome.tabs.get(t.id);
       const info=await inject(t.id,pumpPage,[check]);
       if(!info.clear)return {kind:'review',msg:info.error||'请检查绑定的 Pump 标签页'};
-      const url=home+'/coin/'+m.ca+'?chain=bsc';
+      if(!await verifyAccount(t))return {kind:'review',msg:'Pump 账号已变化或无法核实，未提交'};
       const tab=await chrome.tabs.get(t.id);
       if(!valid(tab)||tab.windowId!==t.win||source.url!==tab.url)return {kind:'review',msg:'标签页已变更'};
       const prior=await inject(t.id,pumpPage,[check]);
@@ -354,8 +545,12 @@ const CallPump=(()=>{
         const cur=await chrome.tabs.get(t.id);
         if(valid(cur)&&cur.status==='complete'&&new URL(cur.url).pathname.toLowerCase().replace(/\/$/,'')==='/coin/'+m.ca){
           if(cur.windowId!==t.win||!(await chrome.tabs.get(run.sourceId)).active)return {kind:'review',msg:'标签页已切换，未提交'};
+          const route=new URL(cur.url).searchParams.getAll('chain');
+          if(route.length>1||route.length===1&&CallNet.normalize(route[0])!==m.chain)
+            return {kind:'review',msg:'未能确认所选网络和合约，尚未发布'};
+          if((await restore())?.binding!==run.binding)return {kind:'review',msg:'Pump 绑定已变化，请重新绑定'};
           run.targetActive=cur.active;
-          const result=await inject(t.id,pumpPage,[{ca:m.ca,symbol:m.symbol,note:m.note,picture:m.picture,nonce:run.nonce,background:!cur.active,otherWindow:!!sender.tab.windowId&&sender.tab.windowId!==t.win,resume:!!prior.resume,updateOnly:prev?.kind==='posted'||prev?.kind==='retryUpdate'}]);
+          const result=await inject(t.id,pumpPage,[{networkInfo:net,ca:m.ca,symbol:m.symbol,note:m.note,picture:m.picture,nonce:run.nonce,background:!cur.active,otherWindow:!!sender.tab.windowId&&sender.tab.windowId!==t.win,resume:!!prior.resume,updateOnly:prev?.kind==='posted'||prev?.kind==='retryUpdate'}]);
           if(run.used){
             if(result.kind==='review'){
               if(prev)await ses.set({[run.slot]:prev});else await ses.remove(run.slot);
@@ -372,5 +567,5 @@ const CallPump=(()=>{
       return await finish(run.used?{...run.mark,kind:'unknown',msg:'提交时连接中断，请核对 Pump 主页'}:{kind:'review',msg:'无法连接 Pump，请检查标签页及站点授权'});
     }finally{busy=null}
   }
-  return {candidates,bind,bound,send,commit,slot,acknowledge,reopenDraft,fingerprint};
+  return {candidates,bind,bound,restore,unbind,send,commit,slot,acknowledge,reopenDraft,fingerprint,verifyAccount,restart,restartState,scope};
 })();

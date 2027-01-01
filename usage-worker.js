@@ -9,17 +9,18 @@ const usagePrefix=usageOrigin+'|'
   const ticket=usagePrefix+'circleSessionV1'
   const key=usagePrefix+'usageStateV1', choice='tideUsageChoiceV1', permit='tideUsageGateV1'
   const decisions='tideUsageDecisionsV2'
+  const features=new Set(['active','hunt_start','hunt_ok','hunt_export','hot_view'])
   const alarm='wtp-usage-15m-v1', delay=15*60000
   const day=ms=>new Date(ms+8*3600000).toISOString().slice(0,10)
   const id=n=>Number.isSafeInteger(n)&&n>0
   const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('')
   const fingerprint=async (uid,salt)=>hash(usageOrigin+'|'+uid+'|'+salt)
-  const popup=new Set(['active','alert_rule','resonance_open','watch_view','pump_open'])
+  const popup=new Set(['hot_view','active','alert_rule','resonance_open','watch_view','pump_open'])
   const circle=new Set(['active','alert_rule','chat_send','chat_token','chat_wallet','call_try','call_ok','coins_view','coins_open','rank_view'])
   const inline=new Set(['active','resonance_open','watch_view','pump_open','alert_hit','resonance_hit'])
   const internal=new Set(['active','watch_add','pump_try','pump_ok','ai_ok'])
   const flags=['alert_enable','resonance_enable','watch_enable','ai_config']
-  const valid=new Set([...popup,...circle,...inline,...internal,...flags])
+  const valid=new Set([...popup,...circle,...inline,...internal,...flags,...features])
   const os=()=>{
     const platform=navigator.userAgentData?.platform||navigator.platform||''
     return /^win/i.test(platform)?'win':/^mac/i.test(platform)?'mac':/^linux/i.test(platform)?'linux':'other'
@@ -70,18 +71,21 @@ const usagePrefix=usageOrigin+'|'
     // An older panel may finish /me after an account switch. Never let it
     // claim the new ticket or invalidate the newly established scope.
     if(m.proof!==await hash(token))return done
-    if(!id(m.uid)||!id(m.room)){await forget();return done}
+    if(!id(m.uid)||!(id(m.room)||m.room===0)){await forget();return done}
     if(prev&&prev.proof===m.proof&&(prev.uid!==m.uid))return done
-    const enabled=await opted(m.uid)
-    const same=prev&&prev.proof===m.proof&&prev.uid===m.uid&&prev.room===m.room&&!!prev.gate===enabled
+    const row=await choices(), choice=row.entries[await fingerprint(m.uid,row.salt)]
+    const enabled=choice==='on',decided=choice==='on'||choice==='off'
+    const same=prev&&prev.proof===m.proof&&prev.uid===m.uid&&!!prev.gate===enabled
     if(!same){
       await forget()
       const gate=enabled?crypto.randomUUID():''
-      await session.set({[key]:{proof:m.proof,uid:m.uid,room:m.room,gate,counts:{}}})
+      await session.set({[key]:{proof:m.proof,uid:m.uid,room:m.room,gate,platform:m.platform===true,counts:{}}})
       if(gate)await local.set({[permit]:gate})
     }
-    return {available:true,enabled}
+    if(same&&(prev.room!==m.room||m.platform===true&&!prev.platform))await session.set({[key]:{...prev,room:m.room,platform:!!prev.platform||m.platform===true}})
+    return {available:true,enabled,decided}
   }
+  globalThis.WtpBindUsage=m=>run(()=>bind(m))
   async function preferences(m){
     const ctx=await context()
     const generic=m.uid==null&&m.room==null
@@ -103,7 +107,8 @@ const usagePrefix=usageOrigin+'|'
       if(m.op==='offer'){
         // Calls are serialized. A second panel cannot claim the same notice.
         const row=await choices(), tag=await fingerprint(ctx.uid,row.salt)
-        if(row.entries[tag])return done
+        if(['on','off'].includes(row.entries[tag]))return done
+        if(ctx.offer&&row.entries[tag]==='seen')return {offer:ctx.offer}
         const offer=crypto.randomUUID()
         ctx.offer=offer
         await session.set({[key]:ctx})
@@ -132,7 +137,7 @@ const usagePrefix=usageOrigin+'|'
     await forget()
     if(ctx){
       ctx.gate=''
-      await session.set({[key]:{proof:ctx.proof,uid:ctx.uid,room:ctx.room,gate:'',counts:{}}})
+      await session.set({[key]:{proof:ctx.proof,uid:ctx.uid,room:ctx.room,gate:'',platform:ctx.platform,counts:{}}})
     }
   }
   // Sample switches once per reporting day. Do not load AI credentials:
@@ -172,7 +177,7 @@ const usagePrefix=usageOrigin+'|'
       await configured(counters)
       ctx.sampled=date
     }
-    for(const [k,v] of entries)counters[k]=Math.min(10000,(counters[k]||0)+v)
+    for(const [k,v] of entries)if(ctx.platform||!features.has(k)||k==='active')counters[k]=Math.min(10000,(counters[k]||0)+v)
     await schedule(ctx)
   }
   // Worker-side async actions retain only the consent generation present at
@@ -269,7 +274,7 @@ const usagePrefix=usageOrigin+'|'
       if(m.op==='set'&&m.enabled===false)inflight?.abort()
       work=()=>preferences(m)
     }else if(m.op==='count'){
-      const source=group?circle:host||is('pve-settings.html')||is('callout.html')?popup:
+      const source=group?circle:is('chain/trace.html')?features:host||is('pve-settings.html')||is('callout.html')?popup:
         s.origin==='https://gmgn.ai'&&s.tab&&s.frameId===0&&page.startsWith('https://gmgn.ai/')?inline:null
       if(source)work=()=>capture(m.gate,m.counts,source,m.proof)
     }

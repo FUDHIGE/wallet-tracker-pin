@@ -3,6 +3,7 @@
   const db=chrome.storage.local,R=WtpRoster;
   let queue=Promise.resolve();
   async function process(msg){
+    if(globalThis.WtpAccess&&!await WtpAccess.ok())return {error:'请先登录 X'};
     if(msg.op==='clear'){
       await db.set({rosterEnabled:false});
       await db.remove([...Object.values(R.keys),'walletGroupList']);

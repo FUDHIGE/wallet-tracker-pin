@@ -1,4 +1,4 @@
-body{justify-content:center;background:var(--rail)}
+body{justify-content:center;background:var(--bg)}
 body aside{width:100%;height:100%;max-width:560px;min-height:0;box-shadow:none;border:0}
 #panel{--panel-pad:8px;min-height:0;padding:0 var(--panel-pad) 4px}
 #page{min-width:0}

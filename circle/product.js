@@ -2,12 +2,14 @@
 ;(()=>{
   'use strict'
   const labels={
+    hunt:['Search','高手寻踪','Wallet Finder'],hot:['TrendingUp','全网热搜','Trending'],
     alert:['Bell','强提醒','Alerts'], resonance:['Activity','共振面板','Resonance'],
     watch:['Eye','贴身盯防','Wallet Watch'], pump:['Megaphone','PUMP 喊单','Pump Callouts'],
     ai:['Sparkles','AI 翻译','AI translation'],chat:['MessageCircleMore','群组聊天','Group chat'],
     call:['Flag','实盘 Call','Verified Calls'],coins:['Coins','按币查看','Tokens'],rank:['Trophy','Call 榜','Call board']
   }
   const events={
+    hunt_start:['发起扫描','Scans started'],hunt_ok:['完成扫描','Scans completed'],hunt_export:['导出','Exports'],hot_view:['打开热搜','Views'],
     alert_enable:['已启用','Enabled'],alert_rule:['新建规则','Rules created'],alert_hit:['触发提醒','Alerts triggered'],
     resonance_enable:['已启用','Enabled'],resonance_hit:['产生共振','Signals received'],resonance_open:['点击代币','Token clicks'],
     watch_enable:['已启用','Enabled'],watch_add:['添加钱包','Wallets added'],watch_view:['查看盯防','Views'],
@@ -76,7 +78,8 @@
         note(tr('平台运营数据按香港时间汇总已有业务记录，包含旧版和未开启插件统计的账号。顶部为当前总数，新增按所选日期计算。','Platform totals use existing server records, including older versions and users who opted out of extension analytics. Current totals include additions shown for the selected dates. Dates use Hong Kong time.'))+
         note(tr('在群成员包括群主，排除待审核、未通过和停用的成员。新增成员按当前成员的入群记录创建日统计，可能早于审核通过日。','Members include owners and exclude pending, rejected and suspended accounts. New members are current members whose membership record began in this period. Approval may come later.'))+
         note(tr('群组活跃按发过可见消息的账号去重，只读不计入。发言含卡片和 Call，实盘 Call 仅计核验成功的记录，按发言日统计。各行可能重叠。','Group activity counts unique authors of visible messages, including shared cards. Reading alone is excluded. Verified Calls count on the message date. Rows can overlap.'))+
-        note(tr('统计覆盖率以群组活跃人数为分母，其中同期有主动操作并上报插件统计的人数为分子。插件数据通常每 15 分钟更新。','Coverage is the share of active group authors who also reported active extension use in the same period. Extension reports usually arrive every 15 minutes.')):
+        (data.platform.loginCoverage?note(tr('统计覆盖率按统计期内有登录访问的账号去重，其中有主动操作并上报使用统计的计入分子。未上报的使用情况未知。覆盖率不代表安装量或同意率。','Coverage compares opt-in accounts reporting active use to all distinct authenticated visitors in this period. This measures neither installs nor consent.')):
+        note(tr('统计覆盖率以群组活跃人数为分母，其中同期有主动操作并上报插件统计的人数为分子。插件数据通常每 15 分钟更新。','Coverage is the share of active group authors who also reported active extension use in the same period. Extension reports usually arrive every 15 minutes.'))):
         note(tr('仅统计已登录、自愿参与且有主动操作的账号。一个账号跨设备只计一人。后台提醒、自动刷新和开启状态本身不算活跃。',
           'Only signed-in participants who opted in and took action count. Each account counts once across devices. Alerts, refreshes and enabled settings alone do not count as activity.'))+
         note(tr('按香港时间统计，今天的数据仍在增加。首次活跃从参与统计后算起。未上报的账号不计入，无法由此推算总安装量。',
@@ -131,11 +134,14 @@
       const total=(label,value,added)=>'<div><span>'+label+'</span><strong>'+quantity(value)+'</strong><span>'+tr('新增 ','New ')+quantity(added)+'</span></div>'
       const totals='<div class="pdTotals">'+total(tr('注册账号','Accounts'),p.registered,p.newRegistered)+
         total(tr('在群成员','Members'),p.joined,p.newJoined)+total(tr('群组','Groups'),p.groups,p.newGroups)+'</div>'
-      const c=p.coverage
+      const c=p.loginCoverage||p.coverage
+      const sample=p.loginCoverage?
+        c.total?tr('登录访问 '+num(c.total)+' 人，其中 '+num(c.covered)+' 人上报插件使用数据。',num(c.covered)+' of '+num(c.total)+' signed-in users reported extension use.'):
+        tr('暂无已登录的访问账号，暂不计算覆盖率。','No authenticated visits in this period.'):
+        c.total?tr('群组活跃 '+num(c.total)+' 人，其中 '+num(c.covered)+' 人上报插件使用数据。',num(c.covered)+' of '+num(c.total)+' active group authors reported extension use.'):
+        tr('这段时间无人发言，暂不计算覆盖率。','No group messages in this period. Coverage is unavailable.')
       const coverage='<div class="pdCard pdCoverage">'+heading('ChartNoAxesCombined',tr('统计覆盖率','Reporting coverage'),'<strong>'+pct(c.rate)+'</strong>')+
-        (c.total?bar(c.rate)+note(tr('群组活跃 '+num(c.total)+' 人，其中 '+num(c.covered)+' 人上报插件使用数据。',
-          num(c.covered)+' of '+num(c.total)+' active group authors reported extension use.')):
-          note(tr('这段时间无人发言，暂不计算覆盖率。','No group messages in this period. Coverage is unavailable.')))+'</div>'
+        (c.total?bar(c.rate):'')+note(sample)+'</div>'
       const rows=[
         ['MessageCircleMore',tr('群组发言','Messages'),p.messages],
         ['Coins',tr('分享代币','Token shares'),p.tokens],
@@ -173,6 +179,7 @@
         '<details class="pdInfo"><summary>'+I('MousePointerClick',14)+tr('什么算一次使用？','What counts as a use?')+I('ChevronDown',14)+'</summary>'+
         note(tr('强提醒按新建规则，共振按点击代币，盯防按添加钱包或查看，PUMP 按主动打开，AI 按成功生成统计。',
           'Alerts count new rules, Resonance counts token clicks, Wallet Watch counts additions and views, Pump counts manual opens and AI counts completed translations.'))+
+        (data.features.some(f=>f?.key==='hunt')?note(tr('高手寻踪按发起扫描，全网热搜按打开统计。自动刷新不计入。','Wallet Finder counts scan starts. Trending counts opens, excluding automatic refreshes.')):'')+
         note(tr('群聊按发送成功，实盘 Call 按发起，按币按查看或点击代币，榜单按打开统计。','Chat counts sent messages, Calls count submissions, Tokens counts views and token clicks, and the board counts opens.'))+'</details>'
     }
     function retention(){
@@ -192,7 +199,7 @@
     function versions(){
       if(!data.overview.active)return empty()
       const clients=data.versions.map(r=>distribution(typeof r.name==='string'&&/^\d{1,5}(\.\d{1,5}){3}$/.test(r.name)?
-        esc(r.name==='2.9.0.52'?'2.9.0':r.name.replace(/\.(\d+)$/,' beta.$1')):tr('其他','Other'),r)).join('')
+        esc(r.name==='2.9.1.47'?'2.9.1':r.name==='2.9.0.52'?'2.9.0':r.name.replace(/\.(\d+)$/,' beta.$1')):tr('其他','Other'),r)).join('')
       const devices=data.os.map(r=>distribution(Object.hasOwn(osNames,r.name)?osNames[r.name]:tr('其他','Other'),r)).join('')
       return card(heading('LayoutPanelLeft',tr('插件版本','Extension versions'))+clients)+card(heading('Globe',tr('操作系统','Operating systems'))+devices)+
         note(tr('每个账号取所选日期内最后一个活跃日上报的版本和系统。','Each account uses the version and OS reported on its last active day in the period.'))
@@ -237,7 +244,7 @@
       const request=++seq
       status='loading';data=null;render()
       try{
-        const result=await api('/api/platform/status?view=product&days='+days)
+        const result=await api('/api/platform/status?view=product&days='+days+'&platform=1')
         if(ended||request!==seq||!active())return
         if(result?.product!==1)status='older'
         else if(result.days!==days||!result.overview||!count(result.asOf)||

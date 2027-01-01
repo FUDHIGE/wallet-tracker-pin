@@ -7,6 +7,7 @@ const run=f=>vm.runInContext(fs.readFileSync(f,'utf8'),ctx,{filename:f});
 const ca='0x'+'a'.repeat(40),mint='So11111111111111111111111111111111111111112';
 const makers=['0x'+'1'.repeat(40),'0x'+'2'.repeat(40),'A'.repeat(43),'B'.repeat(43)];
 const clicked=[],routed=[];
+w.navigation=new w.EventTarget();
 w.next={router:{pathname:'/[chain]/token/[token]',asPath:w.location.pathname,isReady:true,replace(){},async push(path){routed.push(path);w.history.pushState({},'',path);return true}}};
 w.chrome={runtime:{id:"test"}};
 let shadow;
@@ -45,15 +46,16 @@ async function click(link,part,options={},expected=null){
   const a=trade('bsc',ca,0),b=trade('bsc',ca,1),s=trade('sol',mint,2),t=trade('sol',mint,3);
   run('pin.js');
   await new Promise(r=>setTimeout(r,900));
-  const links=[...shadow.querySelectorAll('a.trade')];
+  const links=[...shadow.querySelectorAll('button.trade')];
   assert.equal(links.length,2);
-  const bsc=links.find(l=>l.pathname==='/bsc/token/'+ca),sol=links.find(l=>l.pathname==='/sol/token/'+mint);
+  const bsc=links.find(l=>l.getAttribute('aria-label').includes(ca)),sol=links.find(l=>l.getAttribute('aria-label').includes(mint));
   assert.ok(bsc&&sol);
   a.href='/base/token/'+ca;
   b.href='/bsc/token/0x'+'A'.repeat(40)+'/?view=chart';
   for(const part of ['.symbol','.chain','.logo','.mc'])await click(bsc,part,{},'/bsc/token/'+ca);
   assert.equal(w.location.pathname,'/bsc/token/'+ca);
-  for(const options of [{metaKey:true},{ctrlKey:true},{shiftKey:true},{altKey:true},{button:1}])await click(bsc,null,options);
+  for(const options of [{metaKey:true},{ctrlKey:true},{shiftKey:true},{altKey:true}])await click(bsc,null,options,'/bsc/token/'+ca);
+  await click(bsc,null,{button:1});
   bsc.addEventListener('click',e=>e.preventDefault(),{capture:true,once:true});
   const n=clicked.length;bsc.click();assert.equal(clicked.length,n);
   s.href='/sol/token/'+mint.replace('So','so');await click(sol,'.symbol',{},'/sol/token/'+mint);
@@ -62,8 +64,8 @@ async function click(link,part,options={},expected=null){
   b.href='https://example.org/bsc/token/'+ca;await click(bsc,null,{},'/bsc/token/'+ca);
   b.removeAttribute('href');await click(bsc,'.symbol',{},'/bsc/token/'+ca);
   b.remove();await click(bsc,null,{},'/bsc/token/'+ca);
-  assert.equal(bsc.href,'https://gmgn.ai/bsc/token/'+ca);
-  assert.equal(sol.href,'https://gmgn.ai/sol/token/'+mint);
+  assert.equal(bsc.hasAttribute('href'),false);
+  assert.equal(sol.hasAttribute('href'),false);
   assert.ok(routed.length>=2);
   console.log('PASS router navigation from card, no original rows, EVM/SOL, same ticker, recycled rows, modifiers and no default reload');
  }finally{w.close();}

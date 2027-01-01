@@ -261,7 +261,7 @@ async function updateTimeline(){
   }
 }
 function sync(){
-  if(groupSwitching)return
+  if(groupSwitching||isGate)return
   resync=true
   if(!syncTask)syncTask=(async()=>{
     while(resync){
@@ -272,13 +272,14 @@ function sync(){
         if(groupSwitching)return
         if(syncing!==historyState)continue
         if(next.me&&session?.me&&(next.roomId!==session.roomId||next.me.id!==session.me.id||next.me.role!==session.me.role||
-          next.historyAfter!==session.historyAfter||next.historyScope!==session.historyScope||next.historyEpoch!==session.historyEpoch||
+          next.historyAfter!==session.historyAfter||next.historyScope!==session.historyScope||localHistoryEpoch(next)!==localHistoryEpoch(session)||
           globalThis.moderationState?.rightsChanged(session.me,next.me)))return reloadGroup(next)
         if(next.me?.id!==session?.me?.id||next.me?.status!==session?.me?.status||next.needsSetup!==session?.needsSetup){
           await establish(next)
         }else {
           const walletsChanged=JSON.stringify(next.me?.wallets)!==JSON.stringify(session?.me?.wallets)
-          const marketChanged=next.marketReady!==session?.marketReady || next.marketAuthFailed!==session?.marketAuthFailed
+          const marketChanged=next.marketReady!==session?.marketReady || next.marketAuthFailed!==session?.marketAuthFailed||
+            JSON.stringify(next.chainFeatures)!==JSON.stringify(session?.chainFeatures)
           const callSettingsChanged=next.callModeChosen!==session?.callModeChosen||next.autoCall!==session?.autoCall||next.minBuyUsd!==session?.minBuyUsd
           const previous=session
           session=next
@@ -373,6 +374,8 @@ async function send(mode='normal'){
     if(resolveToken)Object.assign(payload,await resolveToken())
     if(activeId!==uid||scope!==historyState||groupSwitching)return
     if(globalThis.moderationState?.muted())return toast('已被禁言，草稿已保留')
+    if([payload.wallet,payload.coin].some(item=>item&&!supportsDiscussion(item.chain)))
+      return toast('当前群组服务暂不支持这条链，草稿已保留')
     const fingerprint=JSON.stringify(payload)
     if(d.fingerprint!==fingerprint){d.clientId=makeId();d.fingerprint=fingerprint}
     persist()

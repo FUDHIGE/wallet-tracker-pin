@@ -21,6 +21,7 @@ const TrackerBridge = (() => {
   const readTrackingChains = GP.windows ? pageReader('wtp:tracking-chains',2048) : null;
   const readGroups = pageReader('wtp:groups', 8 * 1024 * 1024);
   const readHistory = pageReader('wtp:history', 5 * 1024 * 1024);
+  const readTokenHistory = pageReader('wtp:token-history', 4 * 1024 * 1024);
   const readTrade = pageReader('wtp:trade', 4096);
   let navigationId = 0;
   function navigateToken(url) {
@@ -52,9 +53,10 @@ const TrackerBridge = (() => {
     function refresh() {
       const current = ++version;
       GP.load(settings => {
-        if (current === version) apply(settings);
+        if (current === version) apply(globalThis.WtpContentAccess?.open===false?{...settings,enabled:false,resonance:false}:settings);
       });
     }
+    globalThis.WtpContentAccess?.on(refresh);
     refresh();
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && keys.some(k => Object.hasOwn(changes, k))) refresh();
@@ -86,5 +88,5 @@ const TrackerBridge = (() => {
     } catch {}
     return null;
   }
-  return { connect, notify, readGroups, readTrade, solSession, readHistory, readTrackingChains, navigateToken };
+  return { connect, notify, readGroups, readTrade, solSession, readHistory, readTokenHistory, readTrackingChains, navigateToken };
 })();

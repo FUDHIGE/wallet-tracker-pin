@@ -28,7 +28,7 @@
   const text = (v, n = 100) => typeof v === 'string' ? v.slice(0, n) : '';
   // 兼容 GMGN 多选记录、对象数组、布尔映射和旧版字符串。未知值不能默认归到 SOL。
   const evmChains = new Set(('evm eth ethereum bsc bnb bnbchain binance base arb arbitrum avalanche avax op optimism polygon matic ' +
-    'monad robinhood rbh robinhood-chain robinhood_chain xlayer hyperevm megaeth stable elysium arc blast linea scroll zksync fantom sonic mantle unichain ' +
+    'monad robinhood rbh robinhood-chain robinhood_chain xlayer ink hyperevm megaeth stable elysium arc blast linea scroll zksync fantom sonic mantle unichain ' +
     '1 10 56 130 137 143 196 250 324 999 5000 8453 42161 43114 59144 81457 534352').split(' '));
   function families(value) {
     const out = new Set();
@@ -409,6 +409,8 @@
       maker: it.maker, id: text(it.id, 220), side: it.side, symbol: text(it.symbol, 256) || '?',
       base_address: isAddr(it.base_address) ? it.base_address : '', timestamp: it.timestamp, amount_usd: it.amount_usd,
       chain, logo: text(it.logo, 512),
+      ...(it.calloutAddressConflict?{calloutAddressConflict:true}:{}),
+      ...(Array.isArray(it.calloutNetworks)?{calloutNetworks:it.calloutNetworks.slice(0,40)}:{}),
       pad: it.pad==='flap'||it.pad==='four'?it.pad:'',
       market_cap: Number.isFinite(it.market_cap) && it.market_cap > 0 ? it.market_cap : null,
       is_open_or_close: it.is_open_or_close === 1, remark: text(it.remark), mark: text(it.mark)
@@ -417,10 +419,18 @@
   // 单笔成交链和钱包所属的地址类型分开显示。
   const chainLabel = WtpResonance.chainLabel;
   const symOf = (it) => it.symbol;
+  // 同一交易可涉及多个钱包和方向。reader 在没有 ID 和哈希时只返回 ":钱包"，
+  // 此时用成交时间和金额区分后续交易，不修改传给其他模块的原始 ID。
+  function tradeOf(it) {
+    const maker = addressKey(it.maker);
+    const suffix = ':' + it.maker;
+    const id = it.id.endsWith(suffix) ? it.id.slice(0, -suffix.length) : it.id;
+    return maker + ':' + it.side + ':' + (id ? 'id:' + id : 'time:' + it.timestamp + ':' + it.amount_usd);
+  }
   // 只按链和合约聚合。身份不完整的记录按笔分开，不拿币名当合约。
-  const tokenOf = it => it.chain && it.base_address ? it.chain + ':' + addressKey(it.base_address)
-    : 'trade:' + it.chain + ':' + it.id + ':' + it.maker;
-  const idOf = it => tokenOf(it) + ':' + it.id;
+  const assetKey = it => it.chain && it.base_address ? it.chain + ':' + addressKey(it.base_address) : '';
+  const idOf = (it, trade = tradeOf(it)) => (assetKey(it) || 'trade:' + it.chain) + ':' + trade;
+  const tokenOf = it => assetKey(it) || idOf(it);
   const usdOf = (it) => it.amount_usd;
   const tsOf = (it) => it.timestamp;
   const short = (a) => a.slice(0, 4) + '…' + a.slice(-4);
@@ -445,12 +455,12 @@
 @media(max-width:1336px){
   #gmgnpin-alerts:has(#gmgnpin-top:not(:empty)) #gmgnpin-side{grid-row:2;margin-top:8px}
 }
-.gp-panel{--bg:rgba(14,16,20,.9);--fg:#e9edf2;--mut:#8b95a3;--ln:rgba(255,255,255,.06);
+.gp-panel{--bg:rgba(27,34,33,.96);--fg:#f2f5f4;--mut:#a2b0ab;--ln:rgba(255,255,255,.06);
   pointer-events:auto;background:var(--bg);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);color:var(--fg);
   border:1px solid color-mix(in srgb,var(--gp-c) 45%,transparent);border-radius:12px;overflow:hidden;
   box-shadow:0 10px 30px rgba(0,0,0,.38),0 0 22px color-mix(in srgb,var(--gp-c) 28%,transparent);
   font:12.5px/1.35 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;animation:gpIn .22s ease-out;transition:opacity .25s,transform .25s}
-[data-theme=light] .gp-panel{--bg:rgba(255,255,255,.94);--fg:#14171c;--mut:#6b7380;--ln:rgba(0,0,0,.06);
+[data-theme=light] .gp-panel{--bg:rgba(255,255,255,.96);--fg:#151d1c;--mut:#62706b;--ln:rgba(0,0,0,.06);
   border-color:color-mix(in srgb,var(--gp-c) 70%,#000 0%);box-shadow:0 10px 30px rgba(20,30,50,.16),0 0 14px color-mix(in srgb,var(--gp-c) 35%,transparent)}
 .gp-panel.out{opacity:0;transform:translateY(-6px)}
 .gp-hd{display:flex;align-items:center;gap:7px;height:26px;padding:0 6px 0 10px;background:linear-gradient(90deg,color-mix(in srgb,var(--gp-c) 20%,transparent),transparent 75%)}
@@ -817,11 +827,28 @@
       line.badge.prepend(icon);
     } catch { /* 图标不可用时只显示币种 */ }
   }
+  // 备注只用于展示。重名时补地址，连缩写也相同则显示完整地址。
+  function walletLabels(wallets) {
+    if (wallets.size === 1) return [...wallets.values()];
+    const names = new Map(), hints = new Map();
+    for (const [maker, name] of wallets) {
+      names.set(name, (names.get(name) || 0) + 1);
+      const hint = short(maker);
+      hints.set(hint, (hints.get(hint) || 0) + 1);
+    }
+    return Array.from(wallets, ([maker, name]) => {
+      if (names.get(name) === 1) return name;
+      const hint = short(maker);
+      if (name === hint) return maker;
+      return name + ' ' + (hints.get(hint) > 1 ? maker : hint);
+    });
+  }
   function renderLine(l, ev) {
     const e = l.el;
     e.textContent = '';
     const mk = (cls, txt, html, parent = e) => { const x = document.createElement('span'); x.className = cls; if (html) x.innerHTML = html; if (txt) x.append(txt); parent.appendChild(x); return x; };
-    const multi = l.names.length > 1;
+    const names = walletLabels(l.wallets);
+    const multi = l.wallets.size > 1;
     const meta = l.meta = mk('gp-meta');
     const asset = mk('gp-token', null, null, meta);
     const net = ev.it.chain;
@@ -840,13 +867,13 @@
     syncAsset(l, ev.row, ev.it);
 
     const who = mk('gp-who');
-    const remark = mk('gp-remark', l.names.slice(0, 2).join('、') + (l.names.length > 2 ? ' 等' : ''), null, who);
-    remark.title = l.names.join('、');
-    if (multi) mk('gp-chip', String(l.names.length), SVG.ppl, who);
+    const remark = mk('gp-remark', names.slice(0, 2).join('、') + (names.length > 2 ? ' 等' : ''), null, who);
+    remark.title = names.join('、');
+    if (multi) mk('gp-chip', String(l.wallets.size), SVG.ppl, who);
     mk('gp-act', l.side === 'buy' ? '买入' : '卖出', null, who);
     mk('gp-usd', fmtUsd(l.usd), null, who);
     e.classList.toggle('multi', multi);
-    l.summary = `[${chain.textContent}] ${l.sym} · ${l.names.join('、')} · 最近${l.act}（${l.n} 笔，合计 ${fmtUsd(l.usd)}）`;
+    l.summary = `[${chain.textContent}] ${l.sym} · ${names.join('、')} · 最近${l.act}（${l.n} 笔，合计 ${fmtUsd(l.usd)}）`;
     e.title = l.summary;
   }
   function layout(p) {
@@ -863,13 +890,13 @@
     const key = ev.side + ':' + ev.tok;
     let l = p.lines.get(key);
     if (!l) {
-      l = { key, side: ev.side, sym: ev.sym, names: [], usd: 0, n: 0, el: document.createElement('div') };
+      l = { key, side: ev.side, sym: ev.sym, wallets: new Map(), usd: 0, n: 0, el: document.createElement('div') };
       l.el.className = 'gp-line ' + ev.side;
       l.el.addEventListener('click', () => clickOrig(l.id));
       l.el.addEventListener('mouseenter', () => { l.el.title = l.summary + ' · ' + agoOf(l.t); });
       p.lines.set(key, l);
     }
-    if (!l.names.includes(ev.name)) l.names.push(ev.name);
+    l.wallets.set(addressKey(ev.it.maker), ev.name);
     Object.assign(l, { usd: l.usd + ev.usd, n: l.n + 1, act: ev.act, id: ev.id, t: Date.now(), until: Date.now() + secOf(rule) * 1000 });
     p.total++;
     renderLine(l, ev);
@@ -946,19 +973,44 @@
       console.warn('共振面板暂停，请刷新追踪页');
     }
   }
-  function replayLoaded(first,warm){
-    if(!feed('needHistory',warm)||!TrackerBridge.readHistory)return;
-    const list=TrackerBridge.readHistory(first);
+  function replayTrades(list,token){
     if(!Array.isArray(list))return;
     for(const item of list.slice(0,3000)){
       if(!isAddr(item?.maker)||!text(item.id)||!isAddr(item.base_address)||!['buy','sell'].includes(item.side)||
-        !Number.isFinite(item.timestamp)||!Number.isFinite(item.amount_usd))continue;
+        !Number.isFinite(item.timestamp)||!Number.isFinite(item.amount_usd)||item.amount_usd<0)continue;
+      if(token&&(WtpResonance.network(item.chain)!==token.chain||addressKey(item.base_address)!==token.ca))continue;
+      // Backfill only the resonance book. Never replay a trade as a fresh
+      // wallet alert, sound, notification or callout.
       feed('observe',null,{maker:item.maker,id:text(item.id,220),side:item.side,base_address:item.base_address,
         symbol:text(item.symbol,256)||'?',chain:text(item.chain,18),logo:text(item.logo,512),timestamp:item.timestamp,amount_usd:item.amount_usd,
         mark:text(item.mark),remark:text(item.remark),
         market_cap:Number.isFinite(item.market_cap)&&item.market_cap>0?item.market_cap:null,
         pad:['flap','four'].includes(item.pad)?item.pad:'',is_open_or_close:item.is_open_or_close===1},false);
     }
+  }
+  function detailToken(){
+    const m=/^\/([a-z][a-z0-9_-]{1,17})\/token\/(?:[a-z0-9-]{1,32}_)?([a-zA-Z0-9]+)\/?$/.exec(location.pathname);
+    if(!m||!TrackerBridge.readTokenHistory)return null;
+    const panel=document.querySelector('[role="tabpanel"][id$="-panel-following"] .g-table-recycler-scroll');
+    if(!panel||panel.closest('[hidden],[aria-hidden="true"],.pi-tabs-tabpane-hidden'))return null;
+    const chain=WtpResonance.network(m[1]),ca=WtpResonance.asset(chain,[m[2]]);
+    return ca?{chain,ca,panel}:null;
+  }
+  let lastDetail=null,nextDetail=0;
+  function replayLoaded(rs,warm,detail){
+    const rescan=feed('needHistory',warm,rs.length>0);
+    if(rs.length&&rescan&&TrackerBridge.readHistory){
+      // During a virtual-list update the first row may lack a mounted record.
+      for(const row of rs.slice(0,3)){
+        const list=TrackerBridge.readHistory(row);
+        if(list?.length){replayTrades(list);break;}
+      }
+    }
+    if(!detail){lastDetail=null;return;}
+    if(!rescan&&lastDetail===detail.panel&&Date.now()<nextDetail)return;
+    lastDetail=detail.panel;
+    nextDetail=Date.now()+(document.hidden?12000:3000);
+    replayTrades(TrackerBridge.readTokenHistory(),detail);
   }
 
   // ---------- 主循环 ----------
@@ -980,6 +1032,7 @@
     const walletLabel = walletTab?.textContent?.trim() || '';
     if (walletLabel !== lastWalletLabel || location.pathname !== lastPath) {
       solMissingAt=0;
+      lastDetail=null;
       lastPath = location.pathname;
       lastWalletLabel = walletLabel;
       lastScan = 0;
@@ -1003,19 +1056,22 @@
       const next=WtpWinTracking.view(location.pathname,document,rowCount);
       if(next!==screen){screen=next;lastScan=0;solMissingAt=0;}
     }
-    feed('begin',cfg,rowCount,!!walletTab,winScope);
+    const detail=detailToken();
+    const tracking=!!(walletTab||detail);
+    feed('begin',cfg,rowCount,tracking,winScope);
     if (!rs.length) {
       listSeenAt = 0;
       // 列表还没出来时，追踪页上也慢慢扫，让设置面板的分组下拉框有东西可选
-      if (!walletTab && location.pathname !== '/follow' && location.hash !== '#wtp-check' && (!lastScan || pageGroups.length)) {
+      if (!tracking && location.pathname !== '/follow' && location.hash !== '#wtp-check' && (!lastScan || pageGroups.length)) {
         pageGroups = []; member.clear(); ruleLost = {}; ruleCount = {}; diag = {}; scanOk = false;
         lastScan = Date.now();
         requestId++; requestScope = ''; syncedSol = null; requestedAt = 0;
         scanInfo = '请打开追踪浮窗或钱包追踪页';
       }
-      if ((walletTab || location.pathname === '/follow' || location.hash === '#wtp-check') && (!lastScan || Date.now() - lastScan > 10000)) {
+      if ((tracking || location.pathname === '/follow' || location.hash === '#wtp-check') && (!lastScan || Date.now() - lastScan > 10000)) {
         scanGroups();
       }
+      if(detail)replayLoaded(rs,true,detail);
       feed('end',0);
       return;
     }
@@ -1050,9 +1106,10 @@
       r.classList.toggle('gmgnpin-tint', style === 'tint');
       if (style === 'tint') r.style.setProperty('--gp-c', hit.rule.color); else r.style.removeProperty('--gp-c');
 
-      const id = idOf(it);
+      const trade = tradeOf(it);
+      const id = idOf(it, trade);
       // 虚拟列表可能先换合约再换成交数据。同一行的同一笔成交不重放。
-      const rowId = it.chain + ':' + it.id + ':' + maker + ':' + it.timestamp;
+      const rowId = it.chain + ':' + trade + ':' + it.timestamp;
       const prev = rowTrades.get(r);
       if(prev?.rowId!==rowId || prev.id===id || prev.id.startsWith('trade:')){
         feed('observe',r,it,!seen.has(id));
@@ -1105,7 +1162,7 @@
       else sound(rule, multi);
       if (rule.notify && document.hidden) notifyLater(rule, label, message);
     }
-    replayLoaded(rs[0],warm);
+    replayLoaded(rs,warm,detail);
     const sounded=feed('end',rowCount);
     for(const {rule,it,multi} of queuedSounds)if(it!==sounded)sound(rule,multi);
   }

@@ -7,5 +7,9 @@
  --tide-muted:light-dark(#62706b,#a2b0ab);
  --tide-field:light-dark(#edf1ef,#252d2b);
  --tide-accent:light-dark(#007a58,#64e3b2);
+ --tide-primary:light-dark(#153f34,#73e0b8);
+ --tide-on-primary:light-dark(white,#14241e);
+ --tide-selection:light-dark(#142b24,#c8f7da);
+ --tide-warn:light-dark(#915208,#ffbe70);
+ --tide-danger:light-dark(#bd2342,#ff8293);
 }
-:root[data-theme=dark] :is(#logoImg,header img.brandMark){filter:hue-rotate(126deg) saturate(1.1) brightness(1.58)}

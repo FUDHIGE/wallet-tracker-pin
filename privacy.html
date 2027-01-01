@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>猫宁古耐 · 隐私政策 | Morning Goodnight · Privacy policy</title>
+<style>
+:root{color-scheme:light dark;--paper:#f4f6f5;--card:white;--ink:#172c25;--sub:#4a635b;--line:#d7e4df;--a:#006748;--band:#e2f3ec}
+@media(prefers-color-scheme:dark){:root{--paper:#111716;--card:#1b2221;--ink:#f2f5f4;--sub:#b3c8c1;--line:#31413d;--a:#78ebc2;--band:#203d34}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:790px;padding:0 clamp(14px,4vw,32px) 48px;color:var(--ink);background:var(--paper);font:16px/1.75 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{padding:20px 0;font-size:14px;color:var(--sub)}
+nav a{padding:5px 12px;border:1px solid var(--line);border-radius:99px;text-decoration:none;background:var(--card)}
+a{color:var(--a);text-underline-offset:3px}
+a:focus-visible{outline:2px solid;outline-offset:3px}
+h1,h2{line-height:1.35;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(26px,5vw,36px)}
+h2{font-size:20px}
+section,aside{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,25px)}
+aside{background:var(--band);border-color:transparent}
+p{margin:.8em 0 0}
+strong{color:var(--a)}
+small{color:var(--sub)}
+#en{display:none}
+#en:target{display:block}
+#en:target ~ #zh{display:none}
+@media print{nav{display:none}#en,#en:target ~ #zh{display:block}article{break-before:page}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><b>猫宁古耐 · Morning Goodnight</b><nav aria-label="语言 / Language"><a href="#zh" lang="zh-CN">中文</a><a href="#en" lang="en">English</a></nav></header>
+<main>
+<article id="en" lang="en">
+<h1>Privacy &amp; data use</h1>
+<small>Morning Goodnight · GMGN Extension Toolkit · v2.9.1</small>
+<aside><strong>X sign-in is required. Joining a group and sharing usage analytics are optional.</strong> Choose “Not now” to use the same tools without sending optional analytics. This notice opens locally without signing in.</aside>
+<section><h2>Account and session</h2>
+<p>Morning Goodnight is an independent extension. Our service at inn.gmgnclan.org runs in Hong Kong. We use HTTPS for sign-in and service requests. The service processes network information such as IP addresses for connections and rate limits, and the extension ID for sign-in routing.</p>
+<p>Chrome opens X authorization with the read scopes users.read and tweet.read. The service exchanges the code to obtain your X account ID, handle, display name and avatar. We use these to identify your account and update your profile. The login flow does not post or send direct messages on X. Enter your X password only on X.</p>
+<p>Returning members use the linked X account. To link an older account, first verify its original login with our service. The linked X account gains that account’s access and permissions. Linking alone does not publish your profile. The service stores account bindings, password and recovery code hashes where applicable, and session details such as sign-in method and expiry.</p>
+<p>Without “Stay signed in”, the extension keeps the session in browser session storage and the server allows up to 14 days. If selected, an encrypted credential is stored in this Chrome profile for up to 90 days. Anyone using the same profile may regain access. Use the device list to revoke sessions. Sign out of the extension separately from X.</p></section>
+<section><h2>What stays on this device</h2>
+<p>For alerts, Signals, Wallet Watch and token shortcuts, the extension reads GMGN page data including tracked groups, labels, public wallets, loaded trades, token details and the current network. Rules, lists, settings, drafts and scan progress may remain on this device. The local Signals trade cache covers up to one hour and 50,000 trades. System notifications may display activity on your screen.</p>
+<p>To show the last observed token taxes when you switch pages, the group panel can keep up to 256 observations per account, group and history scope in this Chrome profile. These include the network, full token contract, buy and sell taxes, available fee details and observation time. The cache is separate from saved chat history, has no fixed expiry and can remain after sign-out. The extension does not attach this cache to chat messages.</p>
+<p>Optional local chat history starts off. Choose 7, 30, 90 or 180 days or all visible messages. Turning it off, leaving the group or signing out clears the local chat copy. Signing out pauses the tools but does not remove other local settings, exports or server records. Use the relevant settings to delete saved credentials and lists before sharing a profile. Treat exports as private.</p></section>
+<section><h2>Checking tracked wallets</h2>
+<p>When you check GMGN tracking status or copy a filtered list, Wallet Finder can temporarily open the GMGN tracking page in the background and read the tracked-wallet and label export previews. Comparison runs locally. The snapshot is valid for five minutes. The tool does not follow wallets, import contacts or change your lists. It closes the temporary page unless you take it over.</p></section>
+<section><h2>Groups and wallet checks</h2>
+<p>Tools work without a group. To join, verify an invite and choose whether members can see your X profile. Owners and authorized moderators can still check your X identity during review. Group settings determine access to earlier messages. The service stores membership, roles, invitations, messages, shared cards, read receipts, moderation history and leaderboard records. Group content is visible to eligible members.</p>
+<p>A public wallet is only needed for verified Calls. On your first Call, submit your own public address and confirm verification. Authorized reviewers can check the address. The service uses GMGN to check trades and balances and calculate your P&amp;L. The group sees verified Call markers and performance metrics. Discussion-only skips Call verification for that message. A wallet you explicitly share in chat may reveal its address, linked profile, positions and P&amp;L snapshot.</p>
+<p>To display group quotes and prepare cards, the extension may send the network, token contract or public wallet address to our Hong Kong service before you send a message. This can include the contract currently open on GMGN. The service requests market and wallet information from GMGN.</p></section>
+<section><h2>Links and previews in group chat</h2>
+<p><strong>Websites.</strong> Pasting an ordinary web link does not fetch its contents. Clicking “Load preview”, including in a draft, sends the eligible HTTPS address with its path to our service. The service may request the page, follow redirects and fetch icons and images from third parties over HTTPS. It does not forward your browser cookies or extension session to those sites. Ordinary HTTP links and web addresses with a query or fragment remain links only. Opening an original link takes you directly to the site, which may use HTTP.</p>
+<p><strong>Public X posts and profiles.</strong> A visible X link in a sent message can load automatically if it has no query or fragment. Drafts require a click. For these previews our service sends only the post ID or handle to FxTwitter. Your browser may load profile photos and images from X’s image host, which can receive your IP address. The extension and service may temporarily cache previews in memory.</p>
+<p><strong>Sending a message shares the text with the service and eligible group members.</strong> This includes any full links left in the message, with their paths, query parameters and fragments, even if you never request a preview. Do not paste private links, sign-in codes or credentials.</p></section>
+<section><h2>Optional connections</h2>
+<p><strong>GMGN.</strong> Wallet Watch and On-chain tools query GMGN OpenAPI directly. Requests may include your API key, network, public wallet address, contracts, filters and a locally generated request signature. Our service does not receive these personal keys. Each network, page, retry or background check can consume quota. GMGN sets limits and fees.</p>
+<p>Wallet Watch and On-chain tools share a GMGN API key and plan. Saving a key alone does not start Wallet Watch API queries. Until a matching signing key is set up and unlocked, Wallet Watch displays only trades read from the GMGN tracker. Verification queries holdings for the selected public address. After you unlock and enable monitoring, Wallet Watch can refresh holdings and check trades automatically.</p>
+<p>The shared API key is encrypted locally with a non-exportable AES-GCM key in this Chrome profile. No separate password is required. Anyone using the same profile may still use it. Wallet Watch encrypts its API signing key and any independent credentials locally. The signing file and local password stay on this device. Previous independent credentials are not migrated automatically.</p>
+<p>Replacing or deleting the shared key in either tool affects both On-chain tools and holdings linked to it. The encrypted signing key is kept. Restore the original key and unlock, or link a matching signature to a new key. Separate credentials remain unchanged. Selecting “Clear holdings credentials” removes local signing credentials without deleting the shared key. Revoke keys separately on GMGN.</p>
+<p><strong>Pump.fun.</strong> With site access, the extension stores the tab, window and document identifiers and a local hash of the profile linked in your portfolio header. It can open the Pump home page once in the background on Chrome startup if no Pump page is open. It checks the profile before restoring the link and posting. It does not read Pump credentials. Unlinking or revoking site access clears the saved link. Confirming publication can create or update a public post with the selected token, text and image.</p>
+<p><strong>AI translation.</strong> You choose DeepSeek, OpenAI, SiliconFlow, OpenRouter or a trusted custom HTTPS endpoint. Translation sends your draft. Testing sends a sample. Both actions send your provider API key, model and style instructions directly to that service and may incur fees. AI credentials are encrypted locally. Lock or delete the AI configuration to stop using it, including custom services that allow cross-origin requests. You can publish without AI.</p>
+<p><strong>Trending topics.</strong> Public Weibo and Douyin boards come from our Hong Kong service. Board requests omit session credentials and can include a sample time. Keywords, read state and reminder preferences stay local. Background alerts can fetch boards while the sidebar is closed. Voice cues use a local system voice. Opening a topic visits its source. Optional analytics can count visits to this feature.</p>
+<p>Use only API credentials with the minimum permissions needed. Never enter a blockchain wallet private key or recovery phrase. External services process requests under their own policies. You can revoke optional site permissions in Chrome. To stop a custom AI connection, lock or delete its configuration in the extension.</p></section>
+<section><h2>Operations and optional analytics</h2>
+<p><strong>Service operations.</strong> We summarize existing sign-in, membership, posting, sharing and verification records. For activity coverage we store only the most recent authenticated access day per pseudonymous account in a 30-day window. This applies even without a group or with optional analytics off.</p>
+<p><strong>Optional analytics are off by default.</strong> Your decision is saved per account and Chrome profile. If enabled, about every 15 minutes pending reports go to the Hong Kong service using the signed-in session. Counts include feature use, successful actions, alerts and enabled features. Reports also include day, batch ID, OS family and extension version. They exclude wallet addresses, amounts, chat and AI content, browsing URLs and keys.</p>
+<p>The service deduplicates by pseudonymous account. The analytics dashboard shows aggregates to platform admins. Daily counts are retained for 62 days and batch receipts for 3 days. The first active day is retained separately for retention analysis without a fixed expiry.</p>
+<p><strong>Withdraw via Settings → Usage &amp; privacy → Turn off.</strong> This stops reporting and clears pending counts without restricting features. Signing out or switching accounts also discards pending counts. Prior reports keep their retention schedule. Repeat on other profiles and devices.</p></section>
+<section><h2>Storage, deletion and contact</h2>
+<p>We use data to run, secure and improve these features. We do not sell it or use it for advertising. Account, group, Call and moderation records have no fixed automatic deletion period. They may remain after leaving a group or removing the extension. Backups may retain copies until rotated. Copies other members have saved cannot be recalled.</p>
+<p><strong>Limited use.</strong> We use and transfer data obtained through Chrome APIs only to provide, protect or improve the user-facing features described here, subject to the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use" rel="noopener noreferrer">Chrome Web Store Limited Use requirements</a>. We do not sell this data, use it for advertising or use it to determine creditworthiness.</p>
+<p>For access, correction or deletion requests, email HIGE at <a href="mailto:hige@gmgnclan.org">hige@gmgnclan.org</a> or contact <a href="https://x.com/H1G3GMGN" rel="noopener noreferrer">@H1G3GMGN on X</a> privately. We may need to verify the account. Use <a href="https://github.com/FUDHIGE/wallet-tracker-pin/issues" rel="noopener noreferrer">GitHub Issues</a> for general feedback only. Do not post account details, addresses, chats, unredacted screenshots, invitations, passwords, recovery codes, keys or session tokens.</p></section>
+</article>
+<article id="zh" lang="zh-CN">
+<h1>隐私政策与数据说明</h1>
+<small>猫宁古耐 · GMGN 扩展工具箱 · v2.9.1</small>
+<aside><strong>使用工具箱需要 X 登录。入群和分享使用统计均可自行选择。</strong>选择「暂不开启」也能使用所有已获授权的功能。本说明可在登录前离线查看。</aside>
+<section><h2>账号与登录</h2>
+<p>猫宁古耐是独立开发的扩展。账号与群组服务部署在香港，域名为 inn.gmgnclan.org。插件通过 HTTPS 连接服务。服务为建立连接、限制请求频率处理 IP 等网络信息，并通过扩展 ID 匹配登录回调。</p>
+<p>Chrome 打开 X 官方授权页，申请 users.read 和 tweet.read 只读权限。服务用授权码获取 X 账号 ID、用户名、昵称和头像，用于识别账号并更新资料。登录流程不会在 X 发帖或发送私信。X 密码只在 X 官方页面输入。</p>
+<p>老成员使用原绑定的 X。尚未绑定时，先通过我们的服务验证原账号，再绑定本人 X。绑定后该 X 将取得原账号的全部权限，绑定本身不会在群内公开资料。服务保存账号关联、适用时的原账号密码和恢复码哈希，以及登录方式、到期时间等会话记录。</p>
+<p>未勾选保持登录时，本机凭证保存在浏览器会话存储中，服务端会话最长 14 天。勾选后会在当前 Chrome 配置中加密保存登录凭证，最长 90 天。能打开此配置的人也可能访问你的账号。可在登录设备列表撤销会话。退出 X 后仍需单独退出插件。</p></section>
+<section><h2>本机读取与保存</h2>
+<p>强提醒、共振、贴身盯防和代币跳转会读取 GMGN 页面中的追踪分组、备注、公开钱包、已加载成交、代币信息和当前网络。本机可保存规则、名单、设置、草稿和扫描进度。共振的本地成交缓存最多保留近一小时的 50,000 笔交易。系统通知可能在屏幕上显示活动信息。</p>
+<p>为在切换代币后显示上次读到的税率，群组面板可在当前 Chrome 配置里按账号、群组和可见历史范围分别缓存最多 256 条记录，包括链、完整代币合约、买卖税率、可用的费用明细和读取时间。该缓存与本机聊天记录分开保存，没有固定到期时间，退出登录后仍可能保留。插件不会把这份缓存附在聊天消息里。</p>
+<p>本机聊天记录保存默认关闭，可选择 7、30、90、180 天或全部可见消息。关闭保存、退群或退出登录会清除本机聊天副本。退出登录会暂停工具，其他本地配置、导出文件和服务端记录仍会保留。共用电脑前请在对应设置中移除个人凭证和名单，妥善保管导出文件。</p></section>
+<section><h2>核对追踪名单</h2>
+<p>在高手寻踪核对 GMGN 名单或复制筛选结果时，插件可能临时在后台打开 GMGN 追踪页，读取追踪和备注两份导出预览，在本机比对。核对结果有效期为 5 分钟。插件不会自动关注、导入或修改名单。核对结束后会关闭该临时页，用户已接管时保留。</p></section>
+<section><h2>群组与实盘核验</h2>
+<p>未入群也可使用工具。验证邀请码后，选择是否向群成员展示 X 资料。隐藏后群主或获授权的管理员在审核时仍可核对 X 身份。入群前的历史消息能否查看由群组设置决定。服务保存成员关系、权限、邀请、消息、分享卡片、已读状态、管理日志与榜单记录。群内内容对有查看权限的成员可见。</p>
+<p>入群聊天无需绑定钱包。首次实盘 Call 时提交本人的公开钱包地址，并确认核验范围。获授权的审核人可核对地址。服务通过 GMGN 查询交易与余额，核验实盘并计算本人盈亏。群成员可看到实盘标记与榜单表现。选择只讨论可跳过该消息的实盘核验。主动分享的钱包卡片可向群内展示地址、关联资料、持仓和盈亏快照。</p>
+<p>查看群组行情或准备卡片时，插件可能在发送消息前将链、代币合约或公开钱包地址交给香港服务，包括当前打开的 GMGN 代币合约。服务向 GMGN 查询行情和钱包信息。</p></section>
+<section><h2>群聊链接与预览</h2>
+<p><strong>普通网页。</strong>仅粘贴网址不会请求网页内容。点击「加载预览」时，即使消息还在草稿中，插件也会把符合条件的 HTTPS 网址和路径交给香港服务。服务可能通过 HTTPS 访问目标网站、跟随跳转并向第三方请求网页图标和配图，不会把浏览器的 Cookie 或插件登录凭证转发给这些网站。普通 HTTP 链接、带查询参数或片段的普通网址只显示链接。点击原链接会直接访问相应网站，网站可能使用 HTTP。</p>
+<p><strong>公开 X 帖子和主页。</strong>已发送消息中不含查询参数和片段的 X 链接，在屏幕上可见时可能自动加载。草稿中需主动点击。生成这类预览时，香港服务只向 FxTwitter 提交帖子编号或用户名。浏览器可能直接从 X 的图片服务加载头像和配图，对方可收到你的 IP 地址。插件和服务可能在内存中暂存预览结果。</p>
+<p><strong>发送消息会将正文分享给服务和有权查看的群成员。</strong>即使没有请求预览，正文中保留的完整链接也会随消息发送，包括路径、查询参数和片段。请勿粘贴私人链接、登录验证码或凭证。</p></section>
+<section><h2>按需连接的服务</h2>
+<p><strong>GMGN。</strong>贴身盯防和链上工具直连 GMGN OpenAPI。查询时可能提交 API Key、网络、公开钱包地址、合约、筛选条件和本机生成的请求签名。猫宁古耐服务器不接收这些个人密钥。分链查询、翻页、重试与后台复查可能消耗额度，限额和费用以 GMGN 为准。</p>
+<p>贴身盯防和链上工具共用 GMGN API Key 和套餐。仅保存 Key 不会启动贴身盯防的 API 查询。未配置或未解锁配套签名时，贴身盯防只显示从 GMGN 追踪页读取的成交。验证连接时会查询所选公开地址的持仓。解锁并开启监测后，贴身盯防可自动刷新持仓和补查成交。</p>
+<p>共用 Key 在本机使用当前 Chrome 配置中不可导出的 AES-GCM 密钥加密，无需另输密码。能使用同一配置的人仍可能调用该 Key。贴身盯防的 API 签名私钥和独立持仓凭证在本机加密保存。签名文件与本地解锁密码不会上传。旧版独立凭证不会自动转为共用配置。</p>
+<p>在任一处更换或删除共用 Key，链上工具和绑定该 Key 的持仓查询都会受影响。原加密签名私钥仍保留，可恢复原 Key 后解锁，或为新 Key 匹配签名。独立凭证不受影响。「清除持仓凭证」会删除本机持仓签名凭证，保留共用 Key。如需撤销 Key，请另行在 GMGN 官网操作。</p>
+<p><strong>Pump.fun。</strong>授权并绑定后，插件在本机保存标签页、窗口、页面文档标识，以及顶部投资组合所链接的个人主页标识的哈希值。重启 Chrome 时如没有 Pump 页面，会在后台打开一次首页。恢复绑定和发布前会核对账号，无需读取 Pump 登录凭据。解除绑定或撤销网站权限会清除自动恢复记录。确认发布后，所选代币、文案和配图可能公开发布或用于更新原帖。</p>
+<p><strong>AI 翻译润色。</strong>你可选择 DeepSeek、OpenAI、硅基流动、OpenRouter 或自己信任的自定义 HTTPS 服务。点击翻译会发送原文，测试会发送示例。两者均会向该服务直传对应的 API Key、模型和风格提示，可能产生费用。AI 凭证在本机加密保存。可锁定或删除 AI 配置以停止使用，包括允许跨域请求的自定义服务。无需 AI 也能发布。</p>
+<p><strong>热搜。</strong>微博、抖音公开榜单由香港服务提供。榜单查询不附登录凭证，可能携带采样时间。关注词、已读状态和提醒设置留在本机。开启后台提醒后，关闭侧栏仍可能请求榜单。播报使用本机语音。点击词条会访问来源网站。开启可选统计后可计入该功能的打开次数。</p>
+<p>请仅使用权限最小的 API 凭证。不要输入链上钱包私钥或助记词。第三方按各自的政策处理请求。可在 Chrome 扩展管理中撤销相应的可选网站权限。自定义 AI 连接请在插件中锁定或删除配置。</p></section>
+<section><h2>运营数据与可选统计</h2>
+<p><strong>服务运营。</strong>平台从已有登录、入群、发言、分享和核验记录汇总运营情况。为统计活跃覆盖率，以账号代号只保留最近一次已验证访问的日期，保留窗口为 30 天。未加入群组或关闭插件统计时仍适用。</p>
+<p><strong>插件使用统计默认关闭。</strong>按账号和 Chrome 配置分别记录选择。开启后，有待发数据时约每 15 分钟通过已登录会话向香港服务上报功能使用、成功操作、提醒次数和启用状态，以及日期、批次编号、系统类型和插件版本。统计不含钱包地址、交易金额、聊天或 AI 内容、浏览网址和密钥。</p>
+<p>服务用账号代号去重。平台管理员在统计看板看到汇总数据。每日计数保留 62 天，批次去重记录保留 3 天，首次活跃日期单独保留用于留存分析，未设固定到期日。</p>
+<p><strong>撤回路径为「全局设置 → 使用数据与隐私 → 关闭统计」。</strong>关闭即停止统计并清除本机待发计数，不影响功能。退出或切换账号也会清除待发计数。已提交的统计按原期限保存。其他设备和 Chrome 配置需要分别操作。</p></section>
+<section><h2>保存、删除和联系</h2>
+<p>数据用于提供、保护和改进上述功能，不出售或用于广告。账号、群聊、实盘和管理记录未设统一自动删除期限。退群或卸载扩展后，服务端记录仍可能保留。备份副本可能保留至轮换。其他成员自行保存的副本无法远程收回。</p>
+<p><strong>有限使用。</strong>通过 Chrome API 获取的数据仅用于提供、保护或改进这里说明的用户功能。数据使用和传输遵循 <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use" rel="noopener noreferrer">Chrome 应用商店的有限使用要求</a>。我们不出售这些数据，也不将其用于广告或信用评估。</p>
+<p>如需访问、更正或删除数据，请发邮件至 <a href="mailto:hige@gmgnclan.org">hige@gmgnclan.org</a> 联系 HIGE，或私信 <a href="https://x.com/H1G3GMGN" rel="noopener noreferrer">X @H1G3GMGN</a>。处理请求前可能需要核实账号。一般问题可提交至 <a href="https://github.com/FUDHIGE/wallet-tracker-pin/issues" rel="noopener noreferrer">GitHub Issues</a>。请勿公开账号资料、地址、聊天、未脱敏截图、邀请码、密码、恢复码、密钥或会话凭证。</p></section>
+</article>
+</main>
+</body>
+</html>

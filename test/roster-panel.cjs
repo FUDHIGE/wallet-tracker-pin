@@ -27,6 +27,7 @@ vm.runInNewContext(read('roster.js')+'\n'+read('roster-worker.js'),{chrome:{stor
 app.window.matchMedia??=()=>({matches:false,addEventListener(){}});
 app.window.chrome={extension:{inIncognitoContext:false},storage,runtime:{onConnect:{addListener(){}},id:'test',getManifest,onMessage:{addListener:f=>{const previous=content;content=(...args)=>previous?.(...args)||f(...args)}},
  sendMessage:m=>new Promise(resolve=>{
+    if(m.accountCheckV1)return resolve({ok:true});
   if(!worker(structuredClone(m),{id:'test',origin:'https://gmgn.ai',frameId:0,url:app.window.location.href,tab:{id:1}},resolve))resolve(null)
  })}};
 const w=popup.window;
