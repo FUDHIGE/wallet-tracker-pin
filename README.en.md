@@ -2,7 +2,7 @@
 
 # Morning Goodnight · GMGN Toolkit V2.9.1
 
-**[Download for Chrome](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.9.1/wallet-tracker-pin-v2.9.1.zip)** · [Upgrade guide](#keeping-your-settings) · [Release notes](https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.9.1) · [简体中文](README.md) · [X @H1G3GMGN](https://x.com/H1G3GMGN)
+**[Download for Chrome](https://github.com/FUDHIGE/Morning-Goodnight/releases/download/v2.9.1/Morning-Goodnight-v2.9.1.zip)** · [Upgrade guide](#keeping-your-settings) · [Release notes](https://github.com/FUDHIGE/Morning-Goodnight/releases/tag/v2.9.1) · [简体中文](README.md) · [X @H1G3GMGN](https://x.com/H1G3GMGN)
 
 Which wallets show up on several token profit leaderboards? Once you follow them, which ones buy the same token within minutes of each other? Morning Goodnight brings wallet research, trade alerts and group conversations into the Chrome side panel alongside GMGN.
 
@@ -65,8 +65,8 @@ Each account can join one group at a time. Check the group name and available hi
 
 ## First installation
 
-1. Use desktop Chrome 116 or later. Download **wallet-tracker-pin-v2.9.1.zip** and extract it to a permanent location.
-2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the **wallet-tracker-pin** folder containing `manifest.json`.
+1. Use desktop Chrome 116 or later. Download **Morning-Goodnight-v2.9.1.zip** and extract it to a permanent location.
+2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the **Morning-Goodnight** folder containing `manifest.json`.
 3. Click the eye icon and sign in on X’s official authorization page. New users can then create an extension account. Choosing **Not now** on the analytics prompt leaves the tools available.
 4. Refresh existing GMGN tabs, open wallet tracking and check the loaded groups. You can start with Smart Alerts and Signals without a personal API key.
 
@@ -74,10 +74,12 @@ Settings offers English and Simplified Chinese, light and dark themes, and displ
 
 ## Keeping your settings
 
+**Already on GitHub V2.9.1?** Keep the installed copy and its folder name. This packaging update changes the repository name, filenames and guides. Your extension ID and sign-in stay the same.
+
 **Updating from GitHub V2.9.0? Keep the extension installed.** Both releases use `fibbihcnlliabnnfkgbgnnoembgkbemc`.
 
 1. Export a JSON file from **Settings → Backup & restore**. Save drafts and scan results, make a separate copy of the old folder and close active extension tool pages.
-2. Replace the files in the existing extension folder. Check that `manifest.json` is still at the same path, with no extra folder level.
+2. Copy the contents of the extracted `Morning-Goodnight` folder into the existing extension folder and replace matching files. Check that `manifest.json` is still at the same path, with no extra folder level.
 3. In the same Chrome profile, open `chrome://extensions` and click **Reload on the original extension card**. Restarting the browser alone can leave the old background worker running. Reopen the sidebar and refresh GMGN.
 4. Check **V2.9.1** (Chrome build `2.9.1.47`), your rules, watchlist and switches. Grant site access or unlock local credentials again if prompted.
 
@@ -99,4 +101,4 @@ Keep the backup private. It can contain plain-text addresses and notes. It exclu
 
 Morning Goodnight is an independent project with no official affiliation to GMGN, Pump or X. It does not place trades. Examples illustrate the interface. Past performance does not guarantee future results.
 
-[Full guide](QUICKSTART.en.txt) · [Wallet Watch and API setup](Wallet-Watch.en.txt) · [Testing](TESTING.md) · [Report an issue](https://github.com/FUDHIGE/wallet-tracker-pin/issues) · [MIT license](LICENSE)
+[Full guide](QUICKSTART.en.txt) · [Wallet Watch and API setup](Wallet-Watch.en.txt) · [Testing](TESTING.md) · [Report an issue](https://github.com/FUDHIGE/Morning-Goodnight/issues) · [MIT license](LICENSE)

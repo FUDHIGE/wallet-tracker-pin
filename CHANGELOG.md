@@ -2,6 +2,8 @@
 
 ## V2.9.1
 
+仓库和新下载包统一命名为 **Morning-Goodnight**。GitHub 版扩展 ID 不变，已安装 V2.9.1 的用户无需重装或改目录名。
+
 [中文指南](README.md) · [English guide](README.en.md) · [升级与备份](README.md#老用户怎样保留设置)
 
 - 工具箱统一使用 X 登录。个人工具无需邀请码，首次入群输入邀请码即可，首次实盘 Call 再提交公开钱包核验。旧成员使用原绑定 X 或关联原账号。插件使用统计默认关闭。
@@ -112,7 +114,7 @@
 
 # 候选更新记录
 
-## [v2.6.1](https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.6.1)
+## [v2.6.1](https://github.com/FUDHIGE/Morning-Goodnight/releases/tag/v2.6.1)
 
 - **共振面板**　点击卡片上的币名或头像即可在 GMGN 内切换代币，无需整页刷新。即使原成交行已消失，历史卡片也可以打开。
 - **本机钱包名单**　核对后的 SOL 和 EVM 名单会自动分开保存，重启浏览器后仍可使用。在「管理」里可以查看各链人数和保存时间。
@@ -123,6 +125,6 @@
 
 升级后，请在 GMGN 追踪页展开 SOL 和 BSC 分组，点击「核对并保存」，确认各链人数。[查看升级步骤](README.md#老用户怎样保留设置)
 
-## [v2.6.0](https://github.com/FUDHIGE/wallet-tracker-pin/releases/tag/v2.6.0)
+## [v2.6.0](https://github.com/FUDHIGE/Morning-Goodnight/releases/tag/v2.6.0)
 
 WALLET TRACKER PIN 更名为「猫宁古耐 · GMGN扩展工具箱」。新增多钱包共振面板、一小时本地成交回溯和 Windows 追踪选链诊断。

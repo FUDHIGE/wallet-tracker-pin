@@ -46,9 +46,10 @@ PUMP 喊单助手
 全局设置 → 使用数据与隐私 → 关闭统计，立即停止并清除待发计数。已提交数据按原期限保存。不同设备或 Chrome 配置需要分别操作。完整说明见 privacy.html。
 
 安装、升级与备份
-首次安装请解压 wallet-tracker-pin-v2.9.1.zip 到固定目录，打开 chrome://extensions，开启开发者模式，点「加载已解压的扩展程序」，选中含 manifest.json 的 wallet-tracker-pin 目录。需要桌面 Chrome 116 或更高版本。安装或更新后，请刷新已打开的 GMGN 页面。
-从 v2.8.1 升级时请勿直接覆盖，先阅读 https://github.com/FUDHIGE/wallet-tracker-pin/blob/v2.9.1/tools/legacy-export/README.md 。
-从 GitHub V2.9.0 升级时，先导出设置、保存草稿和扫描结果，另存旧文件夹。关闭正在操作的工具页面，将新版文件放到原扩展目录，确认 manifest.json 仍在原路径，不要多套一层目录。用原 Chrome 配置在 chrome://extensions 点原卡片的「重新加载」。请勿卸载或清除扩展存储。核对版本 V2.9.1（2.9.1.47）、名单和开关，必要时重新授权或解锁。
+首次安装请解压 Morning-Goodnight-v2.9.1.zip 到固定目录，打开 chrome://extensions，开启开发者模式，点「加载已解压的扩展程序」，选中含 manifest.json 的 Morning-Goodnight 目录。需要桌面 Chrome 116 或更高版本。安装或更新后，请刷新已打开的 GMGN 页面。
+从 v2.8.1 升级时请勿直接覆盖，先阅读 https://github.com/FUDHIGE/Morning-Goodnight/blob/v2.9.1/tools/legacy-export/README.md 。
+已安装 GitHub V2.9.1 的用户无需重装，保留原安装目录和目录名。
+从 GitHub V2.9.0 升级时，先导出设置、保存草稿和扫描结果，另存旧文件夹。关闭正在操作的工具页面，把 Morning-Goodnight 文件夹内的文件复制到原扩展目录，替换同名文件，确认 manifest.json 仍在原路径，不要多套一层目录。用原 Chrome 配置在 chrome://extensions 点原卡片的「重新加载」。请勿卸载或清除扩展存储。核对版本 V2.9.1（2.9.1.47）、名单和开关，必要时重新授权或解锁。
 换到其他安装渠道时，商店版和 GitHub 版使用不同的扩展 ID。先备份本机设置并停用旧版，避免重复提醒。用原 X 账号登录，按需恢复设置并重新配置 API。确认数据无误前请保留原版。
 全局设置 → 配置备份与恢复，可导出本机 JSON 或预览后选择恢复项目。文件可能包含明文地址和备注，请妥善保管。API 凭证、会话、聊天、草稿、账号绑定和权限不在配置备份中。不要把导出文件发到公开渠道。
-本项目独立开发。支持和数据请求可联系 X @H1G3GMGN。普通问题可到 https://github.com/FUDHIGE/wallet-tracker-pin/issues 。请勿公开个人资料、钱包地址、聊天、邀请码、密钥、令牌或未脱敏截图。
+本项目独立开发。支持和数据请求可联系 X @H1G3GMGN。普通问题可到 https://github.com/FUDHIGE/Morning-Goodnight/issues 。请勿公开个人资料、钱包地址、聊天、邀请码、密钥、令牌或未脱敏截图。

@@ -2,7 +2,7 @@
 
 # 猫宁古耐 · GMGN 扩展工具箱 V2.9.1
 
-**[下载 Chrome 安装包](https://github.com/FUDHIGE/wallet-tracker-pin/releases/download/v2.9.1/wallet-tracker-pin-v2.9.1.zip)**　·　[老用户升级](#老用户怎样保留设置)　·　[更新记录](CHANGELOG.md)　·　[English](README.en.md)　·　[X @H1G3GMGN](https://x.com/H1G3GMGN)
+**[下载 Chrome 安装包](https://github.com/FUDHIGE/Morning-Goodnight/releases/download/v2.9.1/Morning-Goodnight-v2.9.1.zip)**　·　[老用户升级](#老用户怎样保留设置)　·　[发布说明](https://github.com/FUDHIGE/Morning-Goodnight/releases/tag/v2.9.1)　·　[更新记录](CHANGELOG.md)　·　[English](README.en.md)　·　[X @H1G3GMGN](https://x.com/H1G3GMGN)
 
 几个币的利润榜里，哪些钱包反复出现？把它们加入追踪后，今天又有哪些地址买到了同一个币？在 GMGN 看盘时，猫宁古耐把选钱包、盯成交和群里聊过的线索放到同一个侧边栏。
 
@@ -65,8 +65,8 @@
 
 ## 第一次安装
 
-1. 使用桌面 Chrome 116 或更高版本。下载 **wallet-tracker-pin-v2.9.1.zip**，解压到长期保留的目录。
-2. 打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择含 `manifest.json` 的 **wallet-tracker-pin** 文件夹。
+1. 使用桌面 Chrome 116 或更高版本。下载 **Morning-Goodnight-v2.9.1.zip**，解压到长期保留的目录。
+2. 打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择含 `manifest.json` 的 **Morning-Goodnight** 文件夹。
 3. 点工具栏鳄鱼眼图标，在 X 官方页面登录。新用户确认开通插件账号即可。看到「使用数据与隐私」时，选「暂不开启」也可以继续。
 4. 刷新已打开的 GMGN 页面，进入钱包追踪页，核对分组和名单。第一次可先用强提醒和共振，不需要个人 API Key。
 
@@ -74,10 +74,12 @@
 
 ## 老用户怎样保留设置
 
+**已安装 GitHub V2.9.1 的用户无需重装或改目录名。** 这次只更新仓库名、下载文件名和说明，插件 ID 和登录方式不变。
+
 **从 GitHub V2.9.0 升级，先不要卸载。** 两版的扩展 ID 都是 `fibbihcnlliabnnfkgbgnnoembgkbemc`。
 
 1. 在「全局设置 → 配置备份与恢复」导出 JSON。保存草稿、扫描结果和旧目录副本，关闭正在使用的扩展工具页。
-2. 将新版文件替换到原扩展目录，保持 `manifest.json` 路径不变。不要再套一层文件夹。
+2. 把解压后的 `Morning-Goodnight` 文件夹内的文件复制到原扩展目录并替换同名文件，保持 `manifest.json` 路径不变。不要再套一层文件夹。
 3. 在原 Chrome 配置的 `chrome://extensions` 页面，点**原扩展卡片的「重新加载」**。只重启浏览器可能仍在运行旧后台。重新打开侧栏，刷新 GMGN。
 4. 核对 **V2.9.1**（Chrome 内部版本 `2.9.1.47`）、提醒规则、钱包名单和各开关。按提示重新解锁本机持仓凭据或授权网站访问。
 
@@ -99,4 +101,4 @@
 
 本项目独立开发，与 GMGN、Pump 和 X 无官方隶属关系。插件不会代你下单。使用示例仅说明操作，历史表现不保证未来结果。
 
-[完整使用说明](使用说明.txt) · [贴身盯防与 API 配置](贴身盯防-安装与使用.txt) · [测试说明](TESTING.md) · [反馈问题](https://github.com/FUDHIGE/wallet-tracker-pin/issues) · [MIT 许可](LICENSE)
+[完整使用说明](使用说明.txt) · [贴身盯防与 API 配置](贴身盯防-安装与使用.txt) · [测试说明](TESTING.md) · [反馈问题](https://github.com/FUDHIGE/Morning-Goodnight/issues) · [MIT 许可](LICENSE)
